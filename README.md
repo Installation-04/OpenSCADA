@@ -6,7 +6,7 @@
 
 _Branche un automate en changeant un fichier. Construis ton écran sans toucher au code._
 
-![Statut](<https://img.shields.io/badge/statut-jalon%201%20(alpha)-orange>)
+![Statut](<https://img.shields.io/badge/statut-jalon%202%20(alpha)-orange>)
 ![CI](https://github.com/Installation-04/OpenSCADA/actions/workflows/ci.yml/badge.svg)
 ![Licence](https://img.shields.io/badge/licence-Apache--2.0-blue)
 ![TypeScript](https://img.shields.io/badge/TypeScript-Node.js%20%2B%20React-3178c6)
@@ -17,7 +17,7 @@ _Branche un automate en changeant un fichier. Construis ton écran sans toucher 
 
 ---
 
-> ⚠️ **Alpha — jalon 1 sur 13.** Le squelette fonctionne : cœur, simulateur, serveur REST/WebSocket, WebUI (valeur, voyant, tendance) et projet de démonstration. **Tout le reste de la liste ci-dessous est encore à venir** (alarmes, historique persistant, vrais drivers, authentification, éditeur d'écrans, Docker, installateurs Windows…). Aucun automate réel n'a été testé. Voir [ce qui est livré et testé](docs/milestones/01-skeleton.md).
+> ⚠️ **Alpha — jalon 2 sur 13.** Fonctionnent : cœur, simulateur, serveur REST/WebSocket, WebUI (valeur, voyant, tendance, tableau d'alarmes), tags avec échelle et bande morte, tags calculés, import CSV, alarmes avec acquittement et journal CSV, projet de démonstration. **Le reste de la liste ci-dessous est encore à venir** (historique persistant, vrais drivers, authentification, éditeur d'écrans, Docker, installateurs Windows…). Aucun automate réel n'a été testé. Voir [jalon 1](docs/milestones/01-skeleton.md) et [jalon 2](docs/milestones/02-tags-and-alarms.md).
 
 ## ✨ Pourquoi OpenSCADA
 
@@ -54,7 +54,7 @@ pnpm install
 pnpm demo
 ```
 
-Ouvre <http://127.0.0.1:8080> : réservoir, pompe et convoyeur simulés. Détails : [démarrage rapide](docs/fr/demarrage-rapide.md) · [écrire un driver](docs/fr/ecrire-un-driver.md).
+Ouvre <http://127.0.0.1:8080> : réservoir, pompe et convoyeur simulés. Détails : [démarrage rapide](docs/fr/demarrage-rapide.md) · [tags et alarmes](docs/fr/tags-et-alarmes.md) · [écrire un driver](docs/fr/ecrire-un-driver.md).
 
 > Sans authentification (jalon 6), le serveur n'écoute que sur `127.0.0.1` et **refuse toute écriture** s'il est lié à une autre adresse.
 

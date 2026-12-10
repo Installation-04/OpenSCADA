@@ -1,11 +1,14 @@
 import type { Quality, SubQuality, TagValue } from '@openscada/plugin-api';
 import type { TagSnapshot } from '@openscada/protocol';
 import type { EventBus } from './events.js';
+import type { RefValue } from './expression.js';
 import type { TagDef } from './types.js';
 
 interface Entry {
   def: TagDef;
   snap: TagSnapshot;
+  /** Value before the most recent value change (for `prev()` in expressions). */
+  prev?: TagValue;
   /** Last time any update (even unchanged) was received; drives stale detection. */
   updatedAt: number;
 }
@@ -59,6 +62,18 @@ export class TagRegistry {
     return this.entries.get(name)?.snap;
   }
 
+  /** Snapshot plus previous value, for the expression engine. */
+  ref(name: string): RefValue | undefined {
+    const e = this.entries.get(name);
+    if (!e) return undefined;
+    return {
+      value: e.snap.value,
+      quality: e.snap.quality,
+      ...(e.snap.subQuality ? { subQuality: e.snap.subQuality } : {}),
+      ...(e.prev !== undefined ? { prev: e.prev } : {}),
+    };
+  }
+
   all(): TagSnapshot[] {
     return [...this.entries.values()].map((e) => e.snap);
   }
@@ -73,6 +88,21 @@ export class TagRegistry {
     if (prev.value === u.value && prev.quality === u.quality && prev.subQuality === u.subQuality) {
       return false;
     }
+    // Deadband: ignore small numeric moves while quality is unchanged.
+    if (
+      typeof u.value === 'number' &&
+      typeof prev.value === 'number' &&
+      prev.quality === u.quality &&
+      prev.subQuality === u.subQuality
+    ) {
+      const { def } = e;
+      let db = def.deadbandAbs ?? 0;
+      if (def.deadbandPct !== undefined && def.min !== undefined && def.max !== undefined) {
+        db = Math.max(db, ((def.max - def.min) * def.deadbandPct) / 100);
+      }
+      if (db > 0 && Math.abs(u.value - prev.value) < db) return false;
+    }
+    if (prev.value !== u.value) e.prev = prev.value;
     const snap: TagSnapshot = {
       name,
       value: u.value,

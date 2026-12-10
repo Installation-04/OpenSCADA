@@ -1,6 +1,7 @@
 import type { Driver, ItemRef, ItemResult, Logger, Subscription } from '@openscada/plugin-api';
 import type { ConnectionStatus } from '@openscada/protocol';
 import { normalizeRead } from './coerce.js';
+import { toEng } from './scale.js';
 import type { EventBus } from './events.js';
 import type { TagRegistry } from './registry.js';
 import type { ConnectionDef, TagDef } from './types.js';
@@ -174,6 +175,7 @@ export class ConnectionRunner {
         let subQuality = r.subQuality;
         if (quality === 'good' && value !== null) {
           value = normalizeRead(tag.type, value);
+          if (tag.scaling && typeof value === 'number') value = toEng(value, tag.scaling);
           if (
             typeof value === 'number' &&
             ((tag.min !== undefined && value < tag.min) ||

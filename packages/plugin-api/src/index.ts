@@ -120,9 +120,14 @@ export interface DriverFactory {
   create(context: DriverContext, options: Record<string, unknown>): Driver;
 }
 
+/** Function usable in expressions (calculated tags, alarm conditions): `name(arg, …)`. */
+export type CalcFunction = (...args: Array<TagValue>) => TagValue;
+
 /** What a plugin can contribute. More kinds (store, auth, notifier, …) arrive in later milestones. */
 export interface PluginHost {
   registerDriver(factory: DriverFactory): void;
+  /** Adds a function to the expression language. Names are case-sensitive and must be unique. */
+  registerFunction(name: string, fn: CalcFunction): void;
 }
 
 export interface Plugin {

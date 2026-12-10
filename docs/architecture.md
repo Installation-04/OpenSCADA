@@ -1,6 +1,6 @@
 # OpenSCADA — Architecture, plan d'ensemble (brouillon pour validation)
 
-> Statut : plan validé par délégation du mainteneur (« fais ce que tu penses qui est le mieux »). Jalon 1 livré : voir [milestones/01-skeleton.md](milestones/01-skeleton.md). Les questions de la section 16 ont reçu les réponses par défaut suivantes : Tauri 2, GHCR seul, versions non signées au départ, un commit par jalon sur la branche autorisée.
+> Statut : plan validé par délégation du mainteneur (« fais ce que tu penses qui est le mieux »). Jalons livrés : voir [01](milestones/01-skeleton.md) et [02](milestones/02-tags-and-alarms.md). Les questions de la section 16 ont reçu les réponses par défaut suivantes : Tauri 2, GHCR seul, versions non signées au départ, un commit par jalon sur la branche autorisée.
 > Les points marqués **[H]** sont des hypothèses ; les questions bloquantes sont regroupées en section 14.
 
 ## 0. Nom, licence

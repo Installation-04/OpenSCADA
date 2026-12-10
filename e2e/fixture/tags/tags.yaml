@@ -1,0 +1,14 @@
+schema: openscada/tags/v1
+tags:
+  - {
+      name: Test/Level,
+      connection: sim,
+      address: level,
+      type: float32,
+      unit: '%',
+      access: readwrite,
+      scan: 100ms,
+      range: { min: 0, max: 100 },
+    }
+  - { name: Test/Flag, connection: sim, address: flag, type: bool, access: readwrite, scan: 100ms }
+  - { name: Test/Double, type: float64, unit: '%', expression: '{Test/Level} * 2' }

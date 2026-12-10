@@ -3,7 +3,7 @@
   "name": "overview",
   "title": "Process overview",
   "width": 1000,
-  "height": 620,
+  "height": 780,
   "widgets": [
     {
       "id": "trend-level",
@@ -11,7 +11,7 @@
       "x": 30,
       "y": 30,
       "w": 600,
-      "h": 270,
+      "h": 240,
       "props": {
         "tags": ["Tank1/Level"],
         "title": "Tank 1 level",
@@ -26,34 +26,58 @@
       "x": 660,
       "y": 30,
       "w": 310,
-      "h": 70,
-      "props": { "tag": "Tank1/Level", "label": "Tank 1 level", "decimals": 1 }
+      "h": 56,
+      "props": {
+        "tag": "Tank1/Level",
+        "label": "Tank 1 level",
+        "decimals": 1
+      }
+    },
+    {
+      "id": "v-volume",
+      "type": "value",
+      "x": 660,
+      "y": 96,
+      "w": 310,
+      "h": 56,
+      "props": {
+        "tag": "Tank1/Volume",
+        "label": "Tank 1 volume (calculated)",
+        "decimals": 1
+      }
     },
     {
       "id": "v-inflow",
       "type": "value",
       "x": 660,
-      "y": 115,
+      "y": 162,
       "w": 310,
-      "h": 70,
-      "props": { "tag": "Tank1/Inflow", "label": "Tank 1 inflow", "decimals": 1 }
+      "h": 56,
+      "props": {
+        "tag": "Tank1/Inflow",
+        "label": "Tank 1 inflow",
+        "decimals": 1
+      }
     },
     {
       "id": "i-pump",
       "type": "indicator",
       "x": 660,
-      "y": 200,
+      "y": 228,
       "w": 310,
-      "h": 60,
-      "props": { "tag": "Pump1/Running", "label": "Pump P1 running" }
+      "h": 50,
+      "props": {
+        "tag": "Pump1/Running",
+        "label": "Pump P1 running"
+      }
     },
     {
       "id": "trend-conv",
       "type": "trend",
       "x": 30,
-      "y": 330,
+      "y": 290,
       "w": 600,
-      "h": 260,
+      "h": 240,
       "props": {
         "tags": ["Conveyor1/Speed", "Tank1/Inflow"],
         "title": "Conveyor speed and tank inflow",
@@ -64,28 +88,48 @@
       "id": "i-conv",
       "type": "indicator",
       "x": 660,
-      "y": 330,
+      "y": 294,
       "w": 310,
-      "h": 60,
-      "props": { "tag": "Conveyor1/Running", "label": "Conveyor C1 running" }
+      "h": 50,
+      "props": {
+        "tag": "Conveyor1/Running",
+        "label": "Conveyor C1 running"
+      }
     },
     {
       "id": "v-speed",
       "type": "value",
       "x": 660,
-      "y": 405,
+      "y": 354,
       "w": 310,
-      "h": 70,
-      "props": { "tag": "Conveyor1/Speed", "label": "Conveyor C1 speed", "decimals": 2 }
+      "h": 56,
+      "props": {
+        "tag": "Conveyor1/Speed",
+        "label": "Conveyor C1 speed",
+        "decimals": 2
+      }
     },
     {
       "id": "v-count",
       "type": "value",
       "x": 660,
-      "y": 490,
+      "y": 420,
       "w": 310,
-      "h": 70,
-      "props": { "tag": "Conveyor1/Count", "label": "Items counted", "decimals": 0 }
+      "h": 56,
+      "props": {
+        "tag": "Conveyor1/Count",
+        "label": "Items counted",
+        "decimals": 0
+      }
+    },
+    {
+      "id": "alarms",
+      "type": "alarmTable",
+      "x": 30,
+      "y": 550,
+      "w": 940,
+      "h": 210,
+      "props": {}
     }
   ]
 }

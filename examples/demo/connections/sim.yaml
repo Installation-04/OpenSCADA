@@ -11,5 +11,5 @@ options:
     tank1.inflow: { kind: sine, amplitude: 5, offset: 20, period: 20s }
     tank1.setpoint: { kind: memory, initial: 80 }
     conv1.run: { kind: square, period: 40s, duty: 0.75 }
-    conv1.speed: { kind: sine, amplitude: 0.3, offset: 1.2, period: 25s }
+    conv1.speed_mm_s: { kind: sine, amplitude: 300, offset: 1200, period: 25s } # raw value, mm/s
     conv1.count: { kind: counter, everyMs: 2s }

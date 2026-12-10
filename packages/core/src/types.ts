@@ -1,5 +1,5 @@
 import type { TagType, TagValue } from '@openscada/plugin-api';
-import type { Screen } from '@openscada/protocol';
+import type { AlarmPriority, Screen } from '@openscada/protocol';
 
 export interface TagDef {
   name: string;
@@ -15,6 +15,48 @@ export interface TagDef {
   max?: number;
   groups: string[];
   initial?: TagValue;
+  /** Raw → engineering linear scaling; `type` is then the raw wire type. */
+  scaling?: Scaling;
+  deadbandAbs?: number;
+  /** Percentage of the range span (requires min and max). */
+  deadbandPct?: number;
+  /** Makes the tag calculated (see expression.ts). */
+  expression?: string;
+}
+
+export interface Scaling {
+  rawMin: number;
+  rawMax: number;
+  engMin: number;
+  engMax: number;
+  clamp: boolean;
+}
+
+export type AlarmKind = 'limit' | 'state' | 'deviation' | 'rate' | 'quality' | 'expression';
+
+export interface AlarmDef {
+  name: string;
+  description?: string;
+  type: AlarmKind;
+  tag?: string;
+  priority: AlarmPriority;
+  group?: string;
+  enabled: boolean;
+  onDelayMs: number;
+  offDelayMs: number;
+  ackRequired: boolean;
+  /** limit: high|low · deviation: above|below|either · rate: rising|falling|either */
+  condition?: string;
+  limit?: number;
+  hysteresis: number;
+  when?: TagValue;
+  /** deviation: constant or tag name */
+  setpoint?: number | string;
+  /** rate: change of `limit` per `perMs` over a sliding `windowMs` */
+  perMs: number;
+  windowMs: number;
+  expression?: string;
+  escalate: Array<{ afterMs: number; target: string }>;
 }
 
 export interface ConnectionDef {
@@ -37,6 +79,7 @@ export interface LoadedProject {
   project: ProjectDef;
   connections: ConnectionDef[];
   tags: TagDef[];
+  alarms: AlarmDef[];
   screens: Screen[];
 }
 

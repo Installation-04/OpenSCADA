@@ -55,3 +55,16 @@ test('data turns bad on link loss and recovers after reconnection', async ({ pag
   await expect(level).toContainText(/\d/);
   await expect(level).not.toContainText('???');
 });
+
+test('demo shows scaled and calculated values and an alarm table', async ({ page }) => {
+  await page.goto('/');
+  // scaled: raw 900–1500 mm/s shown as 0.9–1.5 m/s
+  const speed = page.getByTestId('value-Conveyor1/Speed');
+  await expect(speed).toContainText('m/s');
+  const n = Number((await speed.innerText()).split(/\s/)[0]);
+  expect(n).toBeGreaterThan(0.5);
+  expect(n).toBeLessThan(2);
+  // calculated: volume = level / 2
+  await expect(page.getByTestId('value-Tank1/Volume')).toContainText('m3');
+  await expect(page.getByTestId('alarm-table')).toBeVisible();
+});

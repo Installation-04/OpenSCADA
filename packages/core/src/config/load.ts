@@ -7,8 +7,12 @@ import * as AjvFormatsNs from 'ajv-formats';
 import { LineCounter, parseDocument, isNode, type Document } from 'yaml';
 import type { Screen } from '@openscada/protocol';
 import { parseDuration } from '../util.js';
+import { findCalcCycle } from '../calc.js';
+import { compile as compileExpr, type CompiledExpression } from '../expression.js';
+import type { CalcFunction } from '@openscada/plugin-api';
 import {
   ConfigError,
+  type AlarmDef,
   type ConfigIssue,
   type ConnectionDef,
   type LoadedProject,
@@ -27,7 +31,8 @@ const addFormats = ((AjvFormatsNs as { default?: unknown }).default ?? AjvFormat
 const schemaDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../schemas');
 const readSchema = (f: string) => JSON.parse(readFileSync(path.join(schemaDir, f), 'utf8'));
 
-let validators: Record<'project' | 'connection' | 'tags' | 'screen', ValidateFunction> | undefined;
+let validators:
+  Record<'project' | 'connection' | 'tags' | 'alarms' | 'screen', ValidateFunction> | undefined;
 
 function getValidators() {
   if (validators) return validators;
@@ -39,6 +44,7 @@ function getValidators() {
     project: compile('project.schema.json'),
     connection: compile('connection.schema.json'),
     tags: compile('tags.schema.json'),
+    alarms: compile('alarms.schema.json'),
     screen: compile('screen.schema.json'),
   };
   return validators;
@@ -117,6 +123,29 @@ function listFiles(dir: string, exts: string[]): string[] {
     .map((f) => path.join(dir, f));
 }
 
+/** Reads only the project file (`openscada.yaml`): enough to know which plugins to load first. */
+export function loadProjectHeader(dir: string): ProjectDef {
+  const root = path.resolve(dir);
+  const issues: ConfigIssue[] = [];
+  const file = ['openscada.yaml', 'openscada.yml', 'openscada.json']
+    .map((f) => path.join(root, f))
+    .find(existsSync);
+  if (!file)
+    throw new ConfigError([
+      { file: 'openscada.yaml', path: '', message: 'Project file not found' },
+    ]);
+  const rel = path.basename(file);
+  const p = parseFile(file, rel, issues);
+  if (!p || !validate('project', p, rel, issues)) throw new ConfigError(issues);
+  const d = p.data as Partial<ProjectDef> & { name: string };
+  return {
+    name: d.name,
+    ...(d.description ? { description: d.description } : {}),
+    server: { host: d.server?.host ?? '127.0.0.1', port: d.server?.port ?? 8080 },
+    plugins: d.plugins ?? [],
+  };
+}
+
 /**
  * Loads and validates a project directory. Throws ConfigError listing every issue found
  * (file, line, path, message); nothing is partially applied.
@@ -124,7 +153,11 @@ function listFiles(dir: string, exts: string[]): string[] {
  */
 export function loadProject(
   dir: string,
-  opts: { knownDrivers?: Iterable<string> } = {},
+  opts: {
+    knownDrivers?: Iterable<string>;
+    /** Names of functions added by plugins, usable in expressions. */
+    knownFunctions?: ReadonlyMap<string, CalcFunction>;
+  } = {},
 ): LoadedProject {
   const root = path.resolve(dir);
   const issues: ConfigIssue[] = [];
@@ -197,6 +230,8 @@ export function loadProject(
   // Tags
   const tags: TagDef[] = [];
   const tagFile = new Map<string, string>();
+  const calcSources = new Map<string, CompiledExpression>();
+  const exprLoc = new Map<string, { file: string; line?: number | undefined }>();
   for (const f of listFiles(path.join(root, 'tags'), ['.yaml', '.yml', '.json'])) {
     const p = parseFile(f, rel(f), issues);
     if (!p || !validate('tags', p, rel(f), issues)) continue;
@@ -261,6 +296,35 @@ export function loadProject(
           });
         }
       }
+      const bad = (sub: string, message: string) =>
+        issues.push({ file: rel(f), line: at(sub), path: `${ptr}/${sub}`, message });
+      const expression = t.expression as string | undefined;
+      if (expression !== undefined) {
+        if (conn !== undefined || t.address || t.initial !== undefined) {
+          bad('expression', 'a calculated tag cannot have connection, address or initial');
+        }
+        if (t.access === 'readwrite') bad('access', 'a calculated tag is read-only');
+        try {
+          calcSources.set(name, compileExpr(expression, opts.knownFunctions));
+        } catch (e) {
+          bad('expression', e instanceof Error ? e.message : String(e));
+        }
+        exprLoc.set(name, { file: rel(f), line: at('expression') });
+      }
+      const scaling = t.scaling as
+        | { rawMin: number; rawMax: number; engMin: number; engMax: number; clamp?: boolean }
+        | undefined;
+      if (scaling) {
+        if (conn === undefined) bad('scaling', 'scaling requires a connection');
+        if (scaling.rawMin === scaling.rawMax) bad('scaling', 'rawMin and rawMax must differ');
+        if (scaling.engMin === scaling.engMax) bad('scaling', 'engMin and engMax must differ');
+        if (['bool', 'string'].includes(t.type as string))
+          bad('scaling', `scaling is not applicable to type ${String(t.type)}`);
+      }
+      const db = t.deadband as { abs?: number; pct?: number } | undefined;
+      if (db?.pct !== undefined && (range?.min === undefined || range?.max === undefined)) {
+        bad('deadband', 'deadband.pct requires range.min and range.max');
+      }
       tags.push({
         name,
         type: t.type as TagDef['type'],
@@ -274,6 +338,121 @@ export function loadProject(
         ...(range?.max !== undefined ? { max: range.max } : {}),
         groups: (t.groups as string[] | undefined) ?? [],
         ...(t.initial !== undefined ? { initial: t.initial as TagDef['initial'] } : {}),
+        ...(scaling ? { scaling: { ...scaling, clamp: scaling.clamp ?? false } } : {}),
+        ...(db?.abs !== undefined ? { deadbandAbs: db.abs } : {}),
+        ...(db?.pct !== undefined ? { deadbandPct: db.pct } : {}),
+        ...(expression !== undefined ? { expression } : {}),
+      });
+    });
+  }
+
+  // Calculated tags: references must exist and must not form a cycle.
+  for (const [name, c] of calcSources) {
+    const loc = exprLoc.get(name) as { file: string; line?: number | undefined };
+    for (const r of c.refs) {
+      if (!tagFile.has(r)) {
+        issues.push({
+          ...loc,
+          path: `expression of ${name}`,
+          message: `unknown tag "${r}" in expression`,
+        });
+      }
+    }
+  }
+  const cycle = findCalcCycle(new Map([...calcSources].map(([n, c]) => [n, c.refs])));
+  if (cycle) {
+    const loc = exprLoc.get(cycle[0] as string) as { file: string; line?: number | undefined };
+    issues.push({
+      ...loc,
+      path: `expression of ${cycle[0]}`,
+      message: `circular reference: ${cycle.join(' → ')}`,
+    });
+  }
+
+  // Alarms
+  const alarms: AlarmDef[] = [];
+  const alarmFile = new Map<string, string>();
+  for (const f of listFiles(path.join(root, 'alarms'), ['.yaml', '.yml', '.json'])) {
+    const p = parseFile(f, rel(f), issues);
+    if (!p || !validate('alarms', p, rel(f), issues)) continue;
+    const raw = (p.data as { alarms: Array<Record<string, unknown>> }).alarms;
+    raw.forEach((a, i) => {
+      const ptr = `/alarms/${i}`;
+      const bad = (sub: string, message: string) =>
+        issues.push({
+          file: rel(f),
+          line: lineOf(p.doc, p.lc, `${ptr}/${sub}`),
+          path: `${ptr}/${sub}`,
+          message,
+        });
+      const name = a.name as string;
+      const type = a.type as AlarmDef['type'];
+      if (alarmFile.has(name)) {
+        bad('name', `duplicate alarm "${name}" (also in ${alarmFile.get(name)})`);
+        return;
+      }
+      alarmFile.set(name, rel(f));
+      const tag = a.tag as string | undefined;
+      if (type !== 'expression') {
+        if (!tag) bad('type', `alarm type "${type}" requires "tag"`);
+        else if (!tagFile.has(tag)) bad('tag', `unknown tag "${tag}"`);
+      }
+      const needs = (k: string, ok: boolean) =>
+        ok || bad(k, `alarm type "${type}" requires "${k}"`);
+      if (type === 'limit') {
+        needs('condition', a.condition === 'high' || a.condition === 'low');
+        needs('limit', typeof a.limit === 'number');
+      } else if (type === 'deviation') {
+        needs('condition', ['above', 'below', 'either'].includes(a.condition as string));
+        needs('limit', typeof a.limit === 'number');
+        needs('setpoint', a.setpoint !== undefined);
+        if (typeof a.setpoint === 'string' && !tagFile.has(a.setpoint))
+          bad('setpoint', `unknown tag "${a.setpoint}"`);
+      } else if (type === 'rate') {
+        needs('condition', ['rising', 'falling', 'either'].includes(a.condition as string));
+        needs('limit', typeof a.limit === 'number');
+        needs('per', a.per !== undefined);
+      } else if (type === 'state') {
+        needs('when', a.when !== undefined);
+      } else if (type === 'expression') {
+        needs('expression', typeof a.expression === 'string');
+        if (typeof a.expression === 'string') {
+          try {
+            for (const r of compileExpr(a.expression, opts.knownFunctions).refs) {
+              if (!tagFile.has(r)) bad('expression', `unknown tag "${r}" in expression`);
+            }
+          } catch (e) {
+            bad('expression', e instanceof Error ? e.message : String(e));
+          }
+        }
+      }
+      const dur = (k: string, dflt: number) =>
+        a[k] === undefined ? dflt : parseDuration(a[k] as number | string);
+      alarms.push({
+        name,
+        ...(a.description ? { description: a.description as string } : {}),
+        type,
+        ...(tag ? { tag } : {}),
+        priority: (a.priority as AlarmDef['priority'] | undefined) ?? 'medium',
+        ...(a.group ? { group: a.group as string } : {}),
+        enabled: (a.enabled as boolean | undefined) ?? true,
+        onDelayMs: dur('onDelay', 0),
+        offDelayMs: dur('offDelay', 0),
+        ackRequired: (a.ackRequired as boolean | undefined) ?? true,
+        ...(a.condition ? { condition: a.condition as string } : {}),
+        ...(a.limit !== undefined ? { limit: a.limit as number } : {}),
+        hysteresis: (a.hysteresis as number | undefined) ?? 0,
+        ...(a.when !== undefined ? { when: a.when as AlarmDef['when'] } : {}),
+        ...(a.setpoint !== undefined ? { setpoint: a.setpoint as number | string } : {}),
+        perMs: dur('per', 1000),
+        windowMs: dur('window', 10_000),
+        ...(a.expression ? { expression: a.expression as string } : {}),
+        escalate: (
+          (a.escalate as Array<{ after: number | string; target: string }> | undefined) ?? []
+        ).map((e) => ({
+          afterMs: parseDuration(e.after),
+          target: e.target,
+        })),
       });
     });
   }
@@ -296,19 +475,26 @@ export function loadProject(
     }
     screenNames.add(s.name);
     s.widgets.forEach((w, i) => {
-      const bound = (w.props as { tag?: unknown } | undefined)?.tag;
-      if (typeof bound === 'string' && !tagFile.has(bound)) {
-        issues.push({
-          file: rel(f),
-          line: lineOf(p.doc, p.lc, `/widgets/${i}/props/tag`),
-          path: `/widgets/${i}/props/tag`,
-          message: `unknown tag "${bound}"`,
-        });
+      const props = (w.props ?? {}) as { tag?: unknown; tags?: unknown };
+      const bound: Array<[string, string]> = [];
+      if (typeof props.tag === 'string') bound.push([props.tag, 'tag']);
+      if (Array.isArray(props.tags)) {
+        props.tags.forEach((n, k) => typeof n === 'string' && bound.push([n, `tags/${k}`]));
+      }
+      for (const [n, sub] of bound) {
+        if (!tagFile.has(n)) {
+          issues.push({
+            file: rel(f),
+            line: lineOf(p.doc, p.lc, `/widgets/${i}/props/${sub}`),
+            path: `/widgets/${i}/props/${sub}`,
+            message: `unknown tag "${n}"`,
+          });
+        }
       }
     });
     screens.push(s);
   }
 
   if (issues.length || !project) throw new ConfigError(issues);
-  return { dir: root, project, connections, tags, screens };
+  return { dir: root, project, connections, tags, alarms, screens };
 }

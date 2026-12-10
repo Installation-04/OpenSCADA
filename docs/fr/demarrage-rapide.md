@@ -38,4 +38,4 @@ Par défaut, le serveur n'écoute que sur `127.0.0.1`. Si tu le lies à une autr
 
 ## Limites du jalon 1
 
-Seul le driver simulateur existe; pas d'historique persistant (les tendances couvrent ce que le navigateur a reçu depuis l'ouverture de la page), pas d'alarmes, pas d'authentification, pas de HTTPS. Voir la [feuille de route](../../wiki/Feuille-de-route.md).
+Seul le driver simulateur existe; pas d'historique persistant (les tendances couvrent ce que le navigateur a reçu depuis l'ouverture de la page; le journal d'alarmes est en mémoire), pas d'authentification, pas de HTTPS. Voir la [feuille de route](../../wiki/Feuille-de-route.md).

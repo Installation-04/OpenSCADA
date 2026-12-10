@@ -5,7 +5,9 @@
   "required": ["schema", "tags"],
   "additionalProperties": false,
   "properties": {
-    "schema": { "const": "openscada/tags/v1" },
+    "schema": {
+      "const": "openscada/tags/v1"
+    },
     "tags": {
       "type": "array",
       "items": {
@@ -13,9 +15,16 @@
         "required": ["name", "type"],
         "additionalProperties": false,
         "properties": {
-          "name": { "$ref": "common.json#/$defs/tagName" },
-          "connection": { "$ref": "common.json#/$defs/name" },
-          "address": { "type": "string", "minLength": 1 },
+          "name": {
+            "$ref": "common.json#/$defs/tagName"
+          },
+          "connection": {
+            "$ref": "common.json#/$defs/name"
+          },
+          "address": {
+            "type": "string",
+            "minLength": 1
+          },
           "type": {
             "enum": [
               "bool",
@@ -29,19 +38,86 @@
               "string"
             ]
           },
-          "unit": { "type": "string", "maxLength": 16 },
-          "description": { "type": "string" },
-          "access": { "enum": ["read", "readwrite"], "default": "read" },
-          "scan": { "$ref": "common.json#/$defs/duration" },
+          "unit": {
+            "type": "string",
+            "maxLength": 16
+          },
+          "description": {
+            "type": "string"
+          },
+          "access": {
+            "enum": ["read", "readwrite"],
+            "default": "read"
+          },
+          "scan": {
+            "$ref": "common.json#/$defs/duration"
+          },
           "range": {
             "type": "object",
             "additionalProperties": false,
-            "properties": { "min": { "type": "number" }, "max": { "type": "number" } }
+            "properties": {
+              "min": {
+                "type": "number"
+              },
+              "max": {
+                "type": "number"
+              }
+            }
           },
-          "groups": { "type": "array", "items": { "type": "string" } },
+          "groups": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
           "initial": {
             "description": "Initial value of an internal tag (a tag without connection).",
             "type": ["boolean", "number", "string"]
+          },
+          "scaling": {
+            "description": "Linear scaling raw \u2192 engineering units. With scaling, `type` is the raw (wire) type and the published value is a float.",
+            "type": "object",
+            "required": ["rawMin", "rawMax", "engMin", "engMax"],
+            "additionalProperties": false,
+            "properties": {
+              "rawMin": {
+                "type": "number"
+              },
+              "rawMax": {
+                "type": "number"
+              },
+              "engMin": {
+                "type": "number"
+              },
+              "engMax": {
+                "type": "number"
+              },
+              "clamp": {
+                "type": "boolean",
+                "default": false
+              }
+            }
+          },
+          "deadband": {
+            "description": "Suppress updates smaller than this change (numeric tags). `pct` is a percentage of the range span.",
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "abs": {
+                "type": "number",
+                "minimum": 0
+              },
+              "pct": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 100
+              }
+            }
+          },
+          "expression": {
+            "description": "Makes the tag calculated, e.g. \"{Tank1/Level} * 0.5\". Mutually exclusive with connection/address/initial.",
+            "type": "string",
+            "minLength": 1
           }
         }
       }

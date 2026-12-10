@@ -38,4 +38,4 @@ By default the server listens on `127.0.0.1`. If you bind another address (`--ho
 
 ## Milestone 1 limitations
 
-Only the simulator driver exists; there is no persistent history (trends cover what the browser received since the page was opened), no alarms, no authentication, no HTTPS. See the [roadmap](../../wiki/Feuille-de-route.md).
+Only the simulator driver exists; there is no persistent history (trends cover what the browser received since the page was opened; the alarm journal is in memory), no authentication, no HTTPS. See the [roadmap](../../wiki/Feuille-de-route.md).

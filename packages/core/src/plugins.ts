@@ -4,6 +4,7 @@ import { pathToFileURL } from 'node:url';
 import {
   PLUGIN_API_VERSION,
   PLUGIN_KINDS,
+  type CalcFunction,
   type DriverFactory,
   type Plugin,
   type PluginHost,
@@ -39,6 +40,7 @@ export function validateManifest(raw: unknown, where = 'manifest'): PluginManife
 /** Registry that plugins contribute to; also the `PluginHost` handed to `Plugin.register`. */
 export class PluginRegistry implements PluginHost {
   private drivers = new Map<string, DriverFactory>();
+  private fns = new Map<string, CalcFunction>();
   readonly loaded: PluginManifest[] = [];
 
   registerDriver(factory: DriverFactory): void {
@@ -46,6 +48,17 @@ export class PluginRegistry implements PluginHost {
       throw new PluginError(`Driver "${factory.protocol}" is already registered`);
     }
     this.drivers.set(factory.protocol, factory);
+  }
+
+  registerFunction(name: string, fn: CalcFunction): void {
+    if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(name))
+      throw new PluginError(`Invalid function name "${name}"`);
+    if (this.fns.has(name)) throw new PluginError(`Function "${name}" is already registered`);
+    this.fns.set(name, fn);
+  }
+
+  get functions(): ReadonlyMap<string, CalcFunction> {
+    return this.fns;
   }
 
   driver(protocol: string): DriverFactory | undefined {

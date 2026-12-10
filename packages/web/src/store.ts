@@ -1,4 +1,12 @@
-import type { ClientMessage, ServerMessage, TagInfo, TagSnapshot } from '@openscada/protocol';
+import type {
+  AlarmSnapshot,
+  ClientMessage,
+  ServerInfo,
+  ServerMessage,
+  TagInfo,
+  TagSnapshot,
+} from '@openscada/protocol';
+import { sortAlarms } from './alarms';
 import { PROTOCOL_VERSION } from '@openscada/protocol';
 
 export type LinkState = 'connecting' | 'open' | 'closed';
@@ -26,6 +34,11 @@ export class LiveStore {
   private infos = new Map<string, TagInfo>();
   private infoListeners = new Set<() => void>();
   infoVersion = 0;
+  serverInfo: ServerInfo | undefined;
+  private alarmMap = new Map<string, AlarmSnapshot>();
+  private alarmListeners = new Set<() => void>();
+  /** Alarms that are not normal, sorted for display. Replaced (not mutated) on every change. */
+  alarmList: AlarmSnapshot[] = [];
   link: LinkState = 'connecting';
 
   constructor(private readonly url: string) {}
@@ -39,6 +52,7 @@ export class LiveStore {
   /** Static tag metadata (units, ranges), fetched once over REST. */
   async loadInfo(): Promise<void> {
     try {
+      this.serverInfo = (await (await fetch('/api/v1/info')).json()) as ServerInfo;
       const list = (await (await fetch('/api/v1/tags')).json()) as TagInfo[];
       this.infos = new Map(list.map((i) => [i.name, i]));
       this.infoVersion++;
@@ -71,6 +85,7 @@ export class LiveStore {
       this.setLink('open');
       this.send({ type: 'hello', protocolVersion: PROTOCOL_VERSION });
       this.send({ type: 'subscribe', tags: '*' });
+      this.send({ type: 'subscribeAlarms' });
     };
     ws.onmessage = (e) => this.onMessage(JSON.parse(String(e.data)) as ServerMessage);
     ws.onclose = () => {
@@ -91,7 +106,13 @@ export class LiveStore {
 
   private onMessage(m: ServerMessage): void {
     if (m.type === 'snapshot' || m.type === 'update') this.apply(m.tags);
-    else if (m.type === 'writeResult') {
+    else if (m.type === 'alarmSnapshot') {
+      this.alarmMap = new Map(m.alarms.map((a) => [a.name, a]));
+      this.alarmsChanged();
+    } else if (m.type === 'alarmUpdate') {
+      this.alarmMap.set(m.alarm.name, m.alarm);
+      this.alarmsChanged();
+    } else if (m.type === 'writeResult' || m.type === 'ackResult') {
       this.pending.get(m.id)?.({ ok: m.ok, ...(m.error ? { error: m.error } : {}) });
       this.pending.delete(m.id);
     }
@@ -123,6 +144,27 @@ export class LiveStore {
       this.values.set(name, { ...s, quality: 'bad', subQuality: 'comm_failure' });
       this.listeners.get(name)?.forEach((l) => l());
     }
+  }
+
+  private alarmsChanged(): void {
+    this.alarmList = sortAlarms(this.alarmMap.values());
+    this.alarmListeners.forEach((l) => l());
+  }
+
+  subscribeAlarms = (cb: () => void) => {
+    this.alarmListeners.add(cb);
+    return () => this.alarmListeners.delete(cb);
+  };
+
+  ackAlarm(alarm: string, comment?: string): Promise<{ ok: boolean; error?: string }> {
+    const id = Math.random().toString(36).slice(2);
+    return new Promise((resolve) => {
+      this.pending.set(id, resolve);
+      this.send({ type: 'ackAlarm', id, alarm, ...(comment ? { comment } : {}) });
+      setTimeout(() => {
+        if (this.pending.delete(id)) resolve({ ok: false, error: 'Timeout' });
+      }, 10_000);
+    });
   }
 
   private setLink(l: LinkState): void {

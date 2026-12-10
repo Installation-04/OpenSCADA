@@ -16,6 +16,7 @@ tags:
     type: float32
     unit: m3/h
     scan: 1s
+    deadband: { abs: 0.2 }
     groups: [Tank1]
   - name: Tank1/Setpoint
     connection: sim
@@ -40,8 +41,9 @@ tags:
     groups: [Conveyor1]
   - name: Conveyor1/Speed
     connection: sim
-    address: conv1.speed
-    type: float32
+    address: conv1.speed_mm_s
+    type: uint16 # raw wire type; the published value is scaled to m/s
+    scaling: { rawMin: 0, rawMax: 1000, engMin: 0, engMax: 1 }
     unit: m/s
     scan: 1s
     groups: [Conveyor1]
@@ -51,3 +53,13 @@ tags:
     type: uint32
     scan: 1s
     groups: [Conveyor1]
+  # Calculated tags
+  - name: Tank1/Volume
+    type: float64
+    unit: m3
+    expression: '{Tank1/Level} * 0.5'
+    groups: [Tank1]
+  - name: Tank1/Filling
+    type: bool
+    expression: '{Pump1/Running} and {Tank1/Level} < 100'
+    groups: [Tank1]

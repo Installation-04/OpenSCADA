@@ -1,4 +1,4 @@
-import type { ConnectionStatus, TagSnapshot } from '@openscada/protocol';
+import type { AlarmEvent, AlarmSnapshot, ConnectionStatus, TagSnapshot } from '@openscada/protocol';
 import type { TagValue } from '@openscada/plugin-api';
 
 export interface WriteEvent {
@@ -14,6 +14,8 @@ export interface EventMap {
   'tag.changed': TagSnapshot;
   'connection.state': ConnectionStatus;
   write: WriteEvent;
+  'alarm.changed': AlarmSnapshot;
+  'alarm.event': AlarmEvent;
 }
 
 type Handler<T> = (payload: T) => void;

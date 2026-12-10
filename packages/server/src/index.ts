@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import fastify, { type FastifyInstance } from 'fastify';
 import fastifyStatic from '@fastify/static';
 import fastifyWebsocket from '@fastify/websocket';
-import { Runtime, consoleLogger, type RuntimeOptions } from '@openscada/core';
+import { Runtime, consoleLogger, journalToCsv, type RuntimeOptions } from '@openscada/core';
 import simulator from '@openscada/driver-simulator';
 import type { Logger, Plugin } from '@openscada/plugin-api';
 import {
@@ -108,7 +108,7 @@ export async function createServer(opts: ServerOptions): Promise<OpenScadaServer
   app.get('/api/v1/tags', async (): Promise<TagInfo[]> =>
     runtime.registry.defs().map((d) => ({
       name: d.name,
-      type: d.type,
+      type: d.scaling ? 'float64' : d.type,
       ...(d.unit ? { unit: d.unit } : {}),
       ...(d.description ? { description: d.description } : {}),
       access: d.access,
@@ -116,6 +116,7 @@ export async function createServer(opts: ServerOptions): Promise<OpenScadaServer
       ...(d.max !== undefined ? { max: d.max } : {}),
       groups: d.groups,
       ...(d.connection ? { connection: d.connection } : {}),
+      ...(d.expression ? { calculated: true } : {}),
     })),
   );
   app.get('/api/v1/values', async () => runtime.registry.all());
@@ -125,6 +126,100 @@ export async function createServer(opts: ServerOptions): Promise<OpenScadaServer
     return snap ?? reply.code(404).send({ error: 'Unknown tag' });
   });
   app.get('/api/v1/connections', async () => runtime.connections());
+
+  // Alarms
+  app.get(
+    '/api/v1/alarms',
+    { schema: { querystring: { type: 'object', properties: { all: { type: 'boolean' } } } } },
+    async (req) => runtime.alarms.list((req.query as { all?: boolean }).all === true),
+  );
+  app.get(
+    '/api/v1/alarms/journal',
+    {
+      schema: {
+        querystring: {
+          type: 'object',
+          properties: {
+            from: { type: 'string', maxLength: 40 },
+            to: { type: 'string', maxLength: 40 },
+            alarm: { type: 'string', maxLength: 200 },
+            limit: { type: 'integer', minimum: 1, maximum: 100_000 },
+            format: { enum: ['json', 'csv'] },
+          },
+        },
+      },
+    },
+    async (req, reply) => {
+      const q = req.query as {
+        from?: string;
+        to?: string;
+        alarm?: string;
+        limit?: number;
+        format?: string;
+      };
+      const t = (v: string | undefined) =>
+        v === undefined ? undefined : /^\d+$/.test(v) ? Number(v) : Date.parse(v);
+      const from = t(q.from);
+      const to = t(q.to);
+      if (Number.isNaN(from) || Number.isNaN(to)) {
+        return reply
+          .code(400)
+          .send({ error: 'from/to must be ISO 8601 dates or epoch milliseconds' });
+      }
+      const events = await runtime.journal.query({
+        ...(from !== undefined ? { from } : {}),
+        ...(to !== undefined ? { to } : {}),
+        ...(q.alarm ? { alarm: q.alarm } : {}),
+        limit: q.limit ?? (q.format === 'csv' ? 100_000 : 1000),
+      });
+      if (q.format === 'csv') {
+        return reply
+          .type('text/csv; charset=utf-8')
+          .header('content-disposition', 'attachment; filename="alarm-journal.csv"')
+          .send(journalToCsv(events));
+      }
+      return events;
+    },
+  );
+  app.post(
+    '/api/v1/alarm-ack',
+    {
+      schema: {
+        body: {
+          type: 'object',
+          required: ['alarm'],
+          additionalProperties: false,
+          properties: {
+            alarm: { type: 'string', maxLength: 200 },
+            comment: { type: 'string', maxLength: 500 },
+          },
+        },
+      },
+    },
+    async (req, reply) => {
+      if (!writesEnabled) return reply.code(403).send({ ok: false, error: WRITES_DISABLED });
+      const { alarm, comment } = req.body as { alarm: string; comment?: string };
+      const res = runtime.alarms.ack(alarm, `anonymous@${req.ip}`, comment);
+      return reply.code(res.ok ? 200 : 422).send(res);
+    },
+  );
+  app.post(
+    '/api/v1/alarm-ack-all',
+    {
+      schema: {
+        body: {
+          type: ['object', 'null'],
+          additionalProperties: false,
+          properties: { comment: { type: 'string', maxLength: 500 } },
+        },
+      },
+    },
+    async (req, reply) => {
+      if (!writesEnabled) return reply.code(403).send({ ok: false, error: WRITES_DISABLED });
+      const comment = (req.body as { comment?: string } | null)?.comment;
+      return { ok: true, acknowledged: runtime.alarms.ackAll(`anonymous@${req.ip}`, comment) };
+    },
+  );
   app.get('/api/v1/screens', async () =>
     runtime.project.screens.map((s) => ({ name: s.name, title: s.title ?? s.name })),
   );
@@ -179,6 +274,7 @@ export async function createServer(opts: ServerOptions): Promise<OpenScadaServer
       pending.set(s.name, s);
       timer ??= setTimeout(flush, BATCH_MS);
     });
+    let offAlarms: (() => void) | undefined;
     const alive = { v: true };
     socket.on('pong', () => (alive.v = true));
     const hb = setInterval(() => {
@@ -220,6 +316,27 @@ export async function createServer(opts: ServerOptions): Promise<OpenScadaServer
           send({ type: 'snapshot', tags });
           break;
         }
+        case 'subscribeAlarms':
+          offAlarms ??= runtime.bus.on('alarm.changed', (alarm) =>
+            send({ type: 'alarmUpdate', alarm }),
+          );
+          send({ type: 'alarmSnapshot', alarms: runtime.alarms.list() });
+          break;
+        case 'ackAlarm': {
+          if (typeof msg.id !== 'string' || typeof msg.alarm !== 'string') {
+            return send({ type: 'error', message: 'Invalid ackAlarm' });
+          }
+          if (!writesEnabled) {
+            return send({ type: 'ackResult', id: msg.id, ok: false, error: WRITES_DISABLED });
+          }
+          const comment = typeof msg.comment === 'string' ? msg.comment.slice(0, 500) : undefined;
+          send({
+            type: 'ackResult',
+            id: msg.id,
+            ...runtime.alarms.ack(msg.alarm, `anonymous@${req.ip}`, comment),
+          });
+          break;
+        }
         case 'unsubscribe':
           if (Array.isArray(msg.tags)) for (const n of msg.tags) names.delete(n);
           break;
@@ -240,6 +357,7 @@ export async function createServer(opts: ServerOptions): Promise<OpenScadaServer
     });
     socket.on('close', () => {
       off();
+      offAlarms?.();
       clearInterval(hb);
       if (timer) clearTimeout(timer);
     });

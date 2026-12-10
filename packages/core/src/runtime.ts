@@ -1,7 +1,9 @@
 import path from 'node:path';
 import type { Logger, Plugin } from '@openscada/plugin-api';
 import type { ConnectionStatus } from '@openscada/protocol';
-import { loadProject } from './config/load.js';
+import { AlarmEngine, MemoryJournal, type AlarmJournal } from './alarms.js';
+import { CalcEngine } from './calc.js';
+import { loadProject, loadProjectHeader } from './config/load.js';
 import { ConnectionRunner, type ConnectionOptions } from './connection.js';
 import { EventBus } from './events.js';
 import { PluginError, PluginRegistry } from './plugins.js';
@@ -16,6 +18,8 @@ export interface RuntimeOptions {
   plugins?: Plugin[];
   logger?: Logger;
   connection?: ConnectionOptions;
+  /** Where alarm events are recorded (default: in-memory). */
+  journal?: AlarmJournal;
   /** Stale detection check period, ms (default 500). */
   staleCheckMs?: number;
 }
@@ -24,6 +28,9 @@ export class Runtime {
   readonly bus = new EventBus();
   readonly registry: TagRegistry;
   readonly runners = new Map<string, ConnectionRunner>();
+  readonly journal: AlarmJournal;
+  readonly calc: CalcEngine;
+  readonly alarms: AlarmEngine;
   private staleTimer: NodeJS.Timeout | undefined;
   private started = false;
 
@@ -34,6 +41,24 @@ export class Runtime {
     readonly logger: Logger,
   ) {
     this.registry = new TagRegistry(this.bus);
+    this.journal = opts.journal ?? new MemoryJournal();
+    this.calc = new CalcEngine(
+      this.registry,
+      this.bus,
+      project.tags,
+      pluginRegistry.functions,
+      logger,
+    );
+    this.alarms = new AlarmEngine(
+      {
+        registry: this.registry,
+        bus: this.bus,
+        journal: this.journal,
+        functions: pluginRegistry.functions,
+        logger,
+      },
+      project.alarms,
+    );
   }
 
   /** Loads plugins and the project (validated), builds the runtime. Does not start acquisition. */
@@ -41,12 +66,16 @@ export class Runtime {
     const logger = opts.logger ?? silentLogger;
     const plugins = new PluginRegistry();
     for (const p of opts.plugins ?? []) await plugins.add(p);
-    // Extra plugin directories are declared by the project; read them first with a light pass.
-    const preview = loadProject(opts.projectDir);
-    for (const dir of preview.project.plugins) {
-      await plugins.loadFromDir(path.resolve(preview.dir, dir));
+    // Extra plugin directories are declared by the project file; load them before the full load
+    // so their drivers and functions are known to the validation.
+    const header = loadProjectHeader(opts.projectDir);
+    for (const dir of header.plugins) {
+      await plugins.loadFromDir(path.resolve(opts.projectDir, dir));
     }
-    const project = loadProject(opts.projectDir, { knownDrivers: plugins.driverNames() });
+    const project = loadProject(opts.projectDir, {
+      knownDrivers: plugins.driverNames(),
+      knownFunctions: plugins.functions,
+    });
     const rt = new Runtime(project, plugins, opts, logger);
     for (const t of project.tags) rt.registry.define(t);
 
@@ -67,6 +96,8 @@ export class Runtime {
   start(): void {
     if (this.started) return;
     this.started = true;
+    this.calc.start();
+    this.alarms.start();
     for (const r of this.runners.values()) r.start();
     this.staleTimer = setInterval(
       () => this.registry.checkStale((d) => Math.max(3 * d.scanMs, 2000)),
@@ -79,6 +110,8 @@ export class Runtime {
     if (!this.started) return;
     this.started = false;
     clearInterval(this.staleTimer);
+    this.alarms.stop();
+    this.calc.stop();
     await Promise.all([...this.runners.values()].map((r) => r.stop()));
   }
 

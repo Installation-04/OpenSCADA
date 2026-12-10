@@ -1,6 +1,14 @@
 #!/usr/bin/env node
+import { readFileSync, writeFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
-import { ConfigError, PluginRegistry, loadProject } from '@openscada/core';
+import {
+  ConfigError,
+  PluginRegistry,
+  importTagsCsv,
+  loadProject,
+  tagsToYaml,
+  type ImportProfile,
+} from '@openscada/core';
 import simulator from '@openscada/driver-simulator';
 import { createServer, SERVER_VERSION } from '@openscada/server';
 
@@ -9,9 +17,13 @@ const USAGE = `OpenSCADA ${SERVER_VERSION}
 Usage:
   openscada validate <projectDir>
   openscada start <projectDir> [--host <addr>] [--port <n>] [--web-root <dir>]
+  openscada import-tags <file.csv> --connection <name> [--profile generic|studio5000]
+                        [--scan <period>] [--out <tags.yaml>]
 
 validate  checks the project files against the JSON Schemas and cross-references
 start     runs the server (REST, WebSocket and WebUI); stop with Ctrl+C
+import-tags converts a CSV (generic columns, or a Studio 5000 tag export — experimental)
+          to a tags/*.yaml file; warnings list what was skipped
 `;
 
 async function main(): Promise<number> {
@@ -21,6 +33,10 @@ async function main(): Promise<number> {
       host: { type: 'string' },
       port: { type: 'string' },
       'web-root': { type: 'string' },
+      connection: { type: 'string' },
+      profile: { type: 'string' },
+      scan: { type: 'string' },
+      out: { type: 'string' },
       help: { type: 'boolean', short: 'h' },
     },
   });
@@ -36,7 +52,7 @@ async function main(): Promise<number> {
     try {
       const p = loadProject(dir, { knownDrivers: reg.driverNames() });
       console.log(
-        `OK: project "${p.project.name}" — ${p.connections.length} connection(s), ${p.tags.length} tag(s), ${p.screens.length} screen(s)`,
+        `OK: project "${p.project.name}" — ${p.connections.length} connection(s), ${p.tags.length} tag(s), ${p.alarms.length} alarm(s), ${p.screens.length} screen(s)`,
       );
       return 0;
     } catch (e) {
@@ -46,6 +62,30 @@ async function main(): Promise<number> {
       }
       throw e;
     }
+  }
+
+  if (cmd === 'import-tags') {
+    if (!values.connection) {
+      console.error('import-tags requires --connection <name>');
+      return 1;
+    }
+    const profile = (values.profile ?? 'generic') as ImportProfile;
+    if (profile !== 'generic' && profile !== 'studio5000') {
+      console.error(`Unknown profile "${profile}" (generic, studio5000)`);
+      return 1;
+    }
+    const result = importTagsCsv(readFileSync(dir, 'utf8'), {
+      profile,
+      connection: values.connection,
+      ...(values.scan ? { scan: values.scan } : {}),
+    });
+    for (const w of result.warnings) console.error(`warning: ${w}`);
+    const yaml = tagsToYaml(result.tags);
+    if (values.out) {
+      writeFileSync(values.out, yaml);
+      console.error(`${result.tags.length} tag(s) written to ${values.out}`);
+    } else process.stdout.write(yaml);
+    return 0;
   }
 
   if (cmd === 'start') {

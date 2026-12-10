@@ -1,5 +1,6 @@
 import { createContext, useContext, useSyncExternalStore } from 'react';
-import type { TagInfo, TagSnapshot } from '@openscada/protocol';
+import type { AlarmSnapshot, TagInfo, TagSnapshot } from '@openscada/protocol';
+import { worstAlarm } from './alarms';
 import type { LiveStore, LinkState } from './store';
 
 export const StoreContext = createContext<LiveStore | null>(null);
@@ -26,4 +27,20 @@ export function useTagInfo(name: string | undefined): TagInfo | undefined {
   const store = useStore();
   useSyncExternalStore(store.subscribeInfo, () => store.infoVersion);
   return name ? store.info(name) : undefined;
+}
+
+export function useAlarms(): AlarmSnapshot[] {
+  const store = useStore();
+  return useSyncExternalStore(store.subscribeAlarms, () => store.alarmList);
+}
+
+export function useTagAlarm(tag: string | undefined): AlarmSnapshot | undefined {
+  const alarms = useAlarms();
+  return tag ? worstAlarm(alarms, tag) : undefined;
+}
+
+export function useWritesEnabled(): boolean {
+  const store = useStore();
+  useSyncExternalStore(store.subscribeInfo, () => store.infoVersion);
+  return store.serverInfo?.writesEnabled ?? false;
 }

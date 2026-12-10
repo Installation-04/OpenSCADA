@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { useLink } from './hooks';
+import { PRIORITY_ICON, PRIORITY_ORDER, countByPriority } from './alarms';
+import { useAlarms, useLink } from './hooks';
 import { t } from './i18n';
 import { ScreenView } from './ScreenView';
 
@@ -14,6 +15,8 @@ function param(name: string): string | null {
 
 export function App() {
   const link = useLink();
+  const alarms = useAlarms();
+  const counts = countByPriority(alarms);
   const [screens, setScreens] = useState<ScreenRef[] | undefined>();
   const [current, setCurrent] = useState<string | undefined>(param('screen') ?? undefined);
   const [theme, setTheme] = useState<'light' | 'dark'>(
@@ -59,6 +62,13 @@ export function App() {
             </label>
           )}
           <span className="spacer" />
+          <span className="banner" data-testid="alarm-banner" aria-live="polite">
+            {PRIORITY_ORDER.filter((p) => counts[p]).map((p) => (
+              <span key={p} className={`badge p-${p}`} title={t(p)}>
+                {PRIORITY_ICON[p]} {counts[p]}
+              </span>
+            ))}
+          </span>
           <button
             onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')}
             aria-label={t('theme')}

@@ -22,6 +22,8 @@ export interface TagInfo {
   max?: number;
   groups: string[];
   connection?: string;
+  /** True for tags computed from an expression. */
+  calculated?: boolean;
 }
 
 export interface ServerInfo {
@@ -45,12 +47,59 @@ export interface ConnectionStatus {
   details?: Record<string, string | number | boolean>;
 }
 
+export type AlarmPriority = 'critical' | 'high' | 'medium' | 'low' | 'advisory';
+export type AlarmState = 'normal' | 'active_unack' | 'active_ack' | 'rtn_unack';
+
+export interface AlarmSnapshot {
+  name: string;
+  description?: string;
+  tag?: string;
+  priority: AlarmPriority;
+  group?: string;
+  state: AlarmState;
+  /** Value of the monitored tag when the alarm activated. */
+  value?: TagValue;
+  /** Limit that was crossed, when the alarm type has one. */
+  limit?: number;
+  activatedAt?: number;
+  ackedAt?: number;
+  ackedBy?: string;
+  returnedAt?: number;
+  /** True for the first alarm to activate in its group (and until the group is clear). */
+  firstOut: boolean;
+  /** Activation order, increasing across all alarms. */
+  seq: number;
+  /** Number of activations since startup. */
+  count: number;
+  ackRequired: boolean;
+}
+
+export type AlarmEventType = 'activate' | 'ack' | 'rtn' | 'rtn_ack' | 'escalate';
+
+export interface AlarmEvent {
+  id: number;
+  time: number;
+  alarm: string;
+  event: AlarmEventType;
+  priority: AlarmPriority;
+  group?: string;
+  description?: string;
+  state: AlarmState;
+  value?: TagValue;
+  user?: string;
+  comment?: string;
+  /** Escalation target for `escalate` events. */
+  target?: string;
+}
+
 /** Client → server */
 export type ClientMessage =
   | { type: 'hello'; clientVersion?: string; protocolVersion: number }
   | { type: 'subscribe'; tags: string[] | '*' }
   | { type: 'unsubscribe'; tags: string[] }
-  | { type: 'write'; id: string; tag: string; value: TagValue };
+  | { type: 'write'; id: string; tag: string; value: TagValue }
+  | { type: 'subscribeAlarms' }
+  | { type: 'ackAlarm'; id: string; alarm: string; comment?: string };
 
 /** Server → client */
 export type ServerMessage =
@@ -58,6 +107,9 @@ export type ServerMessage =
   | { type: 'snapshot'; tags: TagSnapshot[] }
   | { type: 'update'; tags: TagSnapshot[] }
   | { type: 'writeResult'; id: string; ok: boolean; error?: string }
+  | { type: 'alarmSnapshot'; alarms: AlarmSnapshot[] }
+  | { type: 'alarmUpdate'; alarm: AlarmSnapshot }
+  | { type: 'ackResult'; id: string; ok: boolean; error?: string }
   | { type: 'error'; message: string };
 
 export interface WriteRequest {
