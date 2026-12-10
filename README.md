@@ -4,9 +4,10 @@
 
 **Plateforme SCADA/HMI web open source, modulaire et indépendante de tout automate.**
 
-*Branche un automate en changeant un fichier. Construis ton écran sans toucher au code.*
+_Branche un automate en changeant un fichier. Construis ton écran sans toucher au code._
 
-![Statut](https://img.shields.io/badge/statut-planification-orange)
+![Statut](<https://img.shields.io/badge/statut-jalon%201%20(alpha)-orange>)
+![CI](https://github.com/Installation-04/OpenSCADA/actions/workflows/ci.yml/badge.svg)
 ![Licence](https://img.shields.io/badge/licence-Apache--2.0-blue)
 ![TypeScript](https://img.shields.io/badge/TypeScript-Node.js%20%2B%20React-3178c6)
 
@@ -16,7 +17,7 @@
 
 ---
 
-> ⚠️ **Projet en phase de planification.** À ce jour, le dépôt ne contient que le [plan d'architecture](docs/architecture.md) et la documentation de départ. **Aucune fonctionnalité décrite ci-dessous n'est encore implémentée.** Ce README décrit la cible, pas l'état actuel.
+> ⚠️ **Alpha — jalon 1 sur 13.** Le squelette fonctionne : cœur, simulateur, serveur REST/WebSocket, WebUI (valeur, voyant, tendance) et projet de démonstration. **Tout le reste de la liste ci-dessous est encore à venir** (alarmes, historique persistant, vrais drivers, authentification, éditeur d'écrans, Docker, installateurs Windows…). Aucun automate réel n'a été testé. Voir [ce qui est livré et testé](docs/milestones/01-skeleton.md).
 
 ## ✨ Pourquoi OpenSCADA
 
@@ -29,22 +30,33 @@
 
 ## 🧭 Ce qui est prévu
 
-| Domaine | Cible |
-|---|---|
-| **Drivers** | Simulateur, OPC UA, Modbus TCP/RTU, puis EtherNet/IP, Siemens S7, Mitsubishi MC/SLMP, Omron FINS, BACnet/IP, DNP3, IEC 60870-5-104, MQTT/Sparkplug B |
-| **Tags** | Types, unités, mise à l'échelle, plages, groupes, tags calculés, import CSV (dont Studio 5000), découverte |
-| **Écrans** | Éditeur glisser-déposer dans le navigateur, écrans en JSON, symboles SVG animés |
-| **Alarmes** | Priorités, états, first-out, journal, export CSV, escalade, notifications |
-| **Historique** | Stockage pluggable, tendances temps réel et historiques, export |
-| **Intégrations** | Home Assistant, MQTT, Node-RED, bases SQL/séries temporelles, Kafka, clouds, Grafana, Prometheus… |
-| **Identité** | Comptes locaux, LDAP/AD, OAuth2/OIDC |
-| **Diagnostics** | État des connexions, latence, audit, métriques Prometheus |
+| Domaine          | Cible                                                                                                                                                |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Drivers**      | Simulateur, OPC UA, Modbus TCP/RTU, puis EtherNet/IP, Siemens S7, Mitsubishi MC/SLMP, Omron FINS, BACnet/IP, DNP3, IEC 60870-5-104, MQTT/Sparkplug B |
+| **Tags**         | Types, unités, mise à l'échelle, plages, groupes, tags calculés, import CSV (dont Studio 5000), découverte                                           |
+| **Écrans**       | Éditeur glisser-déposer dans le navigateur, écrans en JSON, symboles SVG animés                                                                      |
+| **Alarmes**      | Priorités, états, first-out, journal, export CSV, escalade, notifications                                                                            |
+| **Historique**   | Stockage pluggable, tendances temps réel et historiques, export                                                                                      |
+| **Intégrations** | Home Assistant, MQTT, Node-RED, bases SQL/séries temporelles, Kafka, clouds, Grafana, Prometheus…                                                    |
+| **Identité**     | Comptes locaux, LDAP/AD, OAuth2/OIDC                                                                                                                 |
+| **Diagnostics**  | État des connexions, latence, audit, métriques Prometheus                                                                                            |
 
 Le détail, les choix techniques et les jalons sont dans [`docs/architecture.md`](docs/architecture.md).
 
 ## 🚀 Démarrage rapide
 
-*Disponible à partir du jalon 1.* La cible est de lancer la démo (réservoir, pompe, convoyeur en simulation) en moins de cinq minutes, soit avec Docker, soit avec l'installateur Windows. Les commandes exactes seront publiées ici dès qu'elles existeront.
+Prérequis : Node.js ≥ 22 et pnpm 10 (`corepack enable`).
+
+```bash
+git clone https://github.com/Installation-04/OpenSCADA.git
+cd OpenSCADA
+pnpm install
+pnpm demo
+```
+
+Ouvre <http://127.0.0.1:8080> : réservoir, pompe et convoyeur simulés. Détails : [démarrage rapide](docs/fr/demarrage-rapide.md) · [écrire un driver](docs/fr/ecrire-un-driver.md).
+
+> Sans authentification (jalon 6), le serveur n'écoute que sur `127.0.0.1` et **refuse toute écriture** s'il est lié à une autre adresse.
 
 ## 🗺️ Feuille de route
 

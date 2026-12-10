@@ -1,0 +1,7 @@
+# yaml-language-server: $schema=../../packages/core/schemas/project.schema.json
+schema: openscada/project/v1
+name: Demo — tank, pump, conveyor
+description: Fully simulated process, no hardware required.
+server:
+  host: 127.0.0.1
+  port: 8080

@@ -1,0 +1,286 @@
+import { existsSync, readFileSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import fastify, { type FastifyInstance } from 'fastify';
+import fastifyStatic from '@fastify/static';
+import fastifyWebsocket from '@fastify/websocket';
+import { Runtime, consoleLogger, type RuntimeOptions } from '@openscada/core';
+import simulator from '@openscada/driver-simulator';
+import type { Logger, Plugin } from '@openscada/plugin-api';
+import {
+  PROTOCOL_VERSION,
+  type ClientMessage,
+  type ServerInfo,
+  type ServerMessage,
+  type TagInfo,
+  type TagSnapshot,
+} from '@openscada/protocol';
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+export const SERVER_VERSION: string = JSON.parse(
+  readFileSync(path.join(here, '../package.json'), 'utf8'),
+).version;
+
+export interface ServerOptions {
+  projectDir: string;
+  /** Overrides `server.host` of the project file. */
+  host?: string;
+  /** Overrides `server.port` of the project file (0 = random free port). */
+  port?: number;
+  /** Directory of the built WebUI. Defaults to the monorepo `packages/web/dist`. */
+  webRoot?: string;
+  /** Extra built-in plugins (the simulator is always included). */
+  plugins?: Plugin[];
+  /** Fastify/pino request logging. */
+  logger?: boolean;
+  runtime?: Pick<RuntimeOptions, 'connection' | 'staleCheckMs'>;
+}
+
+export interface OpenScadaServer {
+  app: FastifyInstance;
+  runtime: Runtime;
+  writesEnabled: boolean;
+  listen(): Promise<{ host: string; port: number }>;
+  close(): Promise<void>;
+}
+
+export function isLoopback(host: string): boolean {
+  return host === 'localhost' || host === '::1' || host === '127.0.0.1' || host.startsWith('127.');
+}
+
+const BATCH_MS = 50;
+const MAX_SUBSCRIPTIONS = 20_000;
+
+export async function createServer(opts: ServerOptions): Promise<OpenScadaServer> {
+  const app = fastify({
+    logger: opts.logger ?? false,
+    bodyLimit: 64 * 1024,
+    // Reject (rather than silently strip) unknown properties in request bodies.
+    ajv: { customOptions: { removeAdditional: false, allowUnionTypes: true } },
+  });
+  const logger: Logger = opts.logger
+    ? {
+        debug: (m, d) => app.log.debug(d ?? {}, m),
+        info: (m, d) => app.log.info(d ?? {}, m),
+        warn: (m, d) => app.log.warn(d ?? {}, m),
+        error: (m, d) => app.log.error(d ?? {}, m),
+      }
+    : consoleLogger('openscada');
+
+  const runtime = await Runtime.create({
+    projectDir: opts.projectDir,
+    plugins: [simulator, ...(opts.plugins ?? [])],
+    logger: opts.logger ? logger : { ...logger, debug() {}, info() {} },
+    ...opts.runtime,
+  });
+  const host = opts.host ?? runtime.project.project.server.host;
+  const port = opts.port ?? runtime.project.project.server.port;
+  // Until authentication exists (milestone 6) writes are only allowed on a loopback bind.
+  const writesEnabled = isLoopback(host);
+
+  // Security headers
+  app.addHook('onSend', async (_req, reply) => {
+    reply.header('X-Content-Type-Options', 'nosniff');
+    reply.header('X-Frame-Options', 'SAMEORIGIN');
+    reply.header('Referrer-Policy', 'same-origin');
+    reply.header(
+      'Content-Security-Policy',
+      "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' ws: wss:; frame-ancestors 'self'",
+    );
+  });
+
+  await app.register(fastifyWebsocket, { options: { maxPayload: 64 * 1024 } });
+
+  const info: ServerInfo = {
+    name: 'OpenSCADA',
+    version: SERVER_VERSION,
+    protocolVersion: PROTOCOL_VERSION,
+    projectName: runtime.project.project.name,
+    writesEnabled,
+  };
+
+  app.get('/healthz', async () => ({ status: 'ok' }));
+  app.get('/readyz', async (_req, reply) => {
+    if (!runtime.ready()) return reply.code(503).send({ status: 'starting' });
+    return { status: 'ready', connections: runtime.connections() };
+  });
+  app.get('/api/v1/info', async () => info);
+  app.get('/api/v1/tags', async (): Promise<TagInfo[]> =>
+    runtime.registry.defs().map((d) => ({
+      name: d.name,
+      type: d.type,
+      ...(d.unit ? { unit: d.unit } : {}),
+      ...(d.description ? { description: d.description } : {}),
+      access: d.access,
+      ...(d.min !== undefined ? { min: d.min } : {}),
+      ...(d.max !== undefined ? { max: d.max } : {}),
+      groups: d.groups,
+      ...(d.connection ? { connection: d.connection } : {}),
+    })),
+  );
+  app.get('/api/v1/values', async () => runtime.registry.all());
+  app.get('/api/v1/values/*', async (req, reply) => {
+    const name = (req.params as { '*': string })['*'];
+    const snap = runtime.registry.get(name);
+    return snap ?? reply.code(404).send({ error: 'Unknown tag' });
+  });
+  app.get('/api/v1/connections', async () => runtime.connections());
+  app.get('/api/v1/screens', async () =>
+    runtime.project.screens.map((s) => ({ name: s.name, title: s.title ?? s.name })),
+  );
+  app.get('/api/v1/screens/:name', async (req, reply) => {
+    const s = runtime.project.screens.find((x) => x.name === (req.params as { name: string }).name);
+    return s ?? reply.code(404).send({ error: 'Unknown screen' });
+  });
+  app.post(
+    '/api/v1/write',
+    {
+      schema: {
+        body: {
+          type: 'object',
+          required: ['tag', 'value'],
+          additionalProperties: false,
+          properties: {
+            tag: { type: 'string', maxLength: 200 },
+            value: { type: ['boolean', 'number', 'string'] },
+          },
+        },
+      },
+    },
+    async (req, reply) => {
+      if (!writesEnabled) {
+        return reply.code(403).send({ ok: false, error: WRITES_DISABLED });
+      }
+      const { tag, value } = req.body as { tag: string; value: unknown };
+      const res = await runtime.write(tag, value, `anonymous@${req.ip}`);
+      return reply.code(res.ok ? 200 : 422).send(res);
+    },
+  );
+
+  // WebSocket
+  app.get('/ws/v1', { websocket: true }, (socket, req) => {
+    const all = { on: false };
+    const names = new Set<string>();
+    let pending = new Map<string, TagSnapshot>();
+    let timer: NodeJS.Timeout | undefined;
+    const send = (m: ServerMessage) => {
+      if (socket.readyState === socket.OPEN) socket.send(JSON.stringify(m));
+    };
+    const wants = (n: string) => all.on || names.has(n);
+    const flush = () => {
+      timer = undefined;
+      if (!pending.size) return;
+      const tags = [...pending.values()];
+      pending = new Map();
+      send({ type: 'update', tags });
+    };
+    const off = runtime.bus.on('tag.changed', (s) => {
+      if (!wants(s.name)) return;
+      pending.set(s.name, s);
+      timer ??= setTimeout(flush, BATCH_MS);
+    });
+    const alive = { v: true };
+    socket.on('pong', () => (alive.v = true));
+    const hb = setInterval(() => {
+      if (!alive.v) return socket.terminate();
+      alive.v = false;
+      socket.ping();
+    }, 30_000);
+    hb.unref();
+
+    send({ type: 'hello', protocolVersion: PROTOCOL_VERSION, serverVersion: SERVER_VERSION });
+
+    socket.on('message', async (raw: Buffer) => {
+      let msg: ClientMessage;
+      try {
+        msg = JSON.parse(raw.toString()) as ClientMessage;
+      } catch {
+        return send({ type: 'error', message: 'Invalid JSON' });
+      }
+      switch (msg?.type) {
+        case 'hello':
+          if (msg.protocolVersion !== PROTOCOL_VERSION) {
+            send({
+              type: 'error',
+              message: `Unsupported protocol version ${msg.protocolVersion} (server speaks ${PROTOCOL_VERSION})`,
+            });
+          }
+          break;
+        case 'subscribe': {
+          if (msg.tags === '*') all.on = true;
+          else if (Array.isArray(msg.tags)) {
+            for (const n of msg.tags.filter((x) => typeof x === 'string')) {
+              if (names.size < MAX_SUBSCRIPTIONS) names.add(n);
+            }
+          } else return send({ type: 'error', message: 'Invalid subscribe' });
+          const tags =
+            msg.tags === '*'
+              ? runtime.registry.all()
+              : msg.tags.flatMap((n) => runtime.registry.get(n) ?? []);
+          send({ type: 'snapshot', tags });
+          break;
+        }
+        case 'unsubscribe':
+          if (Array.isArray(msg.tags)) for (const n of msg.tags) names.delete(n);
+          break;
+        case 'write': {
+          if (typeof msg.id !== 'string' || typeof msg.tag !== 'string') {
+            return send({ type: 'error', message: 'Invalid write' });
+          }
+          if (!writesEnabled) {
+            return send({ type: 'writeResult', id: msg.id, ok: false, error: WRITES_DISABLED });
+          }
+          const res = await runtime.write(msg.tag, msg.value, `anonymous@${req.ip}`);
+          send({ type: 'writeResult', id: msg.id, ...res });
+          break;
+        }
+        default:
+          send({ type: 'error', message: 'Unknown message type' });
+      }
+    });
+    socket.on('close', () => {
+      off();
+      clearInterval(hb);
+      if (timer) clearTimeout(timer);
+    });
+  });
+
+  // Static WebUI (SPA)
+  const webRoot = opts.webRoot ?? path.resolve(here, '../../web/dist');
+  if (existsSync(path.join(webRoot, 'index.html'))) {
+    await app.register(fastifyStatic, { root: webRoot, wildcard: false });
+    app.setNotFoundHandler((req, reply) => {
+      if (req.url.startsWith('/api/') || req.url.startsWith('/ws/')) {
+        return reply.code(404).send({ error: 'Not found' });
+      }
+      return reply.sendFile('index.html');
+    });
+  } else {
+    app.get('/', async (_req, reply) =>
+      reply
+        .type('text/html')
+        .send(
+          '<!doctype html><meta charset="utf-8"><title>OpenSCADA</title><p>OpenSCADA server is running, but the WebUI is not built. Run <code>pnpm build</code>.</p>',
+        ),
+    );
+  }
+
+  return {
+    app,
+    runtime,
+    writesEnabled,
+    async listen() {
+      const address = await app.listen({ host, port });
+      runtime.start();
+      const url = new URL(address.startsWith('http') ? address : `http://${address}`);
+      return { host, port: Number(url.port) || port };
+    },
+    async close() {
+      await runtime.stop();
+      await app.close();
+    },
+  };
+}
+
+const WRITES_DISABLED =
+  'Writes are disabled: authentication is not available yet, so writes are only accepted when the server listens on a loopback address';

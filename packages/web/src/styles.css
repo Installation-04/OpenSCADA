@@ -1,0 +1,192 @@
+/* ISA-101 style: neutral greys; colour is reserved for abnormal conditions (alarms, milestone 2). */
+:root {
+  --bg: #c4c7ca;
+  --panel: #d9dcdf;
+  --fg: #1d1f21;
+  --muted: #5b6066;
+  --line: #8a8f95;
+  --lamp-on: #2b2e31;
+  --lamp-off: #eceef0;
+  --bad: #a8abae;
+  font-family:
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    Roboto,
+    sans-serif;
+}
+:root[data-theme='dark'] {
+  --bg: #1b1d1f;
+  --panel: #2a2d30;
+  --fg: #e6e8ea;
+  --muted: #9aa0a6;
+  --line: #5a5f65;
+  --lamp-on: #e6e8ea;
+  --lamp-off: #2a2d30;
+  --bad: #44484c;
+}
+* {
+  box-sizing: border-box;
+}
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+body {
+  background: var(--bg);
+  color: var(--fg);
+}
+.app {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+header {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.4rem 0.8rem;
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+}
+header .spacer {
+  flex: 1;
+}
+header .brand {
+  letter-spacing: 0.03em;
+}
+header button,
+header select {
+  font: inherit;
+  color: inherit;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  padding: 0.2rem 0.6rem;
+}
+.link-closed {
+  font-weight: 700;
+}
+main {
+  flex: 1;
+  min-height: 0;
+  padding: 0.5rem;
+}
+.msg {
+  color: var(--muted);
+  padding: 1rem;
+}
+.screen-box {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  position: relative;
+}
+.screen {
+  position: relative;
+  transform-origin: 0 0;
+  background: var(--bg);
+}
+.kiosk main {
+  padding: 0;
+}
+.widget {
+  position: absolute;
+}
+
+.w-value,
+.w-indicator {
+  width: 100%;
+  height: 100%;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  padding: 0.35rem 0.6rem;
+}
+.w-label {
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+.w-reading {
+  font-variant-numeric: tabular-nums;
+  margin-top: 0.15rem;
+}
+.w-reading .num {
+  font-size: 1.7rem;
+  font-weight: 600;
+}
+.w-reading .unit {
+  font-size: 0.95rem;
+  color: var(--muted);
+}
+.w-value.q-bad {
+  background-image: repeating-linear-gradient(45deg, transparent 0 6px, var(--bad) 6px 8px);
+}
+.w-value.q-stale .num,
+.w-value.q-uncertain .num {
+  color: var(--muted);
+  font-style: italic;
+}
+.w-indicator {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+}
+.w-indicator .w-label {
+  flex: 1;
+  color: var(--fg);
+  font-size: 0.95rem;
+}
+.w-indicator .state {
+  font-weight: 600;
+  font-size: 0.85rem;
+}
+.lamp {
+  width: 1.4rem;
+  height: 1.4rem;
+  border-radius: 50%;
+  border: 2px solid var(--lamp-on);
+}
+.lamp-on {
+  background: var(--lamp-on);
+}
+.lamp-off {
+  background: var(--lamp-off);
+}
+.w-indicator.q-bad .lamp {
+  background-image: repeating-linear-gradient(45deg, transparent 0 3px, var(--bad) 3px 5px);
+  border-color: var(--bad);
+}
+.w-unknown {
+  border: 1px dashed var(--line);
+  padding: 0.3rem;
+  color: var(--muted);
+}
+
+.w-trend {
+  background: var(--panel);
+  border: 1px solid var(--line);
+}
+.w-trend .plot {
+  fill: none;
+  stroke: var(--line);
+}
+.w-trend .grid {
+  stroke: var(--line);
+  stroke-opacity: 0.4;
+}
+.w-trend .axis {
+  fill: var(--muted);
+  font-size: 11px;
+}
+.w-trend .title {
+  fill: var(--fg);
+  font-size: 13px;
+  font-weight: 600;
+}
+.w-trend .series {
+  fill: none;
+  stroke: var(--fg);
+  stroke-width: 1.6;
+}

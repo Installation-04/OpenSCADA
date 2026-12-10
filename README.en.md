@@ -4,9 +4,10 @@
 
 **An open source, modular, vendor-neutral web SCADA/HMI platform.**
 
-*Connect a PLC by editing a file. Build your screens without touching code.*
+_Connect a PLC by editing a file. Build your screens without touching code._
 
-![Status](https://img.shields.io/badge/status-planning-orange)
+![Status](<https://img.shields.io/badge/status-milestone%201%20(alpha)-orange>)
+![CI](https://github.com/Installation-04/OpenSCADA/actions/workflows/ci.yml/badge.svg)
 ![License](https://img.shields.io/badge/license-Apache--2.0-blue)
 ![TypeScript](https://img.shields.io/badge/TypeScript-Node.js%20%2B%20React-3178c6)
 
@@ -16,7 +17,7 @@
 
 ---
 
-> ⚠️ **Planning phase.** The repository currently contains only the [architecture plan](docs/architecture.md) (written in French) and starter docs. **None of the features below is implemented yet.** This README describes the target, not the current state.
+> ⚠️ **Alpha — milestone 1 of 13.** The skeleton works: core, simulator, REST/WebSocket server, WebUI (value, indicator, trend) and a demo project. **Everything else listed below is still to come** (alarms, persistent history, real drivers, authentication, screen editor, Docker, Windows installers…). No real PLC has been tested. See [what is delivered and tested](docs/milestones/01-skeleton.md).
 
 ## ✨ Why OpenSCADA
 
@@ -29,20 +30,31 @@
 
 ## 🧭 Planned scope
 
-| Area | Target |
-|---|---|
-| **Drivers** | Simulator, OPC UA, Modbus TCP/RTU, then EtherNet/IP, Siemens S7, Mitsubishi MC/SLMP, Omron FINS, BACnet/IP, DNP3, IEC 60870-5-104, MQTT/Sparkplug B |
-| **Tags** | Types, units, scaling, ranges, groups, calculated tags, CSV import (incl. Studio 5000), discovery |
-| **Screens** | In-browser drag-and-drop editor, JSON screens, animated SVG symbols |
-| **Alarms** | Priorities, states, first-out, journal, CSV export, escalation, notifications |
-| **History** | Pluggable storage, live and historical trends, export |
-| **Integrations** | Home Assistant, MQTT, Node-RED, SQL/time-series databases, Kafka, clouds, Grafana, Prometheus… |
-| **Identity** | Local accounts, LDAP/AD, OAuth2/OIDC |
-| **Diagnostics** | Connection health, latency, audit, Prometheus metrics |
+| Area             | Target                                                                                                                                              |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Drivers**      | Simulator, OPC UA, Modbus TCP/RTU, then EtherNet/IP, Siemens S7, Mitsubishi MC/SLMP, Omron FINS, BACnet/IP, DNP3, IEC 60870-5-104, MQTT/Sparkplug B |
+| **Tags**         | Types, units, scaling, ranges, groups, calculated tags, CSV import (incl. Studio 5000), discovery                                                   |
+| **Screens**      | In-browser drag-and-drop editor, JSON screens, animated SVG symbols                                                                                 |
+| **Alarms**       | Priorities, states, first-out, journal, CSV export, escalation, notifications                                                                       |
+| **History**      | Pluggable storage, live and historical trends, export                                                                                               |
+| **Integrations** | Home Assistant, MQTT, Node-RED, SQL/time-series databases, Kafka, clouds, Grafana, Prometheus…                                                      |
+| **Identity**     | Local accounts, LDAP/AD, OAuth2/OIDC                                                                                                                |
+| **Diagnostics**  | Connection health, latency, audit, Prometheus metrics                                                                                               |
 
 ## 🚀 Quick start
 
-*Available from milestone 1.* The goal is to run the demo (tank, pump, conveyor, simulated) in under five minutes with Docker or the Windows installer. Exact commands will be published here once they exist.
+Requirements: Node.js ≥ 22 and pnpm 10 (`corepack enable`).
+
+```bash
+git clone https://github.com/Installation-04/OpenSCADA.git
+cd OpenSCADA
+pnpm install
+pnpm demo
+```
+
+Open <http://127.0.0.1:8080>: simulated tank, pump and conveyor. More: [quick start](docs/en/quickstart.md) · [writing a driver](docs/en/writing-a-driver.md).
+
+> Without authentication (milestone 6) the server listens on `127.0.0.1` only and **refuses all writes** when bound to another address.
 
 ## 🧪 Testing honesty
 

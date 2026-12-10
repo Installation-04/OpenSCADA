@@ -1,0 +1,79 @@
+import { useEffect, useState } from 'react';
+import { useLink } from './hooks';
+import { t } from './i18n';
+import { ScreenView } from './ScreenView';
+
+interface ScreenRef {
+  name: string;
+  title: string;
+}
+
+function param(name: string): string | null {
+  return new URLSearchParams(location.search).get(name);
+}
+
+export function App() {
+  const link = useLink();
+  const [screens, setScreens] = useState<ScreenRef[] | undefined>();
+  const [current, setCurrent] = useState<string | undefined>(param('screen') ?? undefined);
+  const [theme, setTheme] = useState<'light' | 'dark'>(
+    (param('theme') as 'light' | 'dark' | null) ??
+      (localStorage.getItem('openscada.theme') as 'light' | 'dark' | null) ??
+      'light',
+  );
+  const kiosk = param('kiosk') === '1';
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    localStorage.setItem('openscada.theme', theme);
+  }, [theme]);
+
+  useEffect(() => {
+    fetch('/api/v1/screens')
+      .then((r) => r.json() as Promise<ScreenRef[]>)
+      .then((list) => {
+        setScreens(list);
+        setCurrent((c) => c ?? list[0]?.name);
+      })
+      .catch(() => setScreens([]));
+  }, []);
+
+  const linkText =
+    link === 'open' ? t('connected') : link === 'connecting' ? t('connecting') : t('disconnected');
+
+  return (
+    <div className={`app${kiosk ? ' kiosk' : ''}`}>
+      {!kiosk && (
+        <header>
+          <strong className="brand">OpenSCADA</strong>
+          {screens && screens.length > 0 && (
+            <label>
+              {t('screen')}{' '}
+              <select value={current} onChange={(e) => setCurrent(e.target.value)}>
+                {screens.map((s) => (
+                  <option key={s.name} value={s.name}>
+                    {s.title}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          <span className="spacer" />
+          <button
+            onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')}
+            aria-label={t('theme')}
+          >
+            {theme === 'light' ? t('dark') : t('light')}
+          </button>
+          <span className={`link link-${link}`} role="status" data-testid="link">
+            {linkText}
+          </span>
+        </header>
+      )}
+      <main>
+        {screens?.length === 0 && <p className="msg">{t('noScreens')}</p>}
+        {current && <ScreenView name={current} />}
+      </main>
+    </div>
+  );
+}

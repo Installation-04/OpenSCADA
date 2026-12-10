@@ -1,0 +1,32 @@
+{
+  "name": "openscada-monorepo",
+  "private": true,
+  "version": "0.1.0",
+  "description": "OpenSCADA \u2014 open source, modular, vendor-neutral web SCADA/HMI platform",
+  "license": "Apache-2.0",
+  "type": "module",
+  "packageManager": "pnpm@10.28.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "tsc -b && pnpm --filter @openscada/web build",
+    "typecheck": "tsc -b",
+    "test": "vitest run",
+    "lint": "eslint . && prettier --check .",
+    "format": "prettier --write .",
+    "validate:demo": "node packages/cli/dist/bin.js validate examples/demo",
+    "demo": "pnpm build && node packages/cli/dist/bin.js start examples/demo",
+    "e2e": "playwright test --config e2e/playwright.config.ts --trace off"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.66.0",
+    "@types/node": "^26.6.12",
+    "eslint": "^10.16.0",
+    "prettier": "^3.10.2",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.75.0",
+    "vitest": "^5.1.2"
+  }
+}

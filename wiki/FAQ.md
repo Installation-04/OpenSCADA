@@ -1,6 +1,6 @@
 # FAQ
 
-**Est-ce utilisable aujourd'hui ?** Non. Le dépôt ne contient que la planification.
+**Est-ce utilisable aujourd'hui ?** Pour essayer, oui (démo simulée, jalon 1). Pour un vrai procédé, non : pas d'authentification, pas de vrais drivers, pas d'alarmes.
 
 **Quels automates seront supportés ?** Voir la liste dans le [README](../README.md). Les drivers non validés sur du vrai matériel seront marqués `experimental`.
 

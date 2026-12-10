@@ -1,6 +1,6 @@
 # OpenSCADA — Architecture, plan d'ensemble (brouillon pour validation)
 
-> Statut : **proposition, aucun code écrit**. Ce document attend l'accord du mainteneur avant le jalon 1.
+> Statut : plan validé par délégation du mainteneur (« fais ce que tu penses qui est le mieux »). Jalon 1 livré : voir [milestones/01-skeleton.md](milestones/01-skeleton.md). Les questions de la section 16 ont reçu les réponses par défaut suivantes : Tauri 2, GHCR seul, versions non signées au départ, un commit par jalon sur la branche autorisée.
 > Les points marqués **[H]** sont des hypothèses ; les questions bloquantes sont regroupées en section 14.
 
 ## 0. Nom, licence
@@ -40,19 +40,19 @@ Principes structurants :
 
 ## 2. Pile technologique (justification)
 
-| Sujet | Choix | Pourquoi / alternative |
-|---|---|---|
-| Langage | TypeScript strict partout | Un seul langage, types partagés client/serveur/plugins. |
-| Serveur | Node.js LTS (≥ 22) + **Fastify** + `ws` | Fastify : validation par schéma intégrée (JSON Schema), plugins, bonnes performances. |
-| Client | React + Vite | Écosystème d'éditeurs/graphes ; le rendu SCADA est du SVG/Canvas, pas dépendant du framework. |
-| Monorepo | pnpm workspaces | Simple, rapide, bonne gestion des paquets internes. |
-| Validation | JSON Schema (Ajv) généré depuis les types (ou l'inverse) | Une source de vérité par format ; messages d'erreur localisés avec chemin. |
-| SQL | **Kysely** (builder typé + migrations) au-dessus d'adaptateurs de dialecte | Dialectes SQLite/PostgreSQL/MySQL/MSSQL existants ; Oracle via un dialecte maison (voir §8). |
-| SQLite | `better-sqlite3`, mode WAL **[H]** | Binaires précompilés pour Windows/Linux/macOS (x64/arm64) à confirmer en CI ; repli possible vers `node:sqlite` quand stable. |
-| Tests | Vitest (unitaires/intégration), Playwright (E2E), conteneurs de test (Testcontainers) | |
-| Qualité | ESLint, Prettier, `tsc --noEmit`, contrôle des licences | |
-| CI/CD | GitHub Actions (Linux, Windows, macOS ; Docker buildx amd64+arm64) | |
-| Client bureau | **Tauri 2** (recommandé) ; repli Electron | Voir §11.3. |
+| Sujet         | Choix                                                                                 | Pourquoi / alternative                                                                                                        |
+| ------------- | ------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| Langage       | TypeScript strict partout                                                             | Un seul langage, types partagés client/serveur/plugins.                                                                       |
+| Serveur       | Node.js LTS (≥ 22) + **Fastify** + `ws`                                               | Fastify : validation par schéma intégrée (JSON Schema), plugins, bonnes performances.                                         |
+| Client        | React + Vite                                                                          | Écosystème d'éditeurs/graphes ; le rendu SCADA est du SVG/Canvas, pas dépendant du framework.                                 |
+| Monorepo      | pnpm workspaces                                                                       | Simple, rapide, bonne gestion des paquets internes.                                                                           |
+| Validation    | JSON Schema (Ajv) généré depuis les types (ou l'inverse)                              | Une source de vérité par format ; messages d'erreur localisés avec chemin.                                                    |
+| SQL           | **Kysely** (builder typé + migrations) au-dessus d'adaptateurs de dialecte            | Dialectes SQLite/PostgreSQL/MySQL/MSSQL existants ; Oracle via un dialecte maison (voir §8).                                  |
+| SQLite        | `better-sqlite3`, mode WAL **[H]**                                                    | Binaires précompilés pour Windows/Linux/macOS (x64/arm64) à confirmer en CI ; repli possible vers `node:sqlite` quand stable. |
+| Tests         | Vitest (unitaires/intégration), Playwright (E2E), conteneurs de test (Testcontainers) |                                                                                                                               |
+| Qualité       | ESLint, Prettier, `tsc --noEmit`, contrôle des licences                               |                                                                                                                               |
+| CI/CD         | GitHub Actions (Linux, Windows, macOS ; Docker buildx amd64+arm64)                    |                                                                                                                               |
+| Client bureau | **Tauri 2** (recommandé) ; repli Electron                                             | Voir §11.3.                                                                                                                   |
 
 Je ne propose pas de changer la pile suggérée ; les seuls ajouts sont Kysely, Ajv et Tauri.
 
@@ -123,6 +123,7 @@ Chaque plugin est un paquet autonome (`package.json` + `openscada-plugin.json`),
 **Cycle de vie** : `register(ctx)` → `start(config)` → `stop()`. `ctx` donne un logger, l'accès au bus (restreint), les métriques, un stockage clé/valeur propre au plugin et le résolveur de secrets. Un plugin ne reçoit jamais le registre de tags en écriture directe.
 
 **Chargement à chaud** :
+
 - drivers, intégrations, notificateurs : démarrage/arrêt/rechargement **par instance** sans redémarrer le serveur (chaque instance dans un `worker_thread`, pour isoler plantages et blocages de la boucle d'événements) ;
 - widgets : modules ES chargés dynamiquement par la WebUI, rechargeables à chaud ;
 - stockage, authentification : changement = redémarrage contrôlé (état partagé).
@@ -139,8 +140,8 @@ interface Driver {
   read(items: ItemRef[]): Promise<ItemResult[]>;
   write(item: ItemRef, value: unknown, opts: WriteOpts): Promise<WriteResult>;
   subscribe?(items: ItemRef[], cb: (u: ItemUpdate[]) => void, opts: SubOpts): Promise<Subscription>;
-  browse?(path?: string): Promise<BrowseNode[]>;        // découverte si le protocole le permet
-  diagnostics(): DriverDiagnostics;                      // état, latence, erreurs, compteurs
+  browse?(path?: string): Promise<BrowseNode[]>; // découverte si le protocole le permet
+  diagnostics(): DriverDiagnostics; // état, latence, erreurs, compteurs
 }
 ```
 
@@ -149,6 +150,8 @@ Le **cœur** (pas le driver) assure : reconnexion avec backoff exponentiel plafo
 Un **simulateur** (signaux sinus, rampe, bruit, aléatoire, scripts d'état) sert de driver de référence, de banc d'essai des tests et du projet de démo.
 
 ## 5. Format de configuration
+
+> Jalon 1 : les JSON Schemas sont dans `packages/core/schemas/`. Voir aussi [docs/milestones/01-skeleton.md](milestones/01-skeleton.md) pour les écarts assumés par rapport à ce plan (drivers dans le processus au jalon 1, pas d'authentification, flux Git).
 
 Répertoire de projet (versionnable avec Git) :
 
@@ -177,14 +180,14 @@ project/
 schema: openscada/tags/v1
 tags:
   - name: Reservoir1/Niveau
-    connection: plc1            # absent pour tag interne/calculé
-    address: "Reservoir1.Niveau" # sémantique propre au driver
-    type: float32               # bool|int16|uint16|int32|uint32|int64|float32|float64|string|enum
-    unit: "%"
+    connection: plc1 # absent pour tag interne/calculé
+    address: 'Reservoir1.Niveau' # sémantique propre au driver
+    type: float32 # bool|int16|uint16|int32|uint32|int64|float32|float64|string|enum
+    unit: '%'
     scaling: { rawMin: 0, rawMax: 32767, engMin: 0, engMax: 100, clamp: true }
     range: { min: 0, max: 100 }
-    access: read               # read | readwrite
-    scan: 500ms                # ou subscribe: true
+    access: read # read | readwrite
+    scan: 500ms # ou subscribe: true
     deadband: { abs: 0.2 }
     groups: [Reservoir1, Procede]
     description: Niveau du réservoir 1
@@ -193,15 +196,19 @@ tags:
 Espace de noms hiérarchique par `/`. Les **groupes** servent aux écrans, alarmes, permissions et publication.
 
 ### 6.2 Types, unités, mise à l'échelle
+
 Types explicites ; unités dans un registre (conversion d'affichage SI/impérial ultérieure) ; mise à l'échelle linéaire brut→ingénierie et inverse à l'écriture ; plages vérifiées (qualité `out_of_range`, refus d'écriture hors bornes).
 
 ### 6.3 Tags internes
+
 Tags sans connexion (consignes d'opérateur, mémoires logicielles), persistés si `persist: true`.
 
 ### 6.4 Tags calculés
+
 Expressions évaluées dans un **bac à sable sans accès au système** (parseur d'expressions dédié, pas `eval`) : arithmétique, logique, comparaisons, `if`, `min/max/avg/abs/round/clamp`, `prev()`, fonctions de plugin (`calc-function`). Dépendances détectées statiquement (graphe, cycles refusés).
 
 ### 6.5 Import et découverte
+
 - **Import CSV** par profils : `generic`, **export de tags Studio 5000** (format à confirmer sur de vrais exports, voir questions), `modbus-map`.
 - **Découverte** via `Driver.browse()` (OPC UA, EtherNet/IP symbolique, MQTT/Sparkplug, BACnet) : l'interface propose les nœuds, l'utilisateur coche, le résultat est écrit en YAML.
 
@@ -219,48 +226,59 @@ Expressions évaluées dans un **bac à sable sans accès au système** (parseur
 
 ### 8.1 Trois rôles, trois interfaces
 
-| Interface | Contenu | Défaut | Autres |
-|---|---|---|---|
-| **ConfigStore** | projet en fichiers | système de fichiers | — (pas pluggable) |
-| **StateStore** (SQL) | utilisateurs, rôles, alarmes, événements, audit, tags internes persistés, journal de migration | SQLite WAL | PostgreSQL, MySQL/MariaDB, MSSQL, Oracle |
-| **HistorianStore** | séries temporelles | SQLite (tables partitionnées par période) | TimescaleDB, InfluxDB, QuestDB, ClickHouse, PostgreSQL… |
+| Interface            | Contenu                                                                                        | Défaut                                    | Autres                                                  |
+| -------------------- | ---------------------------------------------------------------------------------------------- | ----------------------------------------- | ------------------------------------------------------- |
+| **ConfigStore**      | projet en fichiers                                                                             | système de fichiers                       | — (pas pluggable)                                       |
+| **StateStore** (SQL) | utilisateurs, rôles, alarmes, événements, audit, tags internes persistés, journal de migration | SQLite WAL                                | PostgreSQL, MySQL/MariaDB, MSSQL, Oracle                |
+| **HistorianStore**   | séries temporelles                                                                             | SQLite (tables partitionnées par période) | TimescaleDB, InfluxDB, QuestDB, ClickHouse, PostgreSQL… |
 
 SQLite est la valeur par défaut des deux rôles dans tous les modes ; chacun change par configuration indépendamment.
 
 ### 8.2 HistorianStore
+
 `write(batch)`, `query({tags, from, to, aggregate?, maxPoints})`, `retention(policy)`. L'agrégation (min/max/avg/first/last par intervalle) est déléguée au moteur quand il sait le faire, sinon calculée par l'adaptateur. Le serveur **décime** (min/max par pixel) pour limiter les points envoyés à la WebUI.
 
 ### 8.3 Écriture fiable
+
 Écriture **par lots** (taille/temps configurables) passant par une **file locale persistante** (fichier SQLite dédié) : si la base distante est indisponible, les échantillons s'accumulent (plafond configurable, politique de purge documentée) puis sont rejoués dans l'ordre à la reconnexion. Comportement visible dans la page de santé et les métriques.
 
 ### 8.4 Migrations, rétention, compression
+
 Migrations versionnées (Kysely) appliquées au démarrage avec sauvegarde préalable pour SQLite ; **rétention** par table/politique (suppression ou agrégation) ; compression déléguée au moteur (Timescale, ClickHouse…) ; pour SQLite : rétention + `VACUUM` planifié.
 
 ### 8.5 Outil de migration de données
+
 `openscada migrate-data --from sqlite:… --to postgres:…` : copie par lots, reprise sur interruption, vérification des comptes, mode simulation. Le passage mode local → mode serveur se fait par la même commande ou par simple déplacement du répertoire de données.
 
 ### 8.6 Tags ↔ tables (intégrations SQL bidirectionnelles)
+
 Plugin d'intégration distinct (mapping déclaratif : tag → table/colonne et table → tag, par déclencheur ou période, lecture seule par défaut).
 
 ## 9. Sécurité
 
 ### 9.1 Authentification
+
 Comptes locaux (mots de passe **Argon2id**, politique de complexité, verrouillage progressif) ; plugins `auth` : LDAP/AD, OIDC (Keycloak, Azure AD, Google). Sessions : cookie `HttpOnly; Secure; SameSite=Strict` + jeton d'accès court ; protection CSRF ; WebSocket authentifié à l'ouverture et réévalué à l'expiration. Le client .exe utilise le même flux.
 
 ### 9.2 Rôles et droits
+
 Rôles de base : **opérateur** (voir, acquitter, écrire les tags autorisés), **ingénieur** (+ configuration, éditeur, forçages), **administrateur** (+ utilisateurs, plugins, système). Permissions fines par **groupe de tags** et par **zone d'écran**, définies en configuration ; les rôles sont personnalisables.
 
 ### 9.3 Pipeline d'écriture (toujours côté serveur)
+
 `requête → authentification → droit (rôle × groupe) → tag inscriptible ? → type/bornes/plage → verrouillages logiciels (conditions) → confirmation si critique (jeton à usage unique à courte durée, 2e utilisateur optionnel) → limitation de débit → audit (avant) → driver.write → audit (résultat)`.
 Le client n'est jamais cru : une écriture refusée est auditée aussi.
 
 ### 9.4 Audit
+
 Journal append-only : qui, quand, d'où (IP/client), quoi, ancienne valeur, nouvelle valeur, résultat, motif. Chaînage de hachages optionnel pour détecter la falsification. Export CSV.
 
 ### 9.5 Avertissement obligatoire
+
 README, doc de sécurité et écran « À propos » diront clairement : **ce logiciel n'est pas un système de sécurité fonctionnelle, ni un arrêt d'urgence ; il ne doit jamais être la seule protection des personnes, des biens ou de l'environnement** (norme applicable : CEI 61508 / ISO 13849, hors périmètre).
 
 ### 9.6 Transport et secrets
+
 HTTPS (certificat fourni, ou auto-signé généré au premier lancement avec avertissement, ou ACME via reverse proxy) ; `Strict-Transport-Security`, CSP stricte, en-têtes de sécurité ; journaux sans secrets ; `SECURITY.md` avec procédure de divulgation ; `npm audit`/Dependabot et analyse CodeQL en CI.
 
 ## 10. Communication client/serveur
@@ -274,18 +292,23 @@ HTTPS (certificat fourni, ou auto-signé généré au premier lancement avec ave
 ## 11. Modèles de déploiement (un seul code)
 
 ### 11.1 Docker + WebUI
+
 Image multi-étapes (build → runtime Node slim, utilisateur non-root), **amd64 + arm64** via buildx, publiée sur **GHCR** (et Docker Hub si un compte est fourni). `docker compose` : service `openscada`, volumes `/project` (config) et `/data` (données), healthcheck sur `/healthz`, exemples Nginx et Traefik (WebSocket, en-têtes, TLS). Variables d'environnement pour les secrets.
 
 ### 11.2 Windows : serveur .exe
+
 Installateur (**Inno Setup** recommandé : composants, pages personnalisées port/HTTPS/pare-feu, signature simple ; WiX/MSI possible plus tard si exigé par des déploiements en entreprise). Le serveur est livré avec son Node.js embarqué et installé comme **service Windows** via un enveloppeur (WinSW, MIT **[H]**) : démarrage auto, redémarrage sur échec, journaux dans `%ProgramData%\OpenSCADA\logs`, règle de pare-feu optionnelle, icône d'état dans la zone de notification (petit exécutable séparé interrogeant `/healthz`). Configuration et données dans `%ProgramData%\OpenSCADA`, **jamais écrasées** par une mise à jour.
 
 ### 11.3 Windows : client .exe
+
 **Tauri 2 (recommandé)** : installateur de quelques Mo contre ~100 Mo pour Electron, empreinte mémoire plus faible, WebView2 (Chromium) fourni par Windows 10/11 ; plugins officiels pour démarrage automatique, mise à jour signée et plein écran. Contrepartie : chaîne Rust en CI et dépendance à la version de WebView2 installée (à documenter). **Repli : Electron** si WebView2 pose problème sur des postes industriels figés. Le client = une coquille qui charge l'URL d'un serveur : liste de serveurs enregistrés, mode kiosque, démarrage auto, reconnexion, page d'erreur locale quand le serveur est injoignable. **Aucune logique d'automate dedans.**
 
 ### 11.4 Station locale
+
 Un installateur qui pose serveur + client sur le même PC (serveur sur `127.0.0.1`, SQLite, hors ligne, pas de Docker). Linux : archive `.tar.gz` + paquets `.deb` (et `systemd` unit) ; macOS : archive/`.dmg` du client et serveur en archive — **raisonnable mais secondaire** : priorité Windows et Docker.
 
 ### 11.5 Mises à jour, signature, versions
+
 - Mise à jour automatique **optionnelle** (désactivée par défaut côté serveur) : vérification d'un manifeste signé dans GitHub Releases, sauvegarde de la config et des données avant migration, retour arrière possible.
 - **Signature de code** documentée (certificat OV/EV ou service de signature) : la CI signe seulement si les secrets de signature sont fournis par le dépôt GitHub (Actions secrets) ; aucun secret ni certificat dans le dépôt ; les versions non signées sont clairement étiquetées.
 - Publication par la CI sur tag `vX.Y.Z` : `.exe`/`.msi`, image Docker, archives, sommes SHA-256, SBOM.
@@ -307,33 +330,33 @@ Un installateur qui pose serveur + client sur le même PC (serveur sur `127.0.0.
 
 ### Stratégie de tests
 
-| Niveau | Outil | Portée |
-|---|---|---|
-| Unitaires | Vitest | cœur, expressions, alarmes, pipeline d'écriture, schémas |
-| Intégration | Vitest + Testcontainers | BD (PostgreSQL, Timescale, MySQL, MSSQL, Influx…), brokers MQTT, Keycloak, OpenLDAP, simulateurs Modbus/OPC UA |
-| E2E | Playwright | éditeur, écrans, alarmes, auth |
-| Installateurs | CI Windows | installation silencieuse, service démarré, désinstallation, mise à jour sans perte |
-| Charge | scripts dédiés | 10 000 tags / 100 ms / 50 clients **[H]** — cibles à valider, pas des promesses |
+| Niveau        | Outil                   | Portée                                                                                                         |
+| ------------- | ----------------------- | -------------------------------------------------------------------------------------------------------------- |
+| Unitaires     | Vitest                  | cœur, expressions, alarmes, pipeline d'écriture, schémas                                                       |
+| Intégration   | Vitest + Testcontainers | BD (PostgreSQL, Timescale, MySQL, MSSQL, Influx…), brokers MQTT, Keycloak, OpenLDAP, simulateurs Modbus/OPC UA |
+| E2E           | Playwright              | éditeur, écrans, alarmes, auth                                                                                 |
+| Installateurs | CI Windows              | installation silencieuse, service démarré, désinstallation, mise à jour sans perte                             |
+| Charge        | scripts dédiés          | 10 000 tags / 100 ms / 50 clients **[H]** — cibles à valider, pas des promesses                                |
 
-**Honnêteté des tests** : chaque jalon livre un tableau « testé sur… » séparant *simulateur/conteneur* et *matériel ou service réel*. Au départ, **aucun driver d'automate propriétaire (EtherNet/IP, S7, MC/SLMP, FINS, BACnet, DNP3, IEC-104) n'est validé sur du vrai matériel** ; ils sont testés contre des simulateurs ou des traces de paquets, et marqués `experimental` dans le manifeste jusqu'à une validation terrain signalée par la communauté. Même règle pour Oracle, MSSQL, AWS/Azure/Google, Twilio, etc. : testés par conteneur ou mock quand c'est possible, sinon non testés et déclarés tels.
+**Honnêteté des tests** : chaque jalon livre un tableau « testé sur… » séparant _simulateur/conteneur_ et _matériel ou service réel_. Au départ, **aucun driver d'automate propriétaire (EtherNet/IP, S7, MC/SLMP, FINS, BACnet, DNP3, IEC-104) n'est validé sur du vrai matériel** ; ils sont testés contre des simulateurs ou des traces de paquets, et marqués `experimental` dans le manifeste jusqu'à une validation terrain signalée par la communauté. Même règle pour Oracle, MSSQL, AWS/Azure/Google, Twilio, etc. : testés par conteneur ou mock quand c'est possible, sinon non testés et déclarés tels.
 
 ## 14. Jalons (un PR par jalon)
 
-| # | Contenu | Critère de sortie |
-|---|---|---|
-| 1 | Squelette monorepo, CI, cœur minimal, API de plugin v1, simulateur, REST+WS, WebUI avec 3 widgets (valeur, voyant, tendance simple) | `pnpm dev` affiche des valeurs simulées ; tests cœur verts |
-| 2 | Modèle de tags complet, CSV, calculs, alarmes ISA-18.2 de base | scénarios d'alarmes testés |
-| 3 | Stockage : StateStore SQL (SQLite) + HistorianStore SQLite + file locale | reprise après arrêt brutal testée |
-| 4 | Drivers OPC UA et Modbus TCP/RTU | contre simulateurs ; reconnexion testée |
-| 5 | Éditeur d'écrans + widgets complets + thèmes + kiosque | E2E Playwright |
-| 6 | Authentification, rôles, pipeline d'écriture, audit | tests de sécurité des écritures |
-| 7 | Docker + WebUI, compose, HTTPS, reverse proxy | image amd64/arm64 publiée |
-| 8 | Serveur Windows (.exe/service) + client Tauri + station locale | installation silencieuse testée en CI |
-| 9 | MQTT/Sparkplug B, Home Assistant | broker en conteneur |
-| 10 | PostgreSQL/Timescale/Influx + autres bases, outil de migration | migration SQLite → PG vérifiée |
-| 11 | EtherNet/IP et S7 | simulateurs ; étiquetés `experimental` |
-| 12 | Notifications, identité (LDAP/OIDC), reste des intégrations | conteneurs/mocks |
-| 13 | Documentation complète FR/EN, release, signature | version 1.0-rc |
+| #   | Contenu                                                                                                                             | Critère de sortie                                          |
+| --- | ----------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| 1   | Squelette monorepo, CI, cœur minimal, API de plugin v1, simulateur, REST+WS, WebUI avec 3 widgets (valeur, voyant, tendance simple) | `pnpm dev` affiche des valeurs simulées ; tests cœur verts |
+| 2   | Modèle de tags complet, CSV, calculs, alarmes ISA-18.2 de base                                                                      | scénarios d'alarmes testés                                 |
+| 3   | Stockage : StateStore SQL (SQLite) + HistorianStore SQLite + file locale                                                            | reprise après arrêt brutal testée                          |
+| 4   | Drivers OPC UA et Modbus TCP/RTU                                                                                                    | contre simulateurs ; reconnexion testée                    |
+| 5   | Éditeur d'écrans + widgets complets + thèmes + kiosque                                                                              | E2E Playwright                                             |
+| 6   | Authentification, rôles, pipeline d'écriture, audit                                                                                 | tests de sécurité des écritures                            |
+| 7   | Docker + WebUI, compose, HTTPS, reverse proxy                                                                                       | image amd64/arm64 publiée                                  |
+| 8   | Serveur Windows (.exe/service) + client Tauri + station locale                                                                      | installation silencieuse testée en CI                      |
+| 9   | MQTT/Sparkplug B, Home Assistant                                                                                                    | broker en conteneur                                        |
+| 10  | PostgreSQL/Timescale/Influx + autres bases, outil de migration                                                                      | migration SQLite → PG vérifiée                             |
+| 11  | EtherNet/IP et S7                                                                                                                   | simulateurs ; étiquetés `experimental`                     |
+| 12  | Notifications, identité (LDAP/OIDC), reste des intégrations                                                                         | conteneurs/mocks                                           |
+| 13  | Documentation complète FR/EN, release, signature                                                                                    | version 1.0-rc                                             |
 
 L'ordre est ajustable ; le jalon 8 peut passer avant 6 si tu veux un livrable installable plus tôt (mais pas de WebUI exposée sur réseau sans auth, voir §15).
 

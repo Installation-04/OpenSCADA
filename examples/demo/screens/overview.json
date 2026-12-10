@@ -1,0 +1,91 @@
+{
+  "schema": "openscada/screen/v1",
+  "name": "overview",
+  "title": "Process overview",
+  "width": 1000,
+  "height": 620,
+  "widgets": [
+    {
+      "id": "trend-level",
+      "type": "trend",
+      "x": 30,
+      "y": 30,
+      "w": 600,
+      "h": 270,
+      "props": {
+        "tags": ["Tank1/Level"],
+        "title": "Tank 1 level",
+        "min": 0,
+        "max": 100,
+        "windowSec": 120
+      }
+    },
+    {
+      "id": "v-level",
+      "type": "value",
+      "x": 660,
+      "y": 30,
+      "w": 310,
+      "h": 70,
+      "props": { "tag": "Tank1/Level", "label": "Tank 1 level", "decimals": 1 }
+    },
+    {
+      "id": "v-inflow",
+      "type": "value",
+      "x": 660,
+      "y": 115,
+      "w": 310,
+      "h": 70,
+      "props": { "tag": "Tank1/Inflow", "label": "Tank 1 inflow", "decimals": 1 }
+    },
+    {
+      "id": "i-pump",
+      "type": "indicator",
+      "x": 660,
+      "y": 200,
+      "w": 310,
+      "h": 60,
+      "props": { "tag": "Pump1/Running", "label": "Pump P1 running" }
+    },
+    {
+      "id": "trend-conv",
+      "type": "trend",
+      "x": 30,
+      "y": 330,
+      "w": 600,
+      "h": 260,
+      "props": {
+        "tags": ["Conveyor1/Speed", "Tank1/Inflow"],
+        "title": "Conveyor speed and tank inflow",
+        "windowSec": 120
+      }
+    },
+    {
+      "id": "i-conv",
+      "type": "indicator",
+      "x": 660,
+      "y": 330,
+      "w": 310,
+      "h": 60,
+      "props": { "tag": "Conveyor1/Running", "label": "Conveyor C1 running" }
+    },
+    {
+      "id": "v-speed",
+      "type": "value",
+      "x": 660,
+      "y": 405,
+      "w": 310,
+      "h": 70,
+      "props": { "tag": "Conveyor1/Speed", "label": "Conveyor C1 speed", "decimals": 2 }
+    },
+    {
+      "id": "v-count",
+      "type": "value",
+      "x": 660,
+      "y": 490,
+      "w": 310,
+      "h": 70,
+      "props": { "tag": "Conveyor1/Count", "label": "Items counted", "decimals": 0 }
+    }
+  ]
+}

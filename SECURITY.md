@@ -1,0 +1,21 @@
+# Security policy
+
+## Not a safety system
+
+OpenSCADA is **not a functional-safety system and not an emergency stop**. It must never be the only protection of people, property or the environment. / OpenSCADA n'est **pas** un système de sécurité fonctionnelle ni un arrêt d'urgence.
+
+## Reporting a vulnerability / Signaler une vulnérabilité
+
+Please do **not** open a public issue. Use GitHub's private vulnerability reporting:
+<https://github.com/Installation-04/OpenSCADA/security/advisories/new>
+
+Include the version, a description, reproduction steps and the impact. Do not include real credentials or data from a live plant.
+
+## Supported versions
+
+The project is in early development (0.x). Only the latest commit on `main` receives fixes.
+
+## Current known limitations (milestone 1)
+
+- There is **no authentication yet** (planned for milestone 6). To limit the risk, the server listens on `127.0.0.1` by default and **refuses all writes** when bound to a non-loopback address.
+- No HTTPS yet (planned with the Docker/WebUI milestone). Do not expose the server to an untrusted network.

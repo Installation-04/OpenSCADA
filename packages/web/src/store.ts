@@ -1,0 +1,163 @@
+import type { ClientMessage, ServerMessage, TagInfo, TagSnapshot } from '@openscada/protocol';
+import { PROTOCOL_VERSION } from '@openscada/protocol';
+
+export type LinkState = 'connecting' | 'open' | 'closed';
+export interface HistoryPoint {
+  t: number;
+  v: number | null;
+}
+
+const HISTORY_MS = 15 * 60_000;
+
+/**
+ * Live tag store fed by the server WebSocket. Reconnects automatically and resynchronises
+ * from a full snapshot. Also keeps a short client-side history for trends (server-side
+ * history arrives with the storage milestone).
+ */
+export class LiveStore {
+  private values = new Map<string, TagSnapshot>();
+  private hist = new Map<string, HistoryPoint[]>();
+  private listeners = new Map<string, Set<() => void>>();
+  private linkListeners = new Set<() => void>();
+  private ws: WebSocket | undefined;
+  private attempt = 0;
+  private closed = false;
+  private pending = new Map<string, (r: { ok: boolean; error?: string }) => void>();
+  private infos = new Map<string, TagInfo>();
+  private infoListeners = new Set<() => void>();
+  infoVersion = 0;
+  link: LinkState = 'connecting';
+
+  constructor(private readonly url: string) {}
+
+  start(): void {
+    this.closed = false;
+    this.open();
+    void this.loadInfo();
+  }
+
+  /** Static tag metadata (units, ranges), fetched once over REST. */
+  async loadInfo(): Promise<void> {
+    try {
+      const list = (await (await fetch('/api/v1/tags')).json()) as TagInfo[];
+      this.infos = new Map(list.map((i) => [i.name, i]));
+      this.infoVersion++;
+      this.infoListeners.forEach((l) => l());
+    } catch {
+      /* metadata is optional; retried on reload */
+    }
+  }
+
+  info(name: string): TagInfo | undefined {
+    return this.infos.get(name);
+  }
+
+  subscribeInfo = (cb: () => void) => {
+    this.infoListeners.add(cb);
+    return () => this.infoListeners.delete(cb);
+  };
+
+  stop(): void {
+    this.closed = true;
+    this.ws?.close();
+  }
+
+  private open(): void {
+    this.setLink('connecting');
+    const ws = new WebSocket(this.url);
+    this.ws = ws;
+    ws.onopen = () => {
+      this.attempt = 0;
+      this.setLink('open');
+      this.send({ type: 'hello', protocolVersion: PROTOCOL_VERSION });
+      this.send({ type: 'subscribe', tags: '*' });
+    };
+    ws.onmessage = (e) => this.onMessage(JSON.parse(String(e.data)) as ServerMessage);
+    ws.onclose = () => {
+      this.setLink('closed');
+      this.markAllBad();
+      for (const [, res] of this.pending) res({ ok: false, error: 'Disconnected' });
+      this.pending.clear();
+      if (!this.closed) {
+        const delay = Math.min(10_000, 500 * 2 ** this.attempt++);
+        setTimeout(() => !this.closed && this.open(), delay);
+      }
+    };
+  }
+
+  private send(m: ClientMessage): void {
+    if (this.ws?.readyState === WebSocket.OPEN) this.ws.send(JSON.stringify(m));
+  }
+
+  private onMessage(m: ServerMessage): void {
+    if (m.type === 'snapshot' || m.type === 'update') this.apply(m.tags);
+    else if (m.type === 'writeResult') {
+      this.pending.get(m.id)?.({ ok: m.ok, ...(m.error ? { error: m.error } : {}) });
+      this.pending.delete(m.id);
+    }
+  }
+
+  private apply(tags: TagSnapshot[]): void {
+    const now = Date.now();
+    for (const s of tags) {
+      this.values.set(s.name, s);
+      let h = this.hist.get(s.name);
+      if (!h) this.hist.set(s.name, (h = []));
+      h.push({
+        t: now,
+        v:
+          s.quality === 'good' && typeof s.value === 'number'
+            ? s.value
+            : s.quality === 'good' && typeof s.value === 'boolean'
+              ? Number(s.value)
+              : null,
+      });
+      while (h.length && (h[0] as HistoryPoint).t < now - HISTORY_MS) h.shift();
+      this.listeners.get(s.name)?.forEach((l) => l());
+    }
+  }
+
+  /** On link loss, nothing can be trusted: show bad quality until resynchronised. */
+  private markAllBad(): void {
+    for (const [name, s] of this.values) {
+      this.values.set(name, { ...s, quality: 'bad', subQuality: 'comm_failure' });
+      this.listeners.get(name)?.forEach((l) => l());
+    }
+  }
+
+  private setLink(l: LinkState): void {
+    this.link = l;
+    this.linkListeners.forEach((f) => f());
+  }
+
+  get(name: string): TagSnapshot | undefined {
+    return this.values.get(name);
+  }
+
+  history(name: string): readonly HistoryPoint[] {
+    return this.hist.get(name) ?? [];
+  }
+
+  subscribeTag = (name: string) => (cb: () => void) => {
+    let set = this.listeners.get(name);
+    if (!set) this.listeners.set(name, (set = new Set()));
+    set.add(cb);
+    return () => set.delete(cb);
+  };
+
+  subscribeLink = (cb: () => void) => {
+    this.linkListeners.add(cb);
+    return () => this.linkListeners.delete(cb);
+  };
+
+  write(tag: string, value: boolean | number | string): Promise<{ ok: boolean; error?: string }> {
+    const id = Math.random().toString(36).slice(2);
+    return new Promise((resolve) => {
+      this.pending.set(id, resolve);
+      this.send({ type: 'write', id, tag, value });
+      setTimeout(() => {
+        if (this.pending.delete(id)) resolve({ ok: false, error: 'Timeout' });
+      }, 10_000);
+    });
+  }
+}

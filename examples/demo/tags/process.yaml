@@ -1,0 +1,53 @@
+# yaml-language-server: $schema=../../../packages/core/schemas/tags.schema.json
+schema: openscada/tags/v1
+tags:
+  - name: Tank1/Level
+    connection: sim
+    address: tank1.level
+    type: float32
+    unit: '%'
+    scan: 500ms
+    range: { min: 0, max: 100 }
+    groups: [Tank1]
+    description: Tank 1 level
+  - name: Tank1/Inflow
+    connection: sim
+    address: tank1.inflow
+    type: float32
+    unit: m3/h
+    scan: 1s
+    groups: [Tank1]
+  - name: Tank1/Setpoint
+    connection: sim
+    address: tank1.setpoint
+    type: float32
+    unit: '%'
+    access: readwrite
+    range: { min: 0, max: 100 }
+    scan: 1s
+    groups: [Tank1]
+  - name: Pump1/Running
+    connection: sim
+    address: pump1.run
+    type: bool
+    scan: 500ms
+    groups: [Pump1]
+  - name: Conveyor1/Running
+    connection: sim
+    address: conv1.run
+    type: bool
+    scan: 500ms
+    groups: [Conveyor1]
+  - name: Conveyor1/Speed
+    connection: sim
+    address: conv1.speed
+    type: float32
+    unit: m/s
+    scan: 1s
+    groups: [Conveyor1]
+  - name: Conveyor1/Count
+    connection: sim
+    address: conv1.count
+    type: uint32
+    scan: 1s
+    groups: [Conveyor1]

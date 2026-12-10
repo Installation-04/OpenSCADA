@@ -1,7 +1,10 @@
 # Contribuer
 
-Projet en planification : le plus utile pour l'instant est de **commenter le [plan d'architecture](../docs/architecture.md)** et de répondre aux questions de la section 16.
+Voir [`CONTRIBUTING.md`](../CONTRIBUTING.md) pour l'installation, les commandes et les règles. En résumé :
 
-Plus tard : guides pour écrire un driver, un widget et une intégration; `CONTRIBUTING`, `CODE_OF_CONDUCT` et modèles d'issues arriveront au jalon 1.
+- TypeScript strict; code et API en anglais, documentation et interface en français **et** anglais.
+- Des tests avec chaque changement, et une mention claire de ce qui a été testé sur du vrai matériel ou service, ou seulement en simulation.
+- Le cœur reste neutre : tout ce qui est propre à un protocole, un fabricant ou un projet va dans un plugin.
+- Guides : [écrire un driver](../docs/fr/ecrire-un-driver.md). Les guides widget et intégration suivront.
 
-Conventions prévues : code et API en anglais, documentation et interface en français et anglais; TypeScript strict, ESLint/Prettier, tests Vitest/Playwright.
+Le plus utile pour l'instant : essayer la démo, ouvrir des issues, et commenter le [plan d'architecture](../docs/architecture.md).

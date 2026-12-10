@@ -1,0 +1,50 @@
+{
+  "$id": "https://openscada.dev/schemas/tags.json",
+  "title": "OpenSCADA tags (tags/*.yaml)",
+  "type": "object",
+  "required": ["schema", "tags"],
+  "additionalProperties": false,
+  "properties": {
+    "schema": { "const": "openscada/tags/v1" },
+    "tags": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "type"],
+        "additionalProperties": false,
+        "properties": {
+          "name": { "$ref": "common.json#/$defs/tagName" },
+          "connection": { "$ref": "common.json#/$defs/name" },
+          "address": { "type": "string", "minLength": 1 },
+          "type": {
+            "enum": [
+              "bool",
+              "int16",
+              "uint16",
+              "int32",
+              "uint32",
+              "int64",
+              "float32",
+              "float64",
+              "string"
+            ]
+          },
+          "unit": { "type": "string", "maxLength": 16 },
+          "description": { "type": "string" },
+          "access": { "enum": ["read", "readwrite"], "default": "read" },
+          "scan": { "$ref": "common.json#/$defs/duration" },
+          "range": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": { "min": { "type": "number" }, "max": { "type": "number" } }
+          },
+          "groups": { "type": "array", "items": { "type": "string" } },
+          "initial": {
+            "description": "Initial value of an internal tag (a tag without connection).",
+            "type": ["boolean", "number", "string"]
+          }
+        }
+      }
+    }
+  }
+}

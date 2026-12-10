@@ -1,0 +1,15 @@
+{
+  "$id": "https://openscada.dev/schemas/connection.json",
+  "title": "OpenSCADA connection (connections/*.yaml)",
+  "type": "object",
+  "required": ["schema", "name", "driver"],
+  "additionalProperties": false,
+  "properties": {
+    "schema": { "const": "openscada/connection/v1" },
+    "name": { "$ref": "common.json#/$defs/name" },
+    "driver": { "type": "string", "minLength": 1 },
+    "enabled": { "type": "boolean", "default": true },
+    "description": { "type": "string" },
+    "options": { "type": "object" }
+  }
+}

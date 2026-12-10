@@ -1,0 +1,155 @@
+/**
+ * OpenSCADA plugin API, version 1.
+ *
+ * Semver applies to this package: breaking changes bump PLUGIN_API_VERSION and the package major.
+ * Plugins declare the `apiVersion` they target in `openscada-plugin.json`.
+ */
+
+/** Major version of the plugin API implemented by this package. */
+export const PLUGIN_API_VERSION = 1;
+
+export type Quality = 'good' | 'uncertain' | 'bad' | 'stale';
+
+/** Finer-grained reason attached to a quality other than `good`. */
+export type SubQuality =
+  | 'comm_failure'
+  | 'not_connected'
+  | 'out_of_range'
+  | 'config_error'
+  | 'sensor_fail'
+  | 'no_data'
+  | 'stale'
+  | 'unknown';
+
+export type TagValue = boolean | number | string | null;
+
+export type TagType =
+  'bool' | 'int16' | 'uint16' | 'int32' | 'uint32' | 'int64' | 'float32' | 'float64' | 'string';
+
+export interface Logger {
+  debug(msg: string, data?: Record<string, unknown>): void;
+  info(msg: string, data?: Record<string, unknown>): void;
+  warn(msg: string, data?: Record<string, unknown>): void;
+  error(msg: string, data?: Record<string, unknown>): void;
+}
+
+/** A driver-level address of one value (the meaning of `address` belongs to the driver). */
+export interface ItemRef {
+  address: string;
+  type?: TagType;
+}
+
+export interface ItemResult {
+  address: string;
+  value: TagValue;
+  quality: Quality;
+  subQuality?: SubQuality;
+  /** Source timestamp (ms since epoch) when the device provides one. */
+  timestamp?: number;
+}
+
+/** A pushed update has the same shape as a read result. */
+export type ItemUpdate = ItemResult;
+
+export interface WriteOptions {
+  /** Identifier of the actor, for diagnostics only; authorization happens in the core. */
+  actor?: string;
+}
+
+export interface WriteResult {
+  ok: boolean;
+  error?: string;
+}
+
+export interface Subscription {
+  unsubscribe(): Promise<void>;
+}
+
+export interface SubscribeOptions {
+  /** Requested minimum update period, in milliseconds. */
+  samplingMs?: number;
+}
+
+export interface BrowseNode {
+  path: string;
+  name: string;
+  type?: TagType;
+  /** True if the node has children that can be browsed. */
+  hasChildren: boolean;
+}
+
+export interface DriverDiagnostics {
+  /** Free-form protocol details, shown on the health page. */
+  details?: Record<string, string | number | boolean>;
+}
+
+/**
+ * Common contract of all drivers. A driver only speaks its protocol: reconnection with backoff,
+ * quality handling on failures, polling schedule and timestamps are done by the core.
+ */
+export interface Driver {
+  readonly info: { id: string; protocol: string };
+  connect(): Promise<void>;
+  disconnect(): Promise<void>;
+  read(items: ItemRef[]): Promise<ItemResult[]>;
+  write(item: ItemRef, value: TagValue, options?: WriteOptions): Promise<WriteResult>;
+  /** Optional push-style updates. If absent, the core polls with `read`. */
+  subscribe?(
+    items: ItemRef[],
+    callback: (updates: ItemUpdate[]) => void,
+    options?: SubscribeOptions,
+  ): Promise<Subscription>;
+  /** Optional discovery of addresses. */
+  browse?(path?: string): Promise<BrowseNode[]>;
+  diagnostics(): DriverDiagnostics;
+}
+
+export interface DriverContext {
+  /** Connection name from the project configuration. */
+  connectionName: string;
+  logger: Logger;
+  /** Current time in ms; injectable for deterministic tests. */
+  now(): number;
+}
+
+export interface DriverFactory {
+  /** Protocol identifier used in the `driver` field of a connection file, e.g. `modbus-tcp`. */
+  protocol: string;
+  /** JSON Schema of the connection's `options` object. */
+  optionsSchema: Record<string, unknown>;
+  create(context: DriverContext, options: Record<string, unknown>): Driver;
+}
+
+/** What a plugin can contribute. More kinds (store, auth, notifier, …) arrive in later milestones. */
+export interface PluginHost {
+  registerDriver(factory: DriverFactory): void;
+}
+
+export interface Plugin {
+  register(host: PluginHost): void | Promise<void>;
+}
+
+export const PLUGIN_KINDS = [
+  'driver',
+  'widget',
+  'integration',
+  'store',
+  'auth',
+  'notifier',
+  'calc-function',
+] as const;
+export type PluginKind = (typeof PLUGIN_KINDS)[number];
+
+/** Content of `openscada-plugin.json`. */
+export interface PluginManifest {
+  id: string;
+  version: string;
+  apiVersion: number;
+  kind: PluginKind;
+  /** Entry point (ES module with a default export implementing `Plugin`), relative to the manifest. */
+  main: string;
+}
+
+export function definePlugin(plugin: Plugin): Plugin {
+  return plugin;
+}

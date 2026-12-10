@@ -1,0 +1,57 @@
+import { expect, test } from '@playwright/test';
+
+test('demo screen connects and shows live values', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(String(e)));
+  await page.goto('/');
+  await expect(page.getByTestId('link')).toHaveText(/Connected|Connecté/);
+  await expect(page.getByTestId('screen')).toBeVisible();
+
+  const level = page.getByTestId('value-Tank1/Level');
+  await expect(level).toContainText(/\d/);
+  await expect(level).not.toContainText('???');
+  await expect(level).toContainText('%'); // unit comes from the tag configuration
+
+  // The counter ticks every 2 s: the displayed value must change.
+  const count = page.getByTestId('value-Conveyor1/Count');
+  const first = await count.innerText();
+  await expect.poll(async () => count.innerText(), { timeout: 8000 }).not.toBe(first);
+
+  await expect(page.getByTestId('indicator-Pump1/Running')).toBeVisible();
+  await expect(page.getByTestId('trend').first()).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('kiosk mode hides the header; theme can be forced', async ({ page }) => {
+  await page.goto('/?kiosk=1&theme=dark');
+  await expect(page.getByTestId('screen')).toBeVisible();
+  await expect(page.locator('header')).toHaveCount(0);
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+});
+
+test('data turns bad on link loss and recovers after reconnection', async ({ page }) => {
+  let allow = true;
+  let first: { close(): void } | undefined;
+  await page.routeWebSocket(/\/ws\/v1$/, (ws) => {
+    if (!allow) {
+      ws.close();
+      return;
+    }
+    const server = ws.connectToServer();
+    first ??= { close: () => ws.close() };
+    void server;
+  });
+  await page.goto('/');
+  const level = page.getByTestId('value-Tank1/Level');
+  await expect(level).toContainText(/\d/);
+
+  allow = false; // refuse new connections, then drop the live one
+  first?.close();
+  await expect(page.getByTestId('link')).toHaveText(/Disconnected|Déconnecté/);
+  await expect(level).toContainText('???'); // never keep showing a possibly outdated number
+
+  allow = true;
+  await expect(page.getByTestId('link')).toHaveText(/Connected|Connecté/, { timeout: 15_000 });
+  await expect(level).toContainText(/\d/);
+  await expect(level).not.toContainText('???');
+});
