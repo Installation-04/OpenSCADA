@@ -11,4 +11,4 @@ pnpm demo
 
 Ouvre <http://127.0.0.1:8080>. Guide complet : [`docs/fr/demarrage-rapide.md`](../docs/fr/demarrage-rapide.md).
 
-Sans authentification (jalon 6), le serveur refuse toute écriture s'il n'écoute pas sur `127.0.0.1`.
+Sans connexion (`auth.mode: none`, le défaut), le serveur refuse toute écriture s'il n'écoute pas sur `127.0.0.1`. Pour l'exposer : [sécurité](Securite).

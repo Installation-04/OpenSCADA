@@ -1,6 +1,7 @@
 import { createContext, useContext, useSyncExternalStore } from 'react';
 import type { AlarmSnapshot, TagInfo, TagSnapshot } from '@openscada/protocol';
 import { worstAlarm } from './alarms';
+import { useSession } from './session';
 import type { LiveStore, LinkState } from './store';
 
 export const StoreContext = createContext<LiveStore | null>(null);
@@ -39,8 +40,7 @@ export function useTagAlarm(tag: string | undefined): AlarmSnapshot | undefined 
   return tag ? worstAlarm(alarms, tag) : undefined;
 }
 
+/** True when the current user may acknowledge alarms and write (operator or above). */
 export function useWritesEnabled(): boolean {
-  const store = useStore();
-  useSyncExternalStore(store.subscribeInfo, () => store.infoVersion);
-  return store.serverInfo?.writesEnabled ?? false;
+  return useSession().can('operator');
 }

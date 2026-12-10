@@ -221,7 +221,11 @@ describe('history and storage configuration', () => {
     expect(p.project.storage).toEqual({
       driver: 'sqlite',
       path: 'data/openscada.db',
-      retention: { historyMs: 30 * 86_400_000, journalMs: 730 * 86_400_000 },
+      retention: {
+        historyMs: 30 * 86_400_000,
+        journalMs: 730 * 86_400_000,
+        auditMs: 730 * 86_400_000,
+      },
     });
     expect(p.tags[0]?.history).toEqual({ mode: 'change', everyMs: 1000 });
   });
@@ -229,7 +233,11 @@ describe('history and storage configuration', () => {
   it('accepts retention 0 (forever) and no storage section', () => {
     project('storage: { driver: sqlite, retention: { history: 0, journal: 0 } }\n');
     tags('  - { name: A, type: float32, initial: 0 }\n');
-    expect(loadProject(dir).project.storage?.retention).toEqual({ historyMs: 0, journalMs: 0 });
+    expect(loadProject(dir).project.storage?.retention).toEqual({
+      historyMs: 0,
+      journalMs: 0,
+      auditMs: 730 * 86_400_000,
+    });
     project();
     expect(loadProject(dir).project.storage).toBeUndefined();
   });

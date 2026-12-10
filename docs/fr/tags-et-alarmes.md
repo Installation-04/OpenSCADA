@@ -4,7 +4,7 @@ Version française résumée; la version anglaise ([tags-and-alarms.md](../en/ta
 
 ## Tags (`tags/*.yaml`)
 
-Champs principaux : `name` (hiérarchique avec `/`), `connection`, `address`, `type`, `unit`, `scan` (défaut 1 s, minimum 50 ms), `range`, `access`, `deadband`, `groups`.
+Champs principaux : `name` (hiérarchique avec `/`), `connection`, `address`, `type`, `unit`, `scan` (défaut 1 s, minimum 50 ms), `range`, `access`, `writeRole` (rôle minimal pour écrire, défaut `operator`), `confirm` (commande critique : confirmation en deux temps imposée par le serveur, voir [sécurité](securite.md)), `deadband`, `groups`.
 
 - **Qualité** : `good`, `uncertain`, `bad`, `stale` avec une raison. Hors `range` → `uncertain`; sans mise à jour pendant 3 périodes de scrutation → `stale`.
 - **Mise à l'échelle** : `scaling: { rawMin, rawMax, engMin, engMax, clamp }` convertit linéairement la valeur brute en unités d'ingénierie. Avec une échelle, `type` est le type **brut**; la valeur publiée est un nombre à virgule. Les écritures sont reconverties (arrondies pour les types entiers) et refusées si le résultat ne rentre pas dans le type brut.
@@ -41,4 +41,4 @@ Types : `limit`, `state`, `deviation`, `rate`, `quality`, `expression`; paramèt
 - **Escalade** : sans acquittement après `after`, un événement `escalate` est journalisé et publié; l'envoi de notifications arrive au jalon 12.
 - **Journal** : activation, acquittement (utilisateur, commentaire), retour, escalade. Avec une section `storage`, le journal et l'état des alarmes sont **persistés** (voir [stockage](stockage.md)); sans elle, ils restent en mémoire (10 000 derniers événements, perdus au redémarrage). Export CSV protégé contre l'injection de formules.
 
-L'acquittement est refusé (403) si le serveur n'est pas lié à une adresse locale, comme les écritures, tant que l'authentification n'existe pas (jalon 6).
+L'acquittement exige le rôle `operator` (403 sinon) et est inscrit avec le nom de l'utilisateur; sans connexion, il est refusé sur une adresse non locale, comme les écritures. Voir [sécurité](securite.md).

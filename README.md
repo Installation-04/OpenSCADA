@@ -6,7 +6,7 @@
 
 _Branche un automate en changeant un fichier. Construis ton écran sans toucher au code._
 
-![Statut](<https://img.shields.io/badge/statut-jalon%205%20(alpha)-orange>)
+![Statut](<https://img.shields.io/badge/statut-jalon%206%20(alpha)-orange>)
 ![CI](https://github.com/Installation-04/OpenSCADA/actions/workflows/ci.yml/badge.svg)
 ![Licence](https://img.shields.io/badge/licence-Apache--2.0-blue)
 ![TypeScript](https://img.shields.io/badge/TypeScript-Node.js%20%2B%20React-3178c6)
@@ -17,7 +17,7 @@ _Branche un automate en changeant un fichier. Construis ton écran sans toucher 
 
 ---
 
-> ⚠️ **Alpha — jalon 5 sur 13.** Fonctionnent : cœur, simulateur, serveur REST/WebSocket, WebUI (valeur, voyant, tendance, tableau d'alarmes), tags avec échelle et bande morte, tags calculés, import CSV, alarmes avec acquittement et journal CSV, **stockage SQLite (WAL) : historique, journal et état des alarmes persistants**, **drivers Modbus TCP/RTU et OPC UA (expérimentaux, testés contre des serveurs simulés), isolés en worker threads**, **éditeur d'écrans dans le navigateur** (glisser-déposer, propriétés, annuler/rétablir, validation serveur), projet de démonstration. **Le reste de la liste ci-dessous est encore à venir** (autres protocoles, authentification, Docker, installateurs Windows…). Aucun automate réel n'a été testé. Voir [jalon 1](docs/milestones/01-skeleton.md), [jalon 2](docs/milestones/02-tags-and-alarms.md), [jalon 3](docs/milestones/03-storage.md) [jalon 4](docs/milestones/04-drivers.md) et [jalon 5](docs/milestones/05-screen-editor.md).
+> ⚠️ **Alpha — jalon 6 sur 13.** Fonctionnent : cœur, simulateur, serveur REST/WebSocket, WebUI (valeur, voyant, tendance, tableau d'alarmes), tags avec échelle et bande morte, tags calculés, import CSV, alarmes avec acquittement et journal CSV, **stockage SQLite (WAL) : historique, journal et état des alarmes persistants**, **drivers Modbus TCP/RTU et OPC UA (expérimentaux, testés contre des serveurs simulés), isolés en worker threads**, **éditeur d'écrans dans le navigateur** (glisser-déposer, propriétés, annuler/rétablir, validation serveur), **connexion, rôles (viewer, operator, engineer, admin), écritures validées côté serveur avec confirmation des commandes critiques, journal d'audit et HTTPS**, projet de démonstration. **Le reste de la liste ci-dessous est encore à venir** (autres protocoles, SSO LDAP/OIDC, Docker, installateurs Windows…). Aucun automate réel n'a été testé. Voir [jalon 1](docs/milestones/01-skeleton.md), [jalon 2](docs/milestones/02-tags-and-alarms.md), [jalon 3](docs/milestones/03-storage.md) [jalon 4](docs/milestones/04-drivers.md), [jalon 5](docs/milestones/05-screen-editor.md) et [jalon 6](docs/milestones/06-security.md).
 
 ## ✨ Pourquoi OpenSCADA
 
@@ -54,9 +54,9 @@ pnpm install
 pnpm demo
 ```
 
-Ouvre <http://127.0.0.1:8080> : réservoir, pompe et convoyeur simulés. Détails : [démarrage rapide](docs/fr/demarrage-rapide.md) · [tags et alarmes](docs/fr/tags-et-alarmes.md) · [écrire un driver](docs/fr/ecrire-un-driver.md).
+Ouvre <http://127.0.0.1:8080> : réservoir, pompe et convoyeur simulés. Détails : [démarrage rapide](docs/fr/demarrage-rapide.md) · [tags et alarmes](docs/fr/tags-et-alarmes.md) · [écrire un driver](docs/fr/ecrire-un-driver.md) · [sécurité](docs/fr/securite.md).
 
-> Sans authentification (jalon 6), le serveur n'écoute que sur `127.0.0.1` et **refuse toute écriture** s'il est lié à une autre adresse.
+> Par défaut (`auth.mode: none`), le serveur n'écoute que sur `127.0.0.1` et **refuse toute écriture** s'il est lié à une autre adresse. Pour l'exposer, active la connexion (`auth.mode: local`) et HTTPS : voir [sécurité](docs/fr/securite.md).
 
 ## 🗺️ Feuille de route
 

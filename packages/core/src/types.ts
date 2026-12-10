@@ -1,5 +1,6 @@
 import type { TagType, TagValue } from '@openscada/plugin-api';
 import type { AlarmPriority, Screen } from '@openscada/protocol';
+import type { Role } from './auth/roles.js';
 
 export interface TagDef {
   name: string;
@@ -24,6 +25,10 @@ export interface TagDef {
   expression?: string;
   /** Historization (see history.ts). Absent = not recorded. */
   history?: HistoryConfig;
+  /** Minimum role allowed to write this tag (default `operator`). */
+  writeRole?: Exclude<Role, 'viewer'>;
+  /** Critical command: the server asks for an explicit second confirmation before writing. */
+  confirm?: boolean;
 }
 
 export interface HistoryConfig {
@@ -80,10 +85,32 @@ export interface ConnectionDef {
 export interface ProjectDef {
   name: string;
   description?: string;
-  server: { host: string; port: number };
+  server: { host: string; port: number; tls?: TlsConfig; trustProxy?: boolean | string | string[] };
+  auth: AuthConfig;
   plugins: string[];
   /** Persistence; absent = everything in memory (nothing survives a restart). */
   storage?: StorageConfig;
+}
+
+export interface TlsConfig {
+  /** PEM files, relative to the project directory unless absolute. */
+  certFile: string;
+  keyFile: string;
+}
+
+export interface AuthConfig {
+  /** `none`: no login (writes only on a loopback bind). `local`: users from `usersFile`. */
+  mode: 'none' | 'local';
+  /** Relative to the project directory unless absolute. Holds password hashes: keep it out of git. */
+  usersFile: string;
+  sessionIdleMs: number;
+  sessionMaxMs: number;
+  /** When true, unauthenticated visitors can read (viewer) but not act. */
+  allowAnonymousRead: boolean;
+  /** Mark the session cookie `Secure` even without `server.tls` (TLS terminated by a proxy). */
+  secureCookies: boolean;
+  /** Allow `local` mode on a non-loopback address without TLS (not recommended). */
+  allowInsecureHttp: boolean;
 }
 
 export interface StorageConfig {
@@ -94,6 +121,8 @@ export interface StorageConfig {
     /** ms; 0 = keep forever */
     historyMs: number;
     journalMs: number;
+    /** Audit trail retention; 0 = forever. */
+    auditMs: number;
   };
 }
 

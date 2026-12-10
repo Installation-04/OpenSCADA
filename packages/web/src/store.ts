@@ -5,7 +5,9 @@ import type {
   ServerMessage,
   TagInfo,
   TagSnapshot,
+  WriteResponse,
 } from '@openscada/protocol';
+import { apiFetch } from './api';
 import { sortAlarms } from './alarms';
 import { PROTOCOL_VERSION } from '@openscada/protocol';
 
@@ -32,7 +34,7 @@ export class LiveStore {
   private ws: WebSocket | undefined;
   private attempt = 0;
   private closed = false;
-  private pending = new Map<string, (r: { ok: boolean; error?: string }) => void>();
+  private pending = new Map<string, (r: WriteResponse) => void>();
   private infos = new Map<string, TagInfo>();
   private infoListeners = new Set<() => void>();
   infoVersion = 0;
@@ -43,7 +45,14 @@ export class LiveStore {
   alarmList: AlarmSnapshot[] = [];
   link: LinkState = 'connecting';
 
-  constructor(private readonly url: string) {}
+  /**
+   * `sessionCheck` runs when the socket drops: return false when the session is gone (the app then
+   * shows the login) so the store stops reconnecting with a dead cookie.
+   */
+  constructor(
+    private readonly url: string,
+    private readonly sessionCheck?: () => Promise<boolean>,
+  ) {}
 
   start(): void {
     this.closed = false;
@@ -54,8 +63,8 @@ export class LiveStore {
   /** Static tag metadata (units, ranges), fetched once over REST. */
   async loadInfo(): Promise<void> {
     try {
-      this.serverInfo = (await (await fetch('/api/v1/info')).json()) as ServerInfo;
-      const list = (await (await fetch('/api/v1/tags')).json()) as TagInfo[];
+      this.serverInfo = (await (await apiFetch('/api/v1/info')).json()) as ServerInfo;
+      const list = (await (await apiFetch('/api/v1/tags')).json()) as TagInfo[];
       this.infos = new Map(list.map((i) => [i.name, i]));
       this.infoVersion++;
       this.infoListeners.forEach((l) => l());
@@ -97,7 +106,13 @@ export class LiveStore {
       this.pending.clear();
       if (!this.closed) {
         const delay = Math.min(10_000, 500 * 2 ** this.attempt++);
-        setTimeout(() => !this.closed && this.open(), delay);
+        const reconnect = () => setTimeout(() => !this.closed && this.open(), delay);
+        if (this.sessionCheck) {
+          void this.sessionCheck().then(
+            (ok) => (ok ? reconnect() : this.stop()),
+            () => reconnect(),
+          );
+        } else reconnect();
       }
     };
   }
@@ -115,7 +130,14 @@ export class LiveStore {
       this.alarmMap.set(m.alarm.name, m.alarm);
       this.alarmsChanged();
     } else if (m.type === 'writeResult' || m.type === 'ackResult') {
-      this.pending.get(m.id)?.({ ok: m.ok, ...(m.error ? { error: m.error } : {}) });
+      const res: WriteResponse = { ok: m.ok };
+      if (m.error) res.error = m.error;
+      if (m.type === 'writeResult') {
+        if (m.confirmRequired) res.confirmRequired = true;
+        if (m.confirmToken) res.confirmToken = m.confirmToken;
+        if (m.expiresInSec !== undefined) res.expiresInSec = m.expiresInSec;
+      }
+      this.pending.get(m.id)?.(res);
       this.pending.delete(m.id);
     }
   }
@@ -158,7 +180,7 @@ export class LiveStore {
     return () => this.alarmListeners.delete(cb);
   };
 
-  ackAlarm(alarm: string, comment?: string): Promise<{ ok: boolean; error?: string }> {
+  ackAlarm(alarm: string, comment?: string): Promise<WriteResponse> {
     const id = Math.random().toString(36).slice(2);
     return new Promise((resolve) => {
       this.pending.set(id, resolve);
@@ -193,7 +215,7 @@ export class LiveStore {
     try {
       const to = Date.now() + 1;
       const url = `/api/v1/history?tag=${encodeURIComponent(name)}&from=${to - windowMs}&to=${to}&maxPoints=800`;
-      const res = await fetch(url);
+      const res = await apiFetch(url);
       if (!res.ok) return;
       const body = (await res.json()) as { points: Array<{ t: number; v: number | null }> };
       this.serverHist.set(
@@ -217,11 +239,15 @@ export class LiveStore {
     return () => this.linkListeners.delete(cb);
   };
 
-  write(tag: string, value: boolean | number | string): Promise<{ ok: boolean; error?: string }> {
+  write(
+    tag: string,
+    value: boolean | number | string,
+    confirmToken?: string,
+  ): Promise<WriteResponse> {
     const id = Math.random().toString(36).slice(2);
     return new Promise((resolve) => {
       this.pending.set(id, resolve);
-      this.send({ type: 'write', id, tag, value });
+      this.send({ type: 'write', id, tag, value, ...(confirmToken ? { confirmToken } : {}) });
       setTimeout(() => {
         if (this.pending.delete(id)) resolve({ ok: false, error: 'Timeout' });
       }, 10_000);

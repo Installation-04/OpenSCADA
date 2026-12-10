@@ -26,6 +26,10 @@ export interface TagInfo {
   calculated?: boolean;
   /** True when the tag is recorded in the historian. */
   history?: boolean;
+  /** Minimum role needed to write (absent = operator). */
+  writeRole?: 'operator' | 'engineer' | 'admin';
+  /** True when writes need a second confirmation. */
+  confirm?: boolean;
 }
 
 /** One point of a history response. Aggregated points carry the bucket's min/max. */
@@ -67,8 +71,43 @@ export interface ServerInfo {
   version: string;
   protocolVersion: number;
   projectName: string;
-  /** False when the server refuses writes (e.g. no authentication yet on a non-loopback bind). */
+  /**
+   * False when the server refuses every write regardless of who asks (authentication is off and
+   * the server is not on a loopback address). With `auth.mode: local` it is true and the
+   * permissions of the current user are in `/api/v1/auth/me`.
+   */
   writesEnabled: boolean;
+  auth: { mode: 'none' | 'local'; allowAnonymousRead: boolean };
+}
+
+export type Role = 'viewer' | 'operator' | 'engineer' | 'admin';
+
+/** `GET /api/v1/auth/me` */
+export interface AuthMe {
+  authenticated: boolean;
+  /** Present when authenticated (or in `none` mode, where the local user is an administrator). */
+  user?: { name: string; role: Role };
+  /** False for anonymous read-only visitors and for `none` mode on a non-loopback address. */
+  canWrite: boolean;
+}
+
+export interface UserInfo {
+  name: string;
+  role: Role;
+  disabled: boolean;
+  created: number;
+  passwordChanged: number;
+}
+
+export interface AuditEntry {
+  id?: number;
+  time: number;
+  user: string;
+  ip?: string;
+  action: string;
+  target?: string;
+  ok: boolean;
+  detail?: string;
 }
 
 export interface ConnectionStatus {
@@ -133,7 +172,7 @@ export type ClientMessage =
   | { type: 'hello'; clientVersion?: string; protocolVersion: number }
   | { type: 'subscribe'; tags: string[] | '*' }
   | { type: 'unsubscribe'; tags: string[] }
-  | { type: 'write'; id: string; tag: string; value: TagValue }
+  | { type: 'write'; id: string; tag: string; value: TagValue; confirmToken?: string }
   | { type: 'subscribeAlarms' }
   | { type: 'ackAlarm'; id: string; alarm: string; comment?: string };
 
@@ -142,7 +181,7 @@ export type ServerMessage =
   | { type: 'hello'; protocolVersion: number; serverVersion: string }
   | { type: 'snapshot'; tags: TagSnapshot[] }
   | { type: 'update'; tags: TagSnapshot[] }
-  | { type: 'writeResult'; id: string; ok: boolean; error?: string }
+  | ({ type: 'writeResult'; id: string } & WriteResponse)
   | { type: 'alarmSnapshot'; alarms: AlarmSnapshot[] }
   | { type: 'alarmUpdate'; alarm: AlarmSnapshot }
   | { type: 'ackResult'; id: string; ok: boolean; error?: string }
@@ -151,10 +190,16 @@ export type ServerMessage =
 export interface WriteRequest {
   tag: string;
   value: TagValue;
+  /** Token from a previous `confirmRequired` answer. */
+  confirmToken?: string;
 }
 export interface WriteResponse {
   ok: boolean;
   error?: string;
+  /** The tag is a critical command: repeat the same request with `confirmToken` to execute it. */
+  confirmRequired?: boolean;
+  confirmToken?: string;
+  expiresInSec?: number;
 }
 
 /** Screen files (`screens/*.json`). */

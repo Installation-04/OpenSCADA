@@ -38,4 +38,22 @@ export const MIGRATIONS: readonly Migration[] = [
       await db.run('CREATE INDEX idx_history_time ON history (time)');
     },
   },
+  {
+    id: 2,
+    name: 'audit trail',
+    async up(db) {
+      await db.run(`CREATE TABLE audit (
+        id INTEGER PRIMARY KEY,
+        time BIGINT NOT NULL,
+        user_name TEXT NOT NULL,
+        ip TEXT,
+        action TEXT NOT NULL,
+        target TEXT,
+        ok SMALLINT NOT NULL,
+        detail TEXT
+      )`);
+      await db.run('CREATE INDEX idx_audit_time ON audit (time)');
+      await db.run('CREATE INDEX idx_audit_user ON audit (user_name, time)');
+    },
+  },
 ];

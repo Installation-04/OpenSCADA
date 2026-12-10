@@ -5,7 +5,7 @@ OpenSCADA ships an in-browser screen editor. Screens stay plain JSON files (`scr
 ## Opening it
 
 - Click **✎ Edit** in the header, or open `/?edit=1`.
-- Editing needs the server to accept writes. Until authentication exists (milestone 6) the server only accepts writes when it is bound to a loopback address (`127.0.0.1`); on any other bind the editor opens but **Save is disabled** and a notice explains why. Once roles exist, saving will require the `engineer` role.
+- The **✎ Edit** button only appears for the `engineer` and `admin` roles. With login off (`auth.mode: none`) the local user on a loopback address (`127.0.0.1`) is an administrator; on any other address the server is read-only. See [security](security.md).
 
 ## Working in the editor
 
@@ -40,7 +40,7 @@ The file is written atomically (temporary file, then rename) as indented JSON, s
 
 ## Limits (milestone 5)
 
-- **No authentication, no per-user audit**: saves are logged as `anonymous@<ip>`. Roles arrive with milestone 6.
+- Saves and deletions are recorded in the [audit trail](security.md) with the user's name (`anonymous@<ip>` when login is off).
 - **Last write wins.** Two people editing the same screen are not detected; the second save overwrites the first. Already-open runtime pages do not refresh by themselves; they show the new screen when reloaded or re-selected.
 - **YAML screens are read-only in the editor.** A screen defined in a `.yaml` file can be displayed but not saved from the editor (the server says so); convert it to JSON first. Saving a JSON screen rewrites the file formatted by the editor, so hand-made formatting is not preserved.
 - Rectangle layout only: no free drawing, symbols/P&ID library, groups, layers, animations, or per-widget scripting yet. Widget types are the four built-in ones (value, indicator, trend, alarm table); plugin widgets arrive with the widget plugin API.

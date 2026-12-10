@@ -9,6 +9,9 @@ import {
   importTagsCsv,
   loadProject,
   loadProjectHeader,
+  isRole,
+  ROLES,
+  UserStore,
   tagsToYaml,
   type ImportProfile,
 } from '@openscada/core';
@@ -26,12 +29,17 @@ Usage:
   openscada db info <projectDir>
   openscada db backup <projectDir> <destination.db>
   openscada browse <projectDir> <connection> [<node>]
+  openscada user add|passwd|role|disable|enable|remove <projectDir> <name> [--role <role>] [--password-stdin]
+  openscada user list <projectDir>
   openscada import-tags <file.csv> --connection <name> [--profile generic|studio5000]
                         [--scan <period>] [--out <tags.yaml>]
 
 validate  checks the project files against the JSON Schemas and cross-references
 browse     lists what a connection's device exposes (OPC UA address space), one level at a time;
           the printed node ids can be used as tag addresses
+user       manages the local users of a project with auth.mode: local (roles: viewer, operator,
+          engineer, admin). Passwords are asked on the terminal (hidden) or read from stdin with
+          --password-stdin; they are never accepted as arguments
 db info    shows the size and row counts of the project's SQLite database
 db backup  consistent online copy of the database (safe while the server is running)
 start     runs the server (REST, WebSocket and WebUI); stop with Ctrl+C
@@ -48,6 +56,8 @@ async function main(): Promise<number> {
       'web-root': { type: 'string' },
       connection: { type: 'string' },
       profile: { type: 'string' },
+      role: { type: 'string' },
+      'password-stdin': { type: 'boolean' },
       scan: { type: 'string' },
       out: { type: 'string' },
       help: { type: 'boolean', short: 'h' },
@@ -72,6 +82,28 @@ async function main(): Promise<number> {
       console.log(
         `OK: project "${p.project.name}" — ${p.connections.length} connection(s), ${p.tags.length} tag(s) (${p.tags.filter((t) => t.history).length} historized), ${p.alarms.length} alarm(s), ${p.screens.length} screen(s), storage: ${p.project.storage ? p.project.storage.driver : 'memory'}`,
       );
+      const au = p.project.auth;
+      const host = p.project.server.host;
+      const loop = host === 'localhost' || host === '::1' || host.startsWith('127.');
+      console.log(
+        `auth: ${au.mode}${au.mode === 'local' ? ` (users: ${au.usersFile})` : ''}, tls: ${p.project.server.tls ? 'yes' : 'no'}`,
+      );
+      if (au.mode === 'none' && !loop)
+        console.log(
+          `warning: auth.mode is "none" and the server listens on ${host}: it will be read-only`,
+        );
+      if (
+        au.mode === 'local' &&
+        !loop &&
+        !p.project.server.tls &&
+        !au.secureCookies &&
+        !au.allowInsecureHttp
+      ) {
+        console.error(
+          `error: auth.mode "local" on ${host} needs server.tls (or auth.secureCookies behind a TLS proxy)`,
+        );
+        return 1;
+      }
       return 0;
     } catch (e) {
       if (e instanceof ConfigError) {
@@ -162,6 +194,10 @@ async function main(): Promise<number> {
     return 0;
   }
 
+  if (cmd === 'user') {
+    return userCommand(dir, extra, node, values);
+  }
+
   if (cmd === 'import-tags') {
     if (!values.connection) {
       console.error('import-tags requires --connection <name>');
@@ -206,6 +242,129 @@ async function main(): Promise<number> {
 
   console.error(`Unknown command "${cmd}"\n\n${USAGE}`);
   return 1;
+}
+
+/** Reads one line from the terminal without echoing it. */
+function promptHidden(question: string): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const stdin = process.stdin;
+    process.stderr.write(question);
+    let buf = '';
+    stdin.setRawMode(true);
+    stdin.resume();
+    stdin.setEncoding('utf8');
+    const onData = (chunk: string) => {
+      for (const ch of chunk) {
+        if (ch === '\r' || ch === '\n') {
+          stdin.setRawMode(false);
+          stdin.pause();
+          stdin.off('data', onData);
+          process.stderr.write('\n');
+          return resolve(buf);
+        }
+        if (ch === '\u0003') {
+          stdin.setRawMode(false);
+          return reject(new Error('cancelled'));
+        }
+        if (ch === '\u007f' || ch === '\b') buf = buf.slice(0, -1);
+        else buf += ch;
+      }
+    };
+    stdin.on('data', onData);
+  });
+}
+
+async function readPassword(fromStdin: boolean, confirm: boolean): Promise<string> {
+  if (fromStdin) {
+    const chunks: Buffer[] = [];
+    for await (const c of process.stdin) chunks.push(c as Buffer);
+    return Buffer.concat(chunks).toString('utf8').split(/\r?\n/)[0] ?? '';
+  }
+  if (!process.stdin.isTTY) {
+    throw new Error('no terminal: pipe the password and use --password-stdin');
+  }
+  const pw = await promptHidden('Password: ');
+  if (confirm && (await promptHidden('Repeat the password: ')) !== pw)
+    throw new Error('the two passwords differ');
+  return pw;
+}
+
+async function userCommand(
+  action: string,
+  projectDir: string | undefined,
+  name: string | undefined,
+  values: { role?: string; 'password-stdin'?: boolean },
+): Promise<number> {
+  const actions = ['add', 'list', 'passwd', 'role', 'disable', 'enable', 'remove'];
+  if (!actions.includes(action) || !projectDir) {
+    console.error(`Usage: openscada user <${actions.join('|')}> <projectDir> [<name>]`);
+    return 1;
+  }
+  let usersFile: string;
+  try {
+    const header = loadProjectHeader(projectDir);
+    if (header.auth.mode !== 'local')
+      console.error(
+        'note: this project has auth.mode "none"; users are only used with auth.mode: local',
+      );
+    usersFile = path.resolve(projectDir, header.auth.usersFile);
+  } catch (e) {
+    console.error(e instanceof ConfigError ? e.message : String(e));
+    return 1;
+  }
+  const users = new UserStore(usersFile);
+  if (action === 'list') {
+    const list = users.list();
+    if (!list.length) console.log('(no users)');
+    for (const u of list)
+      console.log(`${u.name.padEnd(24)} ${u.role.padEnd(9)} ${u.disabled ? 'disabled' : ''}`);
+    return 0;
+  }
+  if (!name) {
+    console.error(`"user ${action}" needs a user name`);
+    return 1;
+  }
+  const done = (r: { ok: boolean; error?: string }, msg: string): number => {
+    if (r.ok) {
+      console.log(msg);
+      return 0;
+    }
+    console.error(`error: ${r.error}`);
+    return 1;
+  };
+  try {
+    switch (action) {
+      case 'add': {
+        const role = values.role ?? 'operator';
+        if (!isRole(role)) {
+          console.error(`Unknown role "${role}" (${ROLES.join(', ')})`);
+          return 1;
+        }
+        const pw = await readPassword(values['password-stdin'] === true, true);
+        return done(await users.add(name, pw, role), `User ${name} created with role ${role}`);
+      }
+      case 'passwd': {
+        const pw = await readPassword(values['password-stdin'] === true, true);
+        return done(await users.setPassword(name, pw), `Password of ${name} changed`);
+      }
+      case 'role': {
+        if (!values.role || !isRole(values.role)) {
+          console.error(`--role <${ROLES.join('|')}> is required`);
+          return 1;
+        }
+        return done(users.setRole(name, values.role), `${name} is now ${values.role}`);
+      }
+      case 'disable':
+        return done(users.setDisabled(name, true), `${name} disabled`);
+      case 'enable':
+        return done(users.setDisabled(name, false), `${name} enabled`);
+      default:
+        return done(users.remove(name), `${name} removed`);
+    }
+  } catch (e) {
+    console.error(`error: ${e instanceof Error ? e.message : String(e)}`);
+    return 1;
+  }
 }
 
 main().then(

@@ -13,6 +13,8 @@ tags:
     scan: 500ms # poll period (default 1 s, minimum 50 ms)
     range: { min: 0, max: 100 }
     access: read # or readwrite
+    # writeRole: engineer   # minimum role to write it (default operator)
+    # confirm: true         # critical command: the server asks for a second confirmation
     deadband: { abs: 0.2 } # or { pct: 1 } (percentage of the range span; needs range)
     groups: [Tank1]
 ```
@@ -104,4 +106,4 @@ alarms:
 | `POST /api/v1/alarm-ack-all` `{comment?}`                       | acknowledge all                                            |
 | WebSocket `subscribeAlarms`, `ackAlarm`                         | live alarm updates and acknowledgement                     |
 
-Acknowledgement is refused (403) when the server is bound to a non-loopback address, as for writes, until authentication exists (milestone 6). CSV text cells are protected against spreadsheet formula injection.
+Acknowledgement needs the `operator` role (403 otherwise) and is recorded with the user's name; with login off it is refused on a non-loopback address, as for writes. See [security](security.md). CSV text cells are protected against spreadsheet formula injection.

@@ -10,6 +10,7 @@ import { HistoryRecorder } from './history.js';
 import { PluginError, PluginRegistry } from './plugins.js';
 import { WorkerDriver } from './worker/worker-driver.js';
 import { TagRegistry } from './registry.js';
+import { MemoryAudit, type AuditStore } from './auth/audit.js';
 import type { Storage, StorageFactory } from './storage.js';
 import type { LoadedProject, StorageConfig } from './types.js';
 import { silentLogger } from './util.js';
@@ -36,6 +37,8 @@ export class Runtime {
   readonly registry: TagRegistry;
   readonly runners = new Map<string, ConnectionRunner>();
   readonly journal: AlarmJournal;
+  /** Audit trail: the storage's table, else a bounded in-memory list. */
+  readonly audit: AuditStore;
   readonly calc: CalcEngine;
   readonly alarms: AlarmEngine;
   readonly recorder: HistoryRecorder | undefined;
@@ -57,6 +60,7 @@ export class Runtime {
     this.registry = new TagRegistry(this.bus);
     this.storage = storage;
     this.journal = opts.journal ?? storage?.journal ?? new MemoryJournal();
+    this.audit = storage?.audit ?? new MemoryAudit();
     this.calc = new CalcEngine(
       this.registry,
       this.bus,
@@ -193,11 +197,14 @@ export class Runtime {
     });
     this.recorder?.start();
     const retention = (this.opts.storageConfig ?? this.project.project.storage)?.retention;
-    if (retention && (retention.historyMs > 0 || retention.journalMs > 0)) {
+    if (
+      retention &&
+      (retention.historyMs > 0 || retention.journalMs > 0 || retention.auditMs > 0)
+    ) {
       const prune = () =>
         storage.prune(retention).then(
           (n) => {
-            if (n.history || n.journal) this.logger.info('storage pruned', { ...n });
+            if (n.history || n.journal || n.audit) this.logger.info('storage pruned', { ...n });
           },
           (err: unknown) =>
             this.logger.error('storage prune failed', {

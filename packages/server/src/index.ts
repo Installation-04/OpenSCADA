@@ -4,10 +4,13 @@ import { fileURLToPath } from 'node:url';
 import fastify, { type FastifyInstance } from 'fastify';
 import fastifyStatic from '@fastify/static';
 import fastifyWebsocket from '@fastify/websocket';
+import { Auth, WRITES_DISABLED } from './auth.js';
 import {
   Runtime,
   consoleLogger,
   journalToCsv,
+  loadProjectHeader,
+  roleAtLeast,
   validateScreen,
   type RuntimeOptions,
 } from '@openscada/core';
@@ -45,12 +48,17 @@ export interface ServerOptions {
   /** Fastify/pino request logging. */
   logger?: boolean;
   runtime?: Pick<RuntimeOptions, 'connection' | 'staleCheckMs' | 'storageConfig'>;
+  /** Environment used for the first-administrator bootstrap (defaults to `process.env`). */
+  env?: NodeJS.ProcessEnv;
 }
 
 export interface OpenScadaServer {
   app: FastifyInstance;
   runtime: Runtime;
   writesEnabled: boolean;
+  auth: Auth;
+  /** `https` when the project configures TLS. */
+  scheme: 'http' | 'https';
   listen(): Promise<{ host: string; port: number }>;
   close(): Promise<void>;
 }
@@ -63,8 +71,28 @@ const BATCH_MS = 50;
 const MAX_SUBSCRIPTIONS = 20_000;
 
 export async function createServer(opts: ServerOptions): Promise<OpenScadaServer> {
+  // TLS is part of the project file, which has to be read before the HTTP server exists.
+  const header = loadProjectHeader(opts.projectDir);
+  const tls = header.server.tls;
+  const readPem = (f: string, what: string) => {
+    const file = path.resolve(opts.projectDir, f);
+    if (!existsSync(file)) throw new Error(`server.tls.${what}: file not found: ${file}`);
+    return readFileSync(file);
+  };
   const app = fastify({
+    ...(tls
+      ? {
+          https: {
+            cert: readPem(tls.certFile, 'certFile'),
+            key: readPem(tls.keyFile, 'keyFile'),
+            minVersion: 'TLSv1.2' as const,
+          },
+        }
+      : {}),
     logger: opts.logger ?? false,
+    ...(header.server.trustProxy !== undefined ? { trustProxy: header.server.trustProxy } : {}),
+    // shutdown must not wait for browsers' open sockets (WebSocket, keep-alive)
+    forceCloseConnections: true,
     bodyLimit: 64 * 1024,
     // Reject (rather than silently strip) unknown properties in request bodies.
     ajv: { customOptions: { removeAdditional: false, allowUnionTypes: true } },
@@ -87,14 +115,38 @@ export async function createServer(opts: ServerOptions): Promise<OpenScadaServer
   });
   const host = opts.host ?? runtime.project.project.server.host;
   const port = opts.port ?? runtime.project.project.server.port;
-  // Until authentication exists (milestone 6) writes are only allowed on a loopback bind.
-  const writesEnabled = isLoopback(host);
+  const authCfg = runtime.project.project.auth;
+  const loopbackBind = isLoopback(host);
+  const secure = !!tls || authCfg.secureCookies;
+  if (authCfg.mode === 'local' && !loopbackBind && !secure && !authCfg.allowInsecureHttp) {
+    await runtime.stop();
+    throw new Error(
+      `auth.mode "local" on ${host} without HTTPS would send passwords and session cookies in clear text. ` +
+        `Configure server.tls, or set auth.secureCookies: true if a reverse proxy terminates TLS, ` +
+        `or (not recommended) auth.allowInsecureHttp: true.`,
+    );
+  }
+  // Without authentication, writes are only allowed on a loopback bind.
+  const writesEnabled = authCfg.mode === 'local' ? true : loopbackBind;
+  const auth = new Auth({
+    config: authCfg,
+    projectDir: runtime.project.dir,
+    loopbackBind,
+    secure,
+    runtime,
+    logger,
+    env: opts.env ?? process.env,
+  });
+  await auth.bootstrap();
+  auth.install(app);
+  auth.installAudit(app);
 
   // Security headers
   app.addHook('onSend', async (_req, reply) => {
     reply.header('X-Content-Type-Options', 'nosniff');
     reply.header('X-Frame-Options', 'SAMEORIGIN');
     reply.header('Referrer-Policy', 'same-origin');
+    if (tls) reply.header('Strict-Transport-Security', 'max-age=15552000');
     reply.header(
       'Content-Security-Policy',
       "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' ws: wss:; frame-ancestors 'self'",
@@ -109,14 +161,20 @@ export async function createServer(opts: ServerOptions): Promise<OpenScadaServer
     protocolVersion: PROTOCOL_VERSION,
     projectName: runtime.project.project.name,
     writesEnabled,
+    auth: { mode: authCfg.mode, allowAnonymousRead: authCfg.allowAnonymousRead },
   };
 
   app.get('/healthz', async () => ({ status: 'ok' }));
-  app.get('/readyz', async (_req, reply) => {
+  app.get('/readyz', async (req, reply) => {
     if (!runtime.ready()) return reply.code(503).send({ status: 'starting' });
-    return { status: 'ready', connections: runtime.connections() };
+    // diagnostics only for logged-in users
+    return req.principal
+      ? { status: 'ready', connections: runtime.connections() }
+      : { status: 'ready' };
   });
-  app.get('/api/v1/info', async () => info);
+  app.get('/api/v1/info', async (req): Promise<ServerInfo> => {
+    return req.principal ? info : { ...info, projectName: '' };
+  });
   app.get('/api/v1/tags', async (): Promise<TagInfo[]> =>
     runtime.registry.defs().map((d) => ({
       name: d.name,
@@ -130,6 +188,8 @@ export async function createServer(opts: ServerOptions): Promise<OpenScadaServer
       ...(d.connection ? { connection: d.connection } : {}),
       ...(d.expression ? { calculated: true } : {}),
       ...(d.history ? { history: true } : {}),
+      ...(d.writeRole ? { writeRole: d.writeRole } : {}),
+      ...(d.confirm ? { confirm: true } : {}),
     })),
   );
   app.get('/api/v1/values', async () => runtime.registry.all());
@@ -141,7 +201,9 @@ export async function createServer(opts: ServerOptions): Promise<OpenScadaServer
   app.get('/api/v1/connections', async () => runtime.connections());
 
   // Storage and history
-  app.get('/api/v1/storage', async () => runtime.storageStatus());
+  app.get('/api/v1/storage', async (req, reply) =>
+    auth.need(req, reply, 'engineer', 'denied', 'storage') ? reply : runtime.storageStatus(),
+  );
   app.get(
     '/api/v1/history',
     {
@@ -275,9 +337,11 @@ export async function createServer(opts: ServerOptions): Promise<OpenScadaServer
       },
     },
     async (req, reply) => {
-      if (!writesEnabled) return reply.code(403).send({ ok: false, error: WRITES_DISABLED });
+      if (auth.need(req, reply, 'operator', 'denied', 'ack')) return reply;
       const { alarm, comment } = req.body as { alarm: string; comment?: string };
-      const res = runtime.alarms.ack(alarm, `anonymous@${req.ip}`, comment);
+      const p = req.principal!;
+      const res = runtime.alarms.ack(alarm, auth.actor(p, req.ip), comment);
+      auth.record(p, req.ip, 'ack', res.ok, alarm, comment ?? res.error);
       return reply.code(res.ok ? 200 : 422).send(res);
     },
   );
@@ -293,9 +357,12 @@ export async function createServer(opts: ServerOptions): Promise<OpenScadaServer
       },
     },
     async (req, reply) => {
-      if (!writesEnabled) return reply.code(403).send({ ok: false, error: WRITES_DISABLED });
+      if (auth.need(req, reply, 'operator', 'denied', 'ack-all')) return reply;
       const comment = (req.body as { comment?: string } | null)?.comment;
-      return { ok: true, acknowledged: runtime.alarms.ackAll(`anonymous@${req.ip}`, comment) };
+      const p = req.principal!;
+      const n = runtime.alarms.ackAll(auth.actor(p, req.ip), comment);
+      auth.record(p, req.ip, 'ack', true, '*', `acknowledged ${String(n)} alarm(s)`);
+      return { ok: true, acknowledged: n };
     },
   );
   app.get('/api/v1/screens', async () =>
@@ -309,7 +376,7 @@ export async function createServer(opts: ServerOptions): Promise<OpenScadaServer
   const screensDir = path.join(runtime.project.dir, 'screens');
   const known = () => runtime.project.tags.map((x) => x.name);
   app.put('/api/v1/screens/:name', { bodyLimit: 1024 * 1024 }, async (req, reply) => {
-    if (!writesEnabled) return reply.code(403).send({ ok: false, error: WRITES_DISABLED });
+    if (auth.need(req, reply, 'engineer', 'denied', 'screen')) return reply;
     const { name } = req.params as { name: string };
     const check = validateScreen(req.body, known());
     if (!check.ok) return reply.code(422).send({ ok: false, errors: check.errors });
@@ -342,15 +409,23 @@ export async function createServer(opts: ServerOptions): Promise<OpenScadaServer
     const i = list.findIndex((x) => x.name === name);
     if (i >= 0) list[i] = screen;
     else list.push(screen);
+    auth.record(
+      req.principal,
+      req.ip,
+      'screen_save',
+      true,
+      name,
+      `${screen.widgets.length} widget(s)`,
+    );
     logger.info('screen saved', {
       screen: name,
-      by: `anonymous@${req.ip}`,
+      by: auth.actor(req.principal!, req.ip),
       widgets: screen.widgets.length,
     });
     return { ok: true };
   });
   app.delete('/api/v1/screens/:name', async (req, reply) => {
-    if (!writesEnabled) return reply.code(403).send({ ok: false, error: WRITES_DISABLED });
+    if (auth.need(req, reply, 'engineer', 'denied', 'screen')) return reply;
     const { name } = req.params as { name: string };
     const file = runtime.project.screenFiles[name];
     const list = runtime.project.screens;
@@ -359,7 +434,8 @@ export async function createServer(opts: ServerOptions): Promise<OpenScadaServer
     rmSync(file, { force: true });
     delete runtime.project.screenFiles[name];
     list.splice(i, 1);
-    logger.info('screen deleted', { screen: name, by: `anonymous@${req.ip}` });
+    auth.record(req.principal, req.ip, 'screen_delete', true, name);
+    logger.info('screen deleted', { screen: name, by: auth.actor(req.principal!, req.ip) });
     return { ok: true };
   });
   app.post(
@@ -373,22 +449,25 @@ export async function createServer(opts: ServerOptions): Promise<OpenScadaServer
           properties: {
             tag: { type: 'string', maxLength: 200 },
             value: { type: ['boolean', 'number', 'string'] },
+            confirmToken: { type: 'string', maxLength: 100 },
           },
         },
       },
     },
     async (req, reply) => {
-      if (!writesEnabled) {
-        return reply.code(403).send({ ok: false, error: WRITES_DISABLED });
-      }
-      const { tag, value } = req.body as { tag: string; value: unknown };
-      const res = await runtime.write(tag, value, `anonymous@${req.ip}`);
-      return reply.code(res.ok ? 200 : 422).send(res);
+      const { tag, value, confirmToken } = req.body as {
+        tag: string;
+        value: unknown;
+        confirmToken?: string;
+      };
+      const r = await auth.write(req.principal!, req.ip, tag, value, confirmToken);
+      return reply.code(r.status).send(r.body);
     },
   );
 
   // WebSocket
   app.get('/ws/v1', { websocket: true }, (socket, req) => {
+    const principal = req.principal!;
     const all = { on: false };
     const names = new Set<string>();
     let pending = new Map<string, TagSnapshot>();
@@ -413,6 +492,8 @@ export async function createServer(opts: ServerOptions): Promise<OpenScadaServer
     const alive = { v: true };
     socket.on('pong', () => (alive.v = true));
     const hb = setInterval(() => {
+      if (principal.session && !auth.sessions.valid(principal.session))
+        return socket.close(4401, 'session ended');
       if (!alive.v) return socket.terminate();
       alive.v = false;
       socket.ping();
@@ -461,15 +542,23 @@ export async function createServer(opts: ServerOptions): Promise<OpenScadaServer
           if (typeof msg.id !== 'string' || typeof msg.alarm !== 'string') {
             return send({ type: 'error', message: 'Invalid ackAlarm' });
           }
-          if (!writesEnabled) {
-            return send({ type: 'ackResult', id: msg.id, ok: false, error: WRITES_DISABLED });
+          if (principal.session && !auth.sessions.valid(principal.session)) {
+            return socket.close(4401, 'session ended');
+          }
+          if (!roleAtLeast(principal.role, 'operator')) {
+            auth.record(principal, req.ip, 'denied', false, 'ack', 'requires operator');
+            return send({
+              type: 'ackResult',
+              id: msg.id,
+              ok: false,
+              error:
+                auth.mode === 'none' ? WRITES_DISABLED : 'Forbidden: requires the operator role',
+            });
           }
           const comment = typeof msg.comment === 'string' ? msg.comment.slice(0, 500) : undefined;
-          send({
-            type: 'ackResult',
-            id: msg.id,
-            ...runtime.alarms.ack(msg.alarm, `anonymous@${req.ip}`, comment),
-          });
+          const res = runtime.alarms.ack(msg.alarm, auth.actor(principal, req.ip), comment);
+          auth.record(principal, req.ip, 'ack', res.ok, msg.alarm, comment ?? res.error);
+          send({ type: 'ackResult', id: msg.id, ...res });
           break;
         }
         case 'unsubscribe':
@@ -479,11 +568,12 @@ export async function createServer(opts: ServerOptions): Promise<OpenScadaServer
           if (typeof msg.id !== 'string' || typeof msg.tag !== 'string') {
             return send({ type: 'error', message: 'Invalid write' });
           }
-          if (!writesEnabled) {
-            return send({ type: 'writeResult', id: msg.id, ok: false, error: WRITES_DISABLED });
+          if (principal.session && !auth.sessions.valid(principal.session)) {
+            return socket.close(4401, 'session ended');
           }
-          const res = await runtime.write(msg.tag, msg.value, `anonymous@${req.ip}`);
-          send({ type: 'writeResult', id: msg.id, ...res });
+          const token = typeof msg.confirmToken === 'string' ? msg.confirmToken : undefined;
+          const r = await auth.write(principal, req.ip, msg.tag, msg.value, token);
+          send({ type: 'writeResult', id: msg.id, ...r.body });
           break;
         }
         default:
@@ -522,18 +612,20 @@ export async function createServer(opts: ServerOptions): Promise<OpenScadaServer
     app,
     runtime,
     writesEnabled,
+    auth,
+    scheme: tls ? 'https' : 'http',
     async listen() {
       const address = await app.listen({ host, port });
       runtime.start();
-      const url = new URL(address.startsWith('http') ? address : `http://${address}`);
+      const url = new URL(
+        address.includes('://') ? address : `${tls ? 'https' : 'http'}://${address}`,
+      );
       return { host, port: Number(url.port) || port };
     },
     async close() {
+      auth.close();
       await runtime.stop();
       await app.close();
     },
   };
 }
-
-const WRITES_DISABLED =
-  'Writes are disabled: authentication is not available yet, so writes are only accepted when the server listens on a loopback address';

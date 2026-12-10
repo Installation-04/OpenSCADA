@@ -49,6 +49,14 @@
             "enum": ["read", "readwrite"],
             "default": "read"
           },
+          "writeRole": {
+            "description": "Minimum role allowed to write this tag (default operator).",
+            "enum": ["operator", "engineer", "admin"]
+          },
+          "confirm": {
+            "description": "Critical command: the server requires a second confirmation before writing.",
+            "type": "boolean"
+          },
           "scan": {
             "$ref": "common.json#/$defs/duration"
           },

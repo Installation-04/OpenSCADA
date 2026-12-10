@@ -2,6 +2,10 @@ import type { Quality, TagValue } from '@openscada/plugin-api';
 import type { AlarmEvent, AlarmPriority, AlarmSnapshot, AlarmState } from '@openscada/protocol';
 import type {
   AlarmJournal,
+  AuditAction,
+  AuditEntry,
+  AuditQuery,
+  AuditStore,
   AlarmStateStore,
   HistorianStore,
   HistoryQuery,
@@ -230,5 +234,66 @@ export class SqlHistorian implements HistorianStore {
     const n = Number((await this.db.get<{ n: number }>('SELECT COUNT(*) AS n FROM history'))?.n);
     this.rowCache = { at: now, n };
     return n;
+  }
+}
+
+export class SqlAudit implements AuditStore {
+  constructor(private readonly db: SqlDatabase) {}
+
+  async append(e: AuditEntry): Promise<void> {
+    await this.db.run(
+      'INSERT INTO audit (time, user_name, ip, action, target, ok, detail) VALUES (?, ?, ?, ?, ?, ?, ?)',
+      [e.time, e.user, e.ip ?? null, e.action, e.target ?? null, e.ok ? 1 : 0, e.detail ?? null],
+    );
+  }
+
+  async query(q: AuditQuery): Promise<AuditEntry[]> {
+    const where: string[] = [];
+    const args: SqlValue[] = [];
+    if (q.from !== undefined) {
+      where.push('time >= ?');
+      args.push(q.from);
+    }
+    if (q.to !== undefined) {
+      where.push('time < ?');
+      args.push(q.to);
+    }
+    if (q.user) {
+      where.push('user_name = ?');
+      args.push(q.user);
+    }
+    if (q.action) {
+      where.push('action = ?');
+      args.push(q.action);
+    }
+    const limit = Math.min(Math.max(Math.trunc(q.limit ?? 200), 1), 5000);
+    const rows = await this.db.all<{
+      id: number;
+      time: number;
+      user_name: string;
+      ip: string | null;
+      action: string;
+      target: string | null;
+      ok: number;
+      detail: string | null;
+    }>(
+      `SELECT id, time, user_name, ip, action, target, ok, detail FROM audit
+       ${where.length ? 'WHERE ' + where.join(' AND ') : ''} ORDER BY id DESC LIMIT ${limit}`,
+      args,
+    );
+    return rows.map((r) => ({
+      id: Number(r.id),
+      time: Number(r.time),
+      user: r.user_name,
+      ...(r.ip ? { ip: r.ip } : {}),
+      action: r.action as AuditAction,
+      ...(r.target ? { target: r.target } : {}),
+      ok: Number(r.ok) === 1,
+      ...(r.detail ? { detail: r.detail } : {}),
+    }));
+  }
+
+  async prune(before: number): Promise<number> {
+    return (await this.db.run('DELETE FROM audit WHERE time < ?', [before])).changes;
   }
 }

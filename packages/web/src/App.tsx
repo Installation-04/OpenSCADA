@@ -1,8 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
 import { PRIORITY_ICON, PRIORITY_ORDER, countByPriority } from './alarms';
 import { Editor } from './editor/Editor';
-import { useAlarms, useLink, useWritesEnabled } from './hooks';
-import { t } from './i18n';
+import { apiFetch } from './api';
+import { Account, Users, Audit } from './views';
+import { useAlarms, useLink } from './hooks';
+import { Login } from './Login';
+import { useSession } from './session';
+import { t, tOr } from './i18n';
 import { ScreenView } from './ScreenView';
 
 interface ScreenRef {
@@ -26,8 +30,12 @@ export function App() {
       'light',
   );
   const kiosk = param('kiosk') === '1';
-  const writesEnabled = useWritesEnabled();
-  const [editing, setEditing] = useState(param('edit') === '1' && !kiosk);
+  const session = useSession();
+  const canEdit = session.can('engineer');
+  const [editing, setEditing] = useState(param('edit') === '1' && !kiosk && canEdit);
+  const [view, setView] = useState<'screen' | 'password' | 'users' | 'audit' | 'login'>('screen');
+  const local = session.info.auth.mode === 'local';
+  const user = session.me.authenticated ? session.me.user : undefined;
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
@@ -35,7 +43,7 @@ export function App() {
   }, [theme]);
 
   const reload = useCallback(() => {
-    fetch('/api/v1/screens')
+    apiFetch('/api/v1/screens')
       .then((r) => r.json() as Promise<ScreenRef[]>)
       .then((list) => {
         setScreens(list);
@@ -66,9 +74,37 @@ export function App() {
             </label>
           )}
           <span className="spacer" />
-          {!editing && (
+          {!editing && canEdit && view === 'screen' && (
             <button onClick={() => setEditing(true)} data-testid="edit-button">
               ✎ {t('edit')}
+            </button>
+          )}
+          {local && user && (
+            <>
+              <span className="whoami" data-testid="whoami">
+                {user.name} · {tOr(`role_${user.role}`, user.role)}
+              </span>
+              {session.can('admin') && (
+                <>
+                  <button onClick={() => setView('users')} data-testid="menu-users">
+                    {t('users')}
+                  </button>
+                  <button onClick={() => setView('audit')} data-testid="menu-audit">
+                    {t('audit')}
+                  </button>
+                </>
+              )}
+              <button onClick={() => setView('password')} data-testid="menu-password">
+                {t('changePassword')}
+              </button>
+              <button onClick={() => void session.logout()} data-testid="logout">
+                {t('signOut')}
+              </button>
+            </>
+          )}
+          {local && !user && (
+            <button onClick={() => setView('login')} data-testid="menu-login">
+              {t('signIn')}
             </button>
           )}
           <span className="banner" data-testid="alarm-banner" aria-live="polite">
@@ -90,10 +126,18 @@ export function App() {
         </header>
       )}
       <main>
-        {editing ? (
+        {view === 'login' ? (
+          <Login onLoggedIn={() => location.reload()} />
+        ) : view === 'password' ? (
+          <Account onDone={() => setView('screen')} />
+        ) : view === 'users' ? (
+          <Users me={user?.name ?? ''} onDone={() => setView('screen')} />
+        ) : view === 'audit' ? (
+          <Audit onDone={() => setView('screen')} />
+        ) : editing ? (
           <Editor
             initial={current}
-            writesEnabled={writesEnabled}
+            writesEnabled={canEdit}
             onChanged={reload}
             onExit={(name) => {
               if (name) setCurrent(name);

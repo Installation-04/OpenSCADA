@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { Screen } from '@openscada/protocol';
+import { apiFetch } from './api';
 import { t } from './i18n';
 import { widgets } from './widgets';
 
@@ -11,7 +12,7 @@ export function ScreenView({ name }: { name: string }) {
   useEffect(() => {
     let cancelled = false;
     setScreen(undefined);
-    fetch(`/api/v1/screens/${encodeURIComponent(name)}`)
+    apiFetch(`/api/v1/screens/${encodeURIComponent(name)}`)
       .then(async (r): Promise<Screen | 'missing'> =>
         r.ok ? ((await r.json()) as Screen) : 'missing',
       )

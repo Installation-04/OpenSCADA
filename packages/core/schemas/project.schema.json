@@ -13,7 +13,44 @@
       "additionalProperties": false,
       "properties": {
         "host": { "type": "string", "default": "127.0.0.1" },
-        "port": { "type": "integer", "minimum": 1, "maximum": 65535, "default": 8080 }
+        "port": { "type": "integer", "minimum": 1, "maximum": 65535, "default": 8080 },
+        "trustProxy": {
+          "description": "Behind a reverse proxy: trust X-Forwarded-For / X-Forwarded-Host from it so that client addresses (audit, login throttling) and the Host check are right. true trusts every hop; a string or list restricts it to those proxy addresses or CIDRs. Leave off when clients connect directly: a client could otherwise forge its address.",
+          "oneOf": [
+            { "type": "boolean" },
+            { "type": "string", "minLength": 1 },
+            { "type": "array", "items": { "type": "string", "minLength": 1 }, "minItems": 1 }
+          ]
+        },
+        "tls": {
+          "description": "Serve HTTPS/WSS. PEM files, relative to the project directory unless absolute.",
+          "type": "object",
+          "required": ["certFile", "keyFile"],
+          "additionalProperties": false,
+          "properties": {
+            "certFile": { "type": "string", "minLength": 1 },
+            "keyFile": { "type": "string", "minLength": 1 }
+          }
+        }
+      }
+    },
+    "auth": {
+      "description": "Authentication. Without it the server only accepts writes on a loopback address.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "mode": { "enum": ["none", "local"], "default": "none" },
+        "usersFile": {
+          "description": "Local users (password hashes), relative to the project directory unless absolute. Keep it out of git.",
+          "type": "string",
+          "minLength": 1,
+          "default": "data/users.json"
+        },
+        "sessionIdleTimeout": { "$ref": "common.json#/$defs/duration", "default": "8h" },
+        "sessionMaxLifetime": { "$ref": "common.json#/$defs/duration", "default": "24h" },
+        "allowAnonymousRead": { "type": "boolean", "default": false },
+        "secureCookies": { "type": "boolean", "default": false },
+        "allowInsecureHttp": { "type": "boolean", "default": false }
       }
     },
     "storage": {
@@ -40,6 +77,11 @@
             },
             "journal": {
               "description": "How long alarm journal events are kept (0 = forever).",
+              "oneOf": [{ "const": 0 }, { "$ref": "common.json#/$defs/duration" }],
+              "default": "730d"
+            },
+            "audit": {
+              "description": "How long the audit trail is kept (0 = forever).",
               "oneOf": [{ "const": 0 }, { "$ref": "common.json#/$defs/duration" }],
               "default": "730d"
             }

@@ -2,6 +2,7 @@ import { defineConfig } from '@playwright/test';
 
 const PORT = Number(process.env.OPENSCADA_E2E_PORT ?? 18081);
 const FIXTURE_PORT = Number(process.env.OPENSCADA_E2E_FIXTURE_PORT ?? 18082);
+const AUTH_PORT = Number(process.env.OPENSCADA_E2E_AUTH_PORT ?? 18083);
 
 export default defineConfig({
   testDir: '.',
@@ -28,6 +29,14 @@ export default defineConfig({
       url: `http://127.0.0.1:${FIXTURE_PORT}/healthz`,
       reuseExistingServer: !process.env.CI,
       timeout: 30_000,
+    },
+    {
+      // login enabled; the first administrator comes from the environment (as in a container)
+      command: `node -e "require('fs').rmSync('fixture-auth/data',{recursive:true,force:true})" && node ../packages/cli/dist/bin.js start fixture-auth --port ${AUTH_PORT}`,
+      url: `http://127.0.0.1:${AUTH_PORT}/healthz`,
+      reuseExistingServer: !process.env.CI,
+      timeout: 30_000,
+      env: { OPENSCADA_ADMIN_USER: 'root', OPENSCADA_ADMIN_PASSWORD: 'e2e admin password' },
     },
   ],
 });

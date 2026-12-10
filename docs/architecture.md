@@ -258,7 +258,7 @@ Plugin d'intégration distinct (mapping déclaratif : tag → table/colonne et t
 
 ### 9.1 Authentification
 
-Comptes locaux (mots de passe **Argon2id**, politique de complexité, verrouillage progressif) ; plugins `auth` : LDAP/AD, OIDC (Keycloak, Azure AD, Google). Sessions : cookie `HttpOnly; Secure; SameSite=Strict` + jeton d'accès court ; protection CSRF ; WebSocket authentifié à l'ouverture et réévalué à l'expiration. Le client .exe utilise le même flux.
+Comptes locaux (mots de passe **scrypt** (Node intégré, sans module natif; Argon2id initialement prévu), politique de complexité, verrouillage progressif) ; plugins `auth` : LDAP/AD, OIDC (Keycloak, Azure AD, Google). Sessions : cookie `HttpOnly; Secure; SameSite=Strict` + jeton d'accès court ; protection CSRF ; WebSocket authentifié à l'ouverture et réévalué à l'expiration. Le client .exe utilise le même flux.
 
 ### 9.2 Rôles et droits
 
@@ -368,7 +368,7 @@ L'ordre est ajustable ; le jalon 8 peut passer avant 6 si tu veux un livrable in
 - **[H]** Les utilisateurs et l'historique ne sont pas stockés dans le dépôt de config.
 - **Risque** : la couverture de 11+ protocoles et ~40 intégrations est très large. Bibliothèques tierces à évaluer (licence, maintenance, performance) pour chaque protocole avant de s'engager : p. ex. OPC UA (`node-opcua`), Modbus (`modbus-serial`), EtherNet/IP, S7 — **je n'ai pas encore vérifié licences, versions ni états de maintenance** ; ce sera fait et documenté dans une fiche « choix de bibliothèque » au début de chaque jalon de driver, avec liens vers les sources officielles.
 - **Risque** : binaires natifs (Tauri; SQLite n'en demande plus depuis le jalon 3) = matrices de CI plus lourdes.
-- **Risque** : exposition réseau sans authentification avant le jalon 6 : jusque-là, le serveur n'écoute que sur `127.0.0.1` par défaut.
+- **Risque** : exposition réseau sans authentification : la connexion est désactivée par défaut, donc le serveur n'écoute que sur `127.0.0.1` par défaut.
 - **Risque** : EtherNet/IP/ControlLogix sans matériel de test ; format exact d'export de tags Studio 5000 à valider sur de vrais fichiers.
 
 ## 16. Questions bloquantes (une seule liste)

@@ -1,6 +1,7 @@
 import type { Logger, Quality, TagValue } from '@openscada/plugin-api';
 import type { AlarmSnapshot, HistoryPoint, StorageStatus } from '@openscada/protocol';
 import type { AlarmJournal } from './alarms.js';
+import type { AuditStore } from './auth/audit.js';
 import type { StorageConfig } from './types.js';
 
 export interface HistorySample {
@@ -49,11 +50,13 @@ export interface Storage {
   readonly journal: AlarmJournal;
   readonly historian: HistorianStore;
   readonly alarmState: AlarmStateStore;
+  readonly audit: AuditStore;
   status(): Promise<Pick<StorageStatus, 'sizeBytes' | 'historyRows' | 'journalRows'>>;
   prune(retention: {
     historyMs: number;
     journalMs: number;
-  }): Promise<{ history: number; journal: number }>;
+    auditMs: number;
+  }): Promise<{ history: number; journal: number; audit: number }>;
   close(): Promise<void>;
 }
 

@@ -6,7 +6,7 @@
 
 _Connect a PLC by editing a file. Build your screens without touching code._
 
-![Status](<https://img.shields.io/badge/status-milestone%205%20(alpha)-orange>)
+![Status](<https://img.shields.io/badge/status-milestone%206%20(alpha)-orange>)
 ![CI](https://github.com/Installation-04/OpenSCADA/actions/workflows/ci.yml/badge.svg)
 ![License](https://img.shields.io/badge/license-Apache--2.0-blue)
 ![TypeScript](https://img.shields.io/badge/TypeScript-Node.js%20%2B%20React-3178c6)
@@ -17,7 +17,7 @@ _Connect a PLC by editing a file. Build your screens without touching code._
 
 ---
 
-> ⚠️ **Alpha — milestone 5 of 13.** Working: core, simulator, REST/WebSocket server, WebUI (value, indicator, trend, alarm table), scaled tags with deadband, calculated tags, CSV import, alarms with acknowledgement and CSV journal, **SQLite (WAL) storage: persistent history, alarm journal and alarm state**, **Modbus TCP/RTU and OPC UA drivers (experimental, tested against simulated servers), isolated in worker threads**, **in-browser screen editor** (drag and drop, properties, undo/redo, server-side validation), demo project. **Everything else listed below is still to come** (other protocols, authentication, Docker, Windows installers…). No real PLC has been tested. See [milestone 1](docs/milestones/01-skeleton.md), [milestone 2](docs/milestones/02-tags-and-alarms.md), [milestone 3](docs/milestones/03-storage.md) [milestone 4](docs/milestones/04-drivers.md) and [milestone 5](docs/milestones/05-screen-editor.md).
+> ⚠️ **Alpha — milestone 6 of 13.** Working: core, simulator, REST/WebSocket server, WebUI (value, indicator, trend, alarm table), scaled tags with deadband, calculated tags, CSV import, alarms with acknowledgement and CSV journal, **SQLite (WAL) storage: persistent history, alarm journal and alarm state**, **Modbus TCP/RTU and OPC UA drivers (experimental, tested against simulated servers), isolated in worker threads**, **in-browser screen editor** (drag and drop, properties, undo/redo, server-side validation), **login, roles (viewer, operator, engineer, admin), server-side write control with confirmation of critical commands, audit trail and HTTPS**, demo project. **Everything else listed below is still to come** (other protocols, LDAP/OIDC single sign-on, Docker, Windows installers…). No real PLC has been tested. See [milestone 1](docs/milestones/01-skeleton.md), [milestone 2](docs/milestones/02-tags-and-alarms.md), [milestone 3](docs/milestones/03-storage.md) [milestone 4](docs/milestones/04-drivers.md), [milestone 5](docs/milestones/05-screen-editor.md) and [milestone 6](docs/milestones/06-security.md).
 
 ## ✨ Why OpenSCADA
 
@@ -52,9 +52,9 @@ pnpm install
 pnpm demo
 ```
 
-Open <http://127.0.0.1:8080>: simulated tank, pump and conveyor. More: [quick start](docs/en/quickstart.md) · [tags and alarms](docs/en/tags-and-alarms.md) · [writing a driver](docs/en/writing-a-driver.md).
+Open <http://127.0.0.1:8080>: simulated tank, pump and conveyor. More: [quick start](docs/en/quickstart.md) · [tags and alarms](docs/en/tags-and-alarms.md) · [writing a driver](docs/en/writing-a-driver.md) · [security](docs/en/security.md).
 
-> Without authentication (milestone 6) the server listens on `127.0.0.1` only and **refuses all writes** when bound to another address.
+> By default (`auth.mode: none`) the server listens on `127.0.0.1` only and **refuses all writes** when bound to another address. To expose it, enable login (`auth.mode: local`) and HTTPS: see [security](docs/en/security.md).
 
 ## 🧪 Testing honesty
 

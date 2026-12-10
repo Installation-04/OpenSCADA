@@ -112,9 +112,46 @@ describe('alarm journal and alarm state', () => {
   it('prunes by age', async () => {
     await s.journal.append(ev(1, { time: 100 }));
     await s.journal.append(ev(2, { time: Date.now() }));
-    const r = await s.prune({ historyMs: 0, journalMs: 60_000 });
-    expect(r).toEqual({ history: 0, journal: 1 });
+    const r = await s.prune({ historyMs: 0, journalMs: 60_000, auditMs: 0 });
+    expect(r).toEqual({ history: 0, journal: 1, audit: 0 });
     expect((await s.journal.query({})).map((e) => e.id)).toEqual([2]);
+  });
+
+  it('stores and queries the audit trail, newest first, and prunes it', async () => {
+    const t = Date.now();
+    await s.audit.append({
+      time: t - 3000,
+      user: 'alice',
+      ip: '10.0.0.1',
+      action: 'login',
+      ok: true,
+    });
+    await s.audit.append({
+      time: t - 2000,
+      user: 'alice',
+      action: 'write',
+      target: 'Pump/Run',
+      ok: false,
+      detail: 'Tag is read-only',
+    });
+    await s.audit.append({ time: t - 1000, user: 'bob', action: 'login_failed', ok: false });
+    const all = await s.audit.query({});
+    expect(all.map((e) => e.user)).toEqual(['bob', 'alice', 'alice']);
+    expect(all[1]).toMatchObject({ target: 'Pump/Run', ok: false, detail: 'Tag is read-only' });
+    expect(all[2]).toMatchObject({ ip: '10.0.0.1', ok: true });
+    expect(await s.audit.query({ user: 'alice', action: 'write' })).toHaveLength(1);
+    expect(await s.audit.query({ limit: 1 })).toHaveLength(1);
+    expect(await s.audit.query({ from: t - 2500, to: t - 1500 })).toHaveLength(1);
+    // user-supplied text is stored as data, never interpreted as SQL
+    await s.audit.append({
+      time: t,
+      user: "x'); DROP TABLE audit;--",
+      action: 'login_failed',
+      ok: false,
+    });
+    expect(await s.audit.query({})).toHaveLength(4);
+    expect(await s.audit.prune(t - 1500)).toBe(2);
+    expect(await s.audit.query({})).toHaveLength(2);
   });
 
   it('saves, updates and loads alarm state', async () => {

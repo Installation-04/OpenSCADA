@@ -1,5 +1,5 @@
 /** Describes each widget type for the screen editor: palette entry, defaults and property fields. */
-export type FieldKind = 'tag' | 'tags' | 'text' | 'number';
+export type FieldKind = 'tag' | 'tags' | 'text' | 'number' | 'scalar';
 
 export interface FieldDef {
   key: string;
@@ -57,6 +57,32 @@ export const catalog: WidgetDef[] = [
       { key: 'min', label: 'Axis min', kind: 'number' },
       { key: 'max', label: 'Axis max', kind: 'number' },
       { key: 'windowSec', label: 'Window (s)', kind: 'number', integer: true },
+    ],
+  },
+  {
+    type: 'button',
+    label: 'Command button',
+    w: 180,
+    h: 44,
+    props: {},
+    fields: [
+      { key: 'tag', label: 'Tag', kind: 'tag' },
+      { key: 'value', label: 'Value to write', kind: 'scalar' },
+      { key: 'label', label: 'Label', kind: 'text' },
+      { key: 'confirmText', label: 'Confirmation text', kind: 'text' },
+    ],
+  },
+  {
+    type: 'setpoint',
+    label: 'Setpoint',
+    w: 220,
+    h: 104,
+    props: {},
+    fields: [
+      { key: 'tag', label: 'Tag', kind: 'tag' },
+      { key: 'label', label: 'Label', kind: 'text' },
+      { key: 'unit', label: 'Unit (overrides tag)', kind: 'text' },
+      { key: 'decimals', label: 'Decimals', kind: 'number', integer: true },
     ],
   },
   {

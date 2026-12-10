@@ -1,6 +1,8 @@
 import type { ComponentType } from 'react';
 import { AlarmTable } from './AlarmTable';
+import { Button } from './Button';
 import { Indicator } from './Indicator';
+import { Setpoint } from './Setpoint';
 import { Trend } from './Trend';
 import { Value } from './Value';
 import type { WidgetProps } from './types';
@@ -11,4 +13,6 @@ export const widgets: Record<string, ComponentType<WidgetProps>> = {
   indicator: Indicator,
   trend: Trend,
   alarmTable: AlarmTable,
+  button: Button,
+  setpoint: Setpoint,
 };

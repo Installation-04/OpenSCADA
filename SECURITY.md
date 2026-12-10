@@ -15,7 +15,6 @@ Include the version, a description, reproduction steps and the impact. Do not in
 
 The project is in early development (0.x). Only the latest commit on `main` receives fixes.
 
-## Current known limitations (milestone 1)
+## Current known limitations (milestone 6)
 
-- There is **no authentication yet** (planned for milestone 6). To limit the risk, the server listens on `127.0.0.1` by default and **refuses all writes** when bound to a non-loopback address.
-- No HTTPS yet (planned with the Docker/WebUI milestone). Do not expose the server to an untrusted network.
+- Login is **off by default** (`auth.mode: none`): the server listens on `127.0.0.1` and **refuses all writes** on any other address. To expose it, enable `auth.mode: local` and HTTPS. What is and is not covered (no independent security review, no SSO or two-factor yet) is listed in [docs/en/security.md](docs/en/security.md).

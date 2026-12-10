@@ -3,7 +3,7 @@ import type { Storage, StorageFactory } from '@openscada/core';
 import { SqliteDatabase } from './sqlite.js';
 import { MIGRATIONS } from './schema.js';
 import { migrate } from './sql.js';
-import { SqlAlarmJournal, SqlAlarmStateStore, SqlHistorian } from './stores.js';
+import { SqlAlarmJournal, SqlAlarmStateStore, SqlAudit, SqlHistorian } from './stores.js';
 
 export interface OpenedSqlite extends Storage {
   readonly db: SqliteDatabase;
@@ -25,6 +25,7 @@ export async function openSqliteStorage(
   const journal = new SqlAlarmJournal(db);
   const historian = new SqlHistorian(db);
   const alarmState = new SqlAlarmStateStore(db);
+  const audit = new SqlAudit(db);
   return {
     db,
     driver: 'sqlite',
@@ -32,6 +33,7 @@ export async function openSqliteStorage(
     journal,
     historian,
     alarmState,
+    audit,
     backup: (dest) => db.backup(dest),
     async status() {
       return {
@@ -45,6 +47,7 @@ export async function openSqliteStorage(
       return {
         history: retention.historyMs > 0 ? await historian.prune(now - retention.historyMs) : 0,
         journal: retention.journalMs > 0 ? await journal.prune(now - retention.journalMs) : 0,
+        audit: retention.auditMs > 0 ? await audit.prune(now - retention.auditMs) : 0,
       };
     },
     close: () => db.close(),

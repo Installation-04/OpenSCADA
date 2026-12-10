@@ -473,3 +473,104 @@ main {
 .editor .spacer {
   flex: 1;
 }
+
+/* ---- Login, account, administration ---- */
+.login {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+}
+.login form,
+.page .stack {
+  display: grid;
+  gap: 0.7rem;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  padding: 1.2rem 1.4rem;
+  min-width: 18rem;
+}
+.login h1 {
+  margin: 0 0 0.3rem;
+  font-size: 1.3rem;
+}
+.login label,
+.page label {
+  display: grid;
+  gap: 0.2rem;
+  font-size: 0.9rem;
+}
+.login input,
+.page input,
+.page select,
+.page button,
+.login button,
+.w-button button,
+.w-entry input,
+.w-entry button {
+  font: inherit;
+  color: inherit;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  padding: 0.3rem 0.6rem;
+}
+.login .notice,
+.page .ok {
+  color: var(--fg);
+}
+.err {
+  color: #b3261e;
+  font-size: 0.85rem;
+}
+.page {
+  padding: 0.5rem 1rem;
+  max-width: 70rem;
+}
+.page table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 0.9rem;
+}
+.page th,
+.page td {
+  text-align: left;
+  border-bottom: 1px solid var(--line);
+  padding: 0.3rem 0.5rem;
+}
+.page .row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+.whoami {
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+.w-button {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  height: 100%;
+}
+.w-button button {
+  flex: 1;
+  font-size: 1rem;
+}
+.w-button button.active {
+  border-width: 3px;
+  font-weight: 700;
+}
+.w-button button:disabled,
+.w-entry button:disabled,
+.w-entry input:disabled {
+  opacity: 0.5;
+}
+.w-entry {
+  display: flex;
+  gap: 0.3rem;
+  margin-top: 0.3rem;
+}
+.w-entry input {
+  flex: 1;
+  min-width: 0;
+}

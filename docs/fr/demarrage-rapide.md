@@ -34,8 +34,8 @@ Les JSON Schemas (autocomplétion dans l'éditeur) sont dans `packages/core/sche
 
 ## Accès réseau et écritures
 
-Par défaut, le serveur n'écoute que sur `127.0.0.1`. Si tu le lies à une autre adresse (`--host 0.0.0.0`), **toutes les écritures sont refusées**, car l'authentification n'existe pas encore (jalon 6). Ne l'expose pas à un réseau non fiable.
+Par défaut, le serveur n'écoute que sur `127.0.0.1`, sans connexion. Si tu le lies à une autre adresse (`--host 0.0.0.0`) sans activer la connexion, **toutes les écritures sont refusées**. Pour exposer le serveur, active `auth.mode: local` et HTTPS (voir [sécurité](securite.md)). Ne l'expose pas à un réseau non fiable.
 
 ## Limites actuelles
 
-Le simulateur et les drivers Modbus (TCP/RTU) et OPC UA existent (ces deux derniers ne sont testés que contre des serveurs simulés; voir [drivers](drivers.md)); pas d'authentification ni de HTTPS. L'historique et le journal d'alarmes ne persistent que si le projet a une section `storage` (c'est le cas de la démo; voir [stockage](stockage.md)). Les écrans s'éditent dans le navigateur (**✎ Éditer**, boucle locale seulement jusqu'au jalon 6 ; voir l'[éditeur d'écrans](editeur-decrans.md)). Voir la [feuille de route](../../wiki/Feuille-de-route.md).
+Le simulateur et les drivers Modbus (TCP/RTU) et OPC UA existent (ces deux derniers ne sont testés que contre des serveurs simulés; voir [drivers](drivers.md)); la connexion (rôles viewer/operator/engineer/admin), le journal d'audit et HTTPS existent mais sont désactivés par défaut; voir [sécurité](securite.md). L'historique et le journal d'alarmes ne persistent que si le projet a une section `storage` (c'est le cas de la démo; voir [stockage](stockage.md)). Les écrans s'éditent dans le navigateur (**✎ Éditer**, rôle engineer, ou boucle locale sans connexion ; voir l'[éditeur d'écrans](editeur-decrans.md)). Voir la [feuille de route](../../wiki/Feuille-de-route.md).

@@ -10,6 +10,7 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from 'react';
 import type { Screen, TagInfo } from '@openscada/protocol';
+import { apiFetch } from '../api';
 import { t, tOr } from '../i18n';
 import { widgets } from '../widgets';
 import { catalog, catalogByType, type FieldDef } from '../widgets/catalog';
@@ -102,7 +103,7 @@ export function Editor({ initial, writesEnabled, onExit, onChanged }: EditorProp
 
   // ---- loading ----
   const refreshList = useCallback(async () => {
-    const list = (await (await fetch('/api/v1/screens')).json()) as Array<{
+    const list = (await (await apiFetch('/api/v1/screens')).json()) as Array<{
       name: string;
       title: string;
     }>;
@@ -113,7 +114,7 @@ export function Editor({ initial, writesEnabled, onExit, onChanged }: EditorProp
   const open = useCallback(async (name: string) => {
     setLoadError(false);
     setMsg(undefined);
-    const r = await fetch(`/api/v1/screens/${encodeURIComponent(name)}`);
+    const r = await apiFetch(`/api/v1/screens/${encodeURIComponent(name)}`);
     if (!r.ok) {
       setLoadError(true);
       return;
@@ -133,7 +134,7 @@ export function Editor({ initial, writesEnabled, onExit, onChanged }: EditorProp
       const first = initial && list.some((s) => s.name === initial) ? initial : list[0]?.name;
       if (first) await open(first);
     })().catch(() => setLoadError(true));
-    fetch('/api/v1/tags')
+    apiFetch('/api/v1/tags')
       .then((r) => r.json() as Promise<TagInfo[]>)
       .then((l) => setTags(l.map((x) => x.name).sort()))
       .catch(() => undefined);
@@ -228,7 +229,7 @@ export function Editor({ initial, writesEnabled, onExit, onChanged }: EditorProp
     if (!s) return;
     setMsg(undefined);
     try {
-      const r = await fetch(`/api/v1/screens/${encodeURIComponent(s.name)}`, {
+      const r = await apiFetch(`/api/v1/screens/${encodeURIComponent(s.name)}`, {
         method: 'PUT',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify(s),
@@ -360,7 +361,7 @@ export function Editor({ initial, writesEnabled, onExit, onChanged }: EditorProp
   };
   const deleteScreen = async () => {
     if (!screen || !window.confirm(t('confirmDeleteScreen'))) return;
-    const r = await fetch(`/api/v1/screens/${encodeURIComponent(screen.name)}`, {
+    const r = await apiFetch(`/api/v1/screens/${encodeURIComponent(screen.name)}`, {
       method: 'DELETE',
     });
     // A screen that was never saved is simply dropped.
@@ -821,6 +822,31 @@ function WidgetProps({
                       : n,
                 ),
               );
+            }}
+          />
+        </Field>
+      );
+    }
+    if (f.kind === 'scalar') {
+      const shown = raw === undefined ? '' : String(raw);
+      return (
+        <Field key={f.key} label={label}>
+          <CommitInput
+            testId={`prop-${f.key}`}
+            value={shown}
+            onCommit={(v) => {
+              const x = v.trim();
+              const parsed: unknown =
+                x === ''
+                  ? undefined
+                  : x === 'true'
+                    ? true
+                    : x === 'false'
+                      ? false
+                      : /^-?\d+(\.\d+)?$/.test(x)
+                        ? Number(x)
+                        : v;
+              commit(setProp(screen, id, f.key, parsed));
             }}
           />
         </Field>

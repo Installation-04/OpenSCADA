@@ -5,7 +5,7 @@ OpenSCADA inclut un éditeur d'écrans dans le navigateur. Les écrans restent d
 ## L'ouvrir
 
 - Cliquer **✎ Éditer** dans l'en-tête, ou ouvrir `/?edit=1`.
-- L'édition demande que le serveur accepte les écritures. Tant que l'authentification n'existe pas (jalon 6), le serveur n'accepte les écritures que s'il écoute sur une adresse de boucle locale (`127.0.0.1`) ; sur toute autre adresse, l'éditeur s'ouvre mais **Enregistrer est désactivé** et un avis explique pourquoi. Avec les rôles, l'enregistrement exigera le rôle `engineer`.
+- Le bouton **✎ Éditer** n'apparaît que pour les rôles `engineer` et `admin`. Sans connexion (`auth.mode: none`), l'utilisateur local sur une adresse de boucle locale (`127.0.0.1`) est administrateur; sur toute autre adresse, le serveur est en lecture seule. Voir [sécurité](securite.md).
 
 ## Travailler dans l'éditeur
 
@@ -40,7 +40,7 @@ Le fichier est écrit de façon atomique (fichier temporaire puis renommage) en 
 
 ## Limites (jalon 5)
 
-- **Pas d'authentification ni d'audit par utilisateur** : les enregistrements sont journalisés comme `anonymous@<ip>`. Les rôles arrivent au jalon 6.
+- Les enregistrements et suppressions sont inscrits au [journal d'audit](securite.md) avec le nom de l'utilisateur (`anonymous@<ip>` sans connexion).
 - **Le dernier qui écrit gagne.** Deux personnes qui modifient le même écran ne sont pas détectées ; le second enregistrement écrase le premier. Les pages d'exécution déjà ouvertes ne se rafraîchissent pas toutes seules ; elles montrent le nouvel écran au rechargement ou à la re-sélection.
 - **Les écrans YAML sont en lecture seule dans l'éditeur.** Un écran défini dans un fichier `.yaml` s'affiche mais ne peut pas être enregistré depuis l'éditeur (le serveur le dit) ; il faut d'abord le convertir en JSON. Enregistrer un écran JSON réécrit le fichier avec le formatage de l'éditeur : la mise en forme faite à la main n'est pas conservée.
 - Mise en page par rectangles seulement : pas de dessin libre, de bibliothèque de symboles / P&ID, de groupes, de calques, d'animations ni de scripts par widget pour l'instant. Les types de widgets sont les quatre intégrés (valeur, voyant, tendance, tableau d'alarmes) ; les widgets de plugins arrivent avec l'API de plugin de widgets.

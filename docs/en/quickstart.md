@@ -34,8 +34,8 @@ JSON Schemas for editor auto-completion are in `packages/core/schemas/` (see the
 
 ## Network access and writes
 
-By default the server listens on `127.0.0.1`. If you bind another address (`--host 0.0.0.0`), **all writes are refused**, because authentication does not exist yet (milestone 6). Do not expose it to an untrusted network.
+By default the server listens on `127.0.0.1` with no login. If you bind another address (`--host 0.0.0.0`) without enabling login, **all writes are refused**. To expose the server, enable `auth.mode: local` and HTTPS (see [security](security.md)). Do not expose it to an untrusted network.
 
 ## Current limitations
 
-The simulator, Modbus (TCP/RTU) and OPC UA drivers exist (the last two are tested against simulated servers only; see [drivers](drivers.md)); there is no authentication and no HTTPS. History and the alarm journal persist only when the project has a `storage` section (the demo does; see [storage](storage.md)). Screens can be edited in the browser (**✎ Edit**, loopback only until milestone 6; see the [screen editor](screen-editor.md)). See the [roadmap](../../wiki/Feuille-de-route.md).
+The simulator, Modbus (TCP/RTU) and OPC UA drivers exist (the last two are tested against simulated servers only; see [drivers](drivers.md)); login (roles viewer/operator/engineer/admin), an audit trail and HTTPS are available but off by default; see [security](security.md). History and the alarm journal persist only when the project has a `storage` section (the demo does; see [storage](storage.md)). Screens can be edited in the browser (**✎ Edit**, engineer role, or loopback with login off; see the [screen editor](screen-editor.md)). See the [roadmap](../../wiki/Feuille-de-route.md).

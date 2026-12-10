@@ -125,14 +125,43 @@ function toProjectDef(
     | {
         driver: 'sqlite';
         path?: string;
-        retention?: { history?: number | string; journal?: number | string };
+        retention?: {
+          history?: number | string;
+          journal?: number | string;
+          audit?: number | string;
+        };
       }
     | undefined;
+  const au = (d.auth ?? {}) as {
+    mode?: 'none' | 'local';
+    usersFile?: string;
+    sessionIdleTimeout?: number | string;
+    sessionMaxLifetime?: number | string;
+    allowAnonymousRead?: boolean;
+    secureCookies?: boolean;
+    allowInsecureHttp?: boolean;
+  };
   const ms = (v: number | string | undefined, dflt: string) => parseDuration(v ?? dflt);
   return {
     name: d.name,
     ...(d.description ? { description: d.description } : {}),
-    server: { host: d.server?.host ?? '127.0.0.1', port: d.server?.port ?? 8080 },
+    server: {
+      host: d.server?.host ?? '127.0.0.1',
+      port: d.server?.port ?? 8080,
+      ...(d.server?.tls ? { tls: d.server.tls } : {}),
+      ...(d.server?.trustProxy !== undefined && d.server.trustProxy !== false
+        ? { trustProxy: d.server.trustProxy }
+        : {}),
+    },
+    auth: {
+      mode: au.mode ?? 'none',
+      usersFile: au.usersFile ?? 'data/users.json',
+      sessionIdleMs: parseDuration(au.sessionIdleTimeout ?? '8h'),
+      sessionMaxMs: parseDuration(au.sessionMaxLifetime ?? '24h'),
+      allowAnonymousRead: au.allowAnonymousRead ?? false,
+      secureCookies: au.secureCookies ?? false,
+      allowInsecureHttp: au.allowInsecureHttp ?? false,
+    },
     plugins: d.plugins ?? [],
     ...(st
       ? {
@@ -142,6 +171,7 @@ function toProjectDef(
             retention: {
               historyMs: ms(st.retention?.history, '365d'),
               journalMs: ms(st.retention?.journal, '730d'),
+              auditMs: ms(st.retention?.audit, '730d'),
             },
           },
         }
@@ -398,6 +428,8 @@ export function loadProject(
           bad('expression', 'a calculated tag cannot have connection, address or initial');
         }
         if (t.access === 'readwrite') bad('access', 'a calculated tag is read-only');
+        if (t.writeRole || t.confirm)
+          bad(t.writeRole ? 'writeRole' : 'confirm', 'a calculated tag is read-only');
         try {
           calcSources.set(name, compileExpr(expression, opts.knownFunctions));
         } catch (e) {
@@ -440,6 +472,8 @@ export function loadProject(
         ...(t.unit ? { unit: t.unit as string } : {}),
         ...(t.description ? { description: t.description as string } : {}),
         access: (t.access as 'read' | 'readwrite' | undefined) ?? 'read',
+        ...(t.writeRole ? { writeRole: t.writeRole as TagDef['writeRole'] } : {}),
+        ...(t.confirm === true ? { confirm: true } : {}),
         scanMs,
         ...(range?.min !== undefined ? { min: range.min } : {}),
         ...(range?.max !== undefined ? { max: range.max } : {}),
