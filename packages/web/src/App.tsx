@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { PRIORITY_ICON, PRIORITY_ORDER, countByPriority } from './alarms';
-import { useAlarms, useLink } from './hooks';
+import { Editor } from './editor/Editor';
+import { useAlarms, useLink, useWritesEnabled } from './hooks';
 import { t } from './i18n';
 import { ScreenView } from './ScreenView';
 
@@ -25,21 +26,24 @@ export function App() {
       'light',
   );
   const kiosk = param('kiosk') === '1';
+  const writesEnabled = useWritesEnabled();
+  const [editing, setEditing] = useState(param('edit') === '1' && !kiosk);
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
     localStorage.setItem('openscada.theme', theme);
   }, [theme]);
 
-  useEffect(() => {
+  const reload = useCallback(() => {
     fetch('/api/v1/screens')
       .then((r) => r.json() as Promise<ScreenRef[]>)
       .then((list) => {
         setScreens(list);
-        setCurrent((c) => c ?? list[0]?.name);
+        setCurrent((c) => (c && list.some((s) => s.name === c) ? c : list[0]?.name));
       })
       .catch(() => setScreens([]));
   }, []);
+  useEffect(reload, [reload]);
 
   const linkText =
     link === 'open' ? t('connected') : link === 'connecting' ? t('connecting') : t('disconnected');
@@ -49,7 +53,7 @@ export function App() {
       {!kiosk && (
         <header>
           <strong className="brand">OpenSCADA</strong>
-          {screens && screens.length > 0 && (
+          {!editing && screens && screens.length > 0 && (
             <label>
               {t('screen')}{' '}
               <select value={current} onChange={(e) => setCurrent(e.target.value)}>
@@ -62,6 +66,11 @@ export function App() {
             </label>
           )}
           <span className="spacer" />
+          {!editing && (
+            <button onClick={() => setEditing(true)} data-testid="edit-button">
+              ✎ {t('edit')}
+            </button>
+          )}
           <span className="banner" data-testid="alarm-banner" aria-live="polite">
             {PRIORITY_ORDER.filter((p) => counts[p]).map((p) => (
               <span key={p} className={`badge p-${p}`} title={t(p)}>
@@ -81,8 +90,23 @@ export function App() {
         </header>
       )}
       <main>
-        {screens?.length === 0 && <p className="msg">{t('noScreens')}</p>}
-        {current && <ScreenView name={current} />}
+        {editing ? (
+          <Editor
+            initial={current}
+            writesEnabled={writesEnabled}
+            onChanged={reload}
+            onExit={(name) => {
+              if (name) setCurrent(name);
+              setEditing(false);
+              reload();
+            }}
+          />
+        ) : (
+          <>
+            {screens?.length === 0 && <p className="msg">{t('noScreens')}</p>}
+            {current && <ScreenView name={current} />}
+          </>
+        )}
       </main>
     </div>
   );

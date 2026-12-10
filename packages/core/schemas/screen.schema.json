@@ -12,6 +12,7 @@
     "height": { "type": "integer", "minimum": 100 },
     "widgets": {
       "type": "array",
+      "maxItems": 1000,
       "items": {
         "type": "object",
         "required": ["id", "type", "x", "y", "w", "h"],

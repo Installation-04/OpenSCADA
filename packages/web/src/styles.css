@@ -333,3 +333,143 @@ main {
   padding: 0 0.3em;
   border-radius: 3px;
 }
+
+/* ---- Screen editor ---- */
+.editor {
+  display: grid;
+  grid-template-columns: 11rem 1fr 18rem;
+  grid-template-rows: auto 1fr auto;
+  height: 100%;
+  gap: 0.5rem;
+  outline: none;
+}
+.editor .toolbar {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  align-items: center;
+}
+.editor button,
+.editor select,
+.editor input,
+.editor textarea {
+  font: inherit;
+  color: inherit;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  padding: 0.2rem 0.5rem;
+}
+.editor button:disabled {
+  opacity: 0.5;
+}
+.editor .primary {
+  font-weight: 700;
+  border-color: var(--fg);
+}
+.editor .panel {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  padding: 0.5rem;
+  overflow: auto;
+}
+.editor .panel h3 {
+  margin: 0 0 0.4rem;
+  font-size: 0.85rem;
+  color: var(--muted);
+  text-transform: uppercase;
+}
+.palette-item {
+  display: block;
+  width: 100%;
+  margin-bottom: 0.35rem;
+  text-align: left;
+  cursor: grab;
+}
+.editor-canvas {
+  position: relative;
+  overflow: hidden;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  min-height: 0;
+}
+.editor-screen {
+  position: relative;
+  transform-origin: 0 0;
+  background-color: var(--bg);
+}
+.editor-screen .ew {
+  position: absolute;
+  cursor: move;
+  outline: 1px dashed var(--line);
+}
+.editor-screen .ew.sel {
+  outline: 2px solid var(--fg);
+  z-index: 2;
+}
+.editor-screen .ew .inner {
+  pointer-events: none;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+.editor-screen .handle {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  background: var(--bg);
+  border: 2px solid var(--fg);
+  box-sizing: border-box;
+  z-index: 3;
+}
+.field {
+  display: block;
+  margin-bottom: 0.45rem;
+  font-size: 0.85rem;
+}
+.field > span {
+  display: block;
+  color: var(--muted);
+}
+.field input,
+.field textarea {
+  width: 100%;
+  box-sizing: border-box;
+}
+.field input.invalid {
+  border-color: #b3261e;
+}
+.field .err {
+  color: #b3261e;
+  font-size: 0.8rem;
+}
+.xy {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.4rem;
+}
+.editor .status {
+  grid-column: 1 / -1;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+.editor .status.error {
+  color: #b3261e;
+}
+.editor .status ul {
+  margin: 0.2rem 0 0;
+  padding-left: 1.2rem;
+}
+.json-editor {
+  grid-column: 2;
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+  font-family: ui-monospace, monospace;
+  font-size: 0.85rem;
+  resize: none;
+}
+.editor .spacer {
+  flex: 1;
+}

@@ -6,7 +6,7 @@
 
 _Branche un automate en changeant un fichier. Construis ton écran sans toucher au code._
 
-![Statut](<https://img.shields.io/badge/statut-jalon%204%20(alpha)-orange>)
+![Statut](<https://img.shields.io/badge/statut-jalon%205%20(alpha)-orange>)
 ![CI](https://github.com/Installation-04/OpenSCADA/actions/workflows/ci.yml/badge.svg)
 ![Licence](https://img.shields.io/badge/licence-Apache--2.0-blue)
 ![TypeScript](https://img.shields.io/badge/TypeScript-Node.js%20%2B%20React-3178c6)
@@ -17,7 +17,7 @@ _Branche un automate en changeant un fichier. Construis ton écran sans toucher 
 
 ---
 
-> ⚠️ **Alpha — jalon 4 sur 13.** Fonctionnent : cœur, simulateur, serveur REST/WebSocket, WebUI (valeur, voyant, tendance, tableau d'alarmes), tags avec échelle et bande morte, tags calculés, import CSV, alarmes avec acquittement et journal CSV, **stockage SQLite (WAL) : historique, journal et état des alarmes persistants**, **drivers Modbus TCP/RTU et OPC UA (expérimentaux, testés contre des serveurs simulés), isolés en worker threads**, projet de démonstration. **Le reste de la liste ci-dessous est encore à venir** (autres protocoles, authentification, éditeur d'écrans, Docker, installateurs Windows…). Aucun automate réel n'a été testé. Voir [jalon 1](docs/milestones/01-skeleton.md), [jalon 2](docs/milestones/02-tags-and-alarms.md), [jalon 3](docs/milestones/03-storage.md) et [jalon 4](docs/milestones/04-drivers.md).
+> ⚠️ **Alpha — jalon 5 sur 13.** Fonctionnent : cœur, simulateur, serveur REST/WebSocket, WebUI (valeur, voyant, tendance, tableau d'alarmes), tags avec échelle et bande morte, tags calculés, import CSV, alarmes avec acquittement et journal CSV, **stockage SQLite (WAL) : historique, journal et état des alarmes persistants**, **drivers Modbus TCP/RTU et OPC UA (expérimentaux, testés contre des serveurs simulés), isolés en worker threads**, **éditeur d'écrans dans le navigateur** (glisser-déposer, propriétés, annuler/rétablir, validation serveur), projet de démonstration. **Le reste de la liste ci-dessous est encore à venir** (autres protocoles, authentification, Docker, installateurs Windows…). Aucun automate réel n'a été testé. Voir [jalon 1](docs/milestones/01-skeleton.md), [jalon 2](docs/milestones/02-tags-and-alarms.md), [jalon 3](docs/milestones/03-storage.md) [jalon 4](docs/milestones/04-drivers.md) et [jalon 5](docs/milestones/05-screen-editor.md).
 
 ## ✨ Pourquoi OpenSCADA
 

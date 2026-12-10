@@ -1,6 +1,6 @@
 # Feuille de route
 
-Un jalon = un commit sur le PR (voir les notes de chaque jalon). État : **jalons 1 à 4 livrés (alpha)**.
+Un jalon = un commit sur le PR (voir les notes de chaque jalon). État : **jalons 1 à 5 livrés (alpha)**.
 
 | #   | Contenu                                               | État                                                            |
 | --- | ----------------------------------------------------- | --------------------------------------------------------------- |
@@ -8,7 +8,7 @@ Un jalon = un commit sur le PR (voir les notes de chaque jalon). État : **jalon
 | 2   | Tags complets, CSV, calculs, alarmes                  | **livré** — [détails](../docs/milestones/02-tags-and-alarms.md) |
 | 3   | Stockage SQLite + abstraction SQL                     | **livré** — [détails](../docs/milestones/03-storage.md)         |
 | 4   | Drivers OPC UA et Modbus                              | **livré** — [détails](../docs/milestones/04-drivers.md)         |
-| 5   | Éditeur d'écrans                                      | à faire                                                         |
+| 5   | Éditeur d'écrans                                      | **livré** — [détails](../docs/milestones/05-screen-editor.md)   |
 | 6   | Authentification et rôles                             | à faire                                                         |
 | 7   | Docker + WebUI                                        | à faire                                                         |
 | 8   | Serveur Windows, client Windows, station locale       | à faire                                                         |

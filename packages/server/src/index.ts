@@ -1,10 +1,16 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import fastify, { type FastifyInstance } from 'fastify';
 import fastifyStatic from '@fastify/static';
 import fastifyWebsocket from '@fastify/websocket';
-import { Runtime, consoleLogger, journalToCsv, type RuntimeOptions } from '@openscada/core';
+import {
+  Runtime,
+  consoleLogger,
+  journalToCsv,
+  validateScreen,
+  type RuntimeOptions,
+} from '@openscada/core';
 import modbus from '@openscada/driver-modbus';
 import opcua from '@openscada/driver-opcua';
 import simulator from '@openscada/driver-simulator';
@@ -14,6 +20,7 @@ import {
   PROTOCOL_VERSION,
   type ClientMessage,
   type HistoryResponse,
+  type Screen,
   type ServerInfo,
   type ServerMessage,
   type TagInfo,
@@ -297,6 +304,63 @@ export async function createServer(opts: ServerOptions): Promise<OpenScadaServer
   app.get('/api/v1/screens/:name', async (req, reply) => {
     const s = runtime.project.screens.find((x) => x.name === (req.params as { name: string }).name);
     return s ?? reply.code(404).send({ error: 'Unknown screen' });
+  });
+  // Screen editor API. Writes are guarded like every other write until authentication exists.
+  const screensDir = path.join(runtime.project.dir, 'screens');
+  const known = () => runtime.project.tags.map((x) => x.name);
+  app.put('/api/v1/screens/:name', { bodyLimit: 1024 * 1024 }, async (req, reply) => {
+    if (!writesEnabled) return reply.code(403).send({ ok: false, error: WRITES_DISABLED });
+    const { name } = req.params as { name: string };
+    const check = validateScreen(req.body, known());
+    if (!check.ok) return reply.code(422).send({ ok: false, errors: check.errors });
+    const screen = req.body as Screen;
+    if (screen.name !== name) {
+      return reply
+        .code(422)
+        .send({ ok: false, errors: [`/name: must equal the URL name "${name}"`] });
+    }
+    const files = runtime.project.screenFiles;
+    let file = files[name];
+    if (file && !file.endsWith('.json')) {
+      return reply.code(422).send({
+        ok: false,
+        errors: [
+          `screen "${name}" is defined in ${path.basename(file)} (YAML): edit it by hand or convert it to JSON first`,
+        ],
+      });
+    }
+    file ??= path.join(screensDir, `${name}.json`);
+    if (path.dirname(path.resolve(file)) !== path.resolve(screensDir)) {
+      return reply.code(422).send({ ok: false, errors: ['/name: invalid screen name'] });
+    }
+    mkdirSync(screensDir, { recursive: true });
+    const tmp = `${file}.${process.pid}.tmp`;
+    writeFileSync(tmp, JSON.stringify(screen, null, 2) + '\n');
+    renameSync(tmp, file);
+    files[name] = file;
+    const list = runtime.project.screens;
+    const i = list.findIndex((x) => x.name === name);
+    if (i >= 0) list[i] = screen;
+    else list.push(screen);
+    logger.info('screen saved', {
+      screen: name,
+      by: `anonymous@${req.ip}`,
+      widgets: screen.widgets.length,
+    });
+    return { ok: true };
+  });
+  app.delete('/api/v1/screens/:name', async (req, reply) => {
+    if (!writesEnabled) return reply.code(403).send({ ok: false, error: WRITES_DISABLED });
+    const { name } = req.params as { name: string };
+    const file = runtime.project.screenFiles[name];
+    const list = runtime.project.screens;
+    const i = list.findIndex((x) => x.name === name);
+    if (!file || i < 0) return reply.code(404).send({ ok: false, error: 'Unknown screen' });
+    rmSync(file, { force: true });
+    delete runtime.project.screenFiles[name];
+    list.splice(i, 1);
+    logger.info('screen deleted', { screen: name, by: `anonymous@${req.ip}` });
+    return { ok: true };
   });
   app.post(
     '/api/v1/write',

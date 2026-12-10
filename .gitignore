@@ -10,3 +10,6 @@ data/
 test-results/
 playwright-report/
 .DS_Store
+
+# screens created by the editor E2E test
+e2e/fixture/screens/zz-*.json

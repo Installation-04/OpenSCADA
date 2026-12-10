@@ -38,4 +38,4 @@ Par défaut, le serveur n'écoute que sur `127.0.0.1`. Si tu le lies à une autr
 
 ## Limites actuelles
 
-Le simulateur et les drivers Modbus (TCP/RTU) et OPC UA existent (ces deux derniers ne sont testés que contre des serveurs simulés; voir [drivers](drivers.md)); pas d'authentification ni de HTTPS. L'historique et le journal d'alarmes ne persistent que si le projet a une section `storage` (c'est le cas de la démo; voir [stockage](stockage.md)). Voir la [feuille de route](../../wiki/Feuille-de-route.md).
+Le simulateur et les drivers Modbus (TCP/RTU) et OPC UA existent (ces deux derniers ne sont testés que contre des serveurs simulés; voir [drivers](drivers.md)); pas d'authentification ni de HTTPS. L'historique et le journal d'alarmes ne persistent que si le projet a une section `storage` (c'est le cas de la démo; voir [stockage](stockage.md)). Les écrans s'éditent dans le navigateur (**✎ Éditer**, boucle locale seulement jusqu'au jalon 6 ; voir l'[éditeur d'écrans](editeur-decrans.md)). Voir la [feuille de route](../../wiki/Feuille-de-route.md).

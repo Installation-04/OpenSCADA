@@ -60,6 +60,48 @@ function optionsValidator(schema: object): ValidateFunction {
   return v;
 }
 
+export interface ScreenCheck {
+  ok: boolean;
+  /** Blocking problems, `"/widgets/2/w: must be > 0"` style. */
+  errors: string[];
+}
+
+/**
+ * Validates a screen document (as sent by the screen editor) against the screen schema, then
+ * checks widget id uniqueness and that every bound tag exists. Same rules as `loadProject`.
+ */
+export function validateScreen(data: unknown, knownTags: Iterable<string>): ScreenCheck {
+  const errors: string[] = [];
+  const v = getValidators().screen;
+  if (!v(data)) {
+    for (const e of v.errors ?? []) {
+      let msg = e.message ?? 'invalid';
+      if (e.keyword === 'additionalProperties')
+        msg = `unknown property "${(e.params as { additionalProperty: string }).additionalProperty}"`;
+      if (e.keyword === 'const')
+        msg = `must be "${(e.params as { allowedValue: string }).allowedValue}"`;
+      errors.push(`${e.instancePath || '/'}: ${msg}`);
+    }
+    return { ok: false, errors };
+  }
+  const tags = new Set(knownTags);
+  const screen = data as Screen;
+  const ids = new Set<string>();
+  screen.widgets.forEach((w, i) => {
+    if (ids.has(w.id)) errors.push(`/widgets/${i}/id: duplicate widget id "${w.id}"`);
+    ids.add(w.id);
+    const props = (w.props ?? {}) as { tag?: unknown; tags?: unknown };
+    if (typeof props.tag === 'string' && !tags.has(props.tag))
+      errors.push(`/widgets/${i}/props/tag: unknown tag "${props.tag}"`);
+    if (Array.isArray(props.tags))
+      props.tags.forEach((n, k) => {
+        if (typeof n === 'string' && !tags.has(n))
+          errors.push(`/widgets/${i}/props/tags/${k}: unknown tag "${n}"`);
+      });
+  });
+  return { ok: errors.length === 0, errors };
+}
+
 /** Absolute path of the published JSON Schemas (for editors and docs). */
 export const SCHEMA_DIR = schemaDir;
 
@@ -526,6 +568,7 @@ export function loadProject(
   // Screens
   const screens: Screen[] = [];
   const screenNames = new Set<string>();
+  const screenFiles: Record<string, string> = {};
   for (const f of listFiles(path.join(root, 'screens'), ['.json', '.yaml', '.yml'])) {
     const p = parseFile(f, rel(f), issues);
     if (!p || !validate('screen', p, rel(f), issues)) continue;
@@ -540,6 +583,7 @@ export function loadProject(
       continue;
     }
     screenNames.add(s.name);
+    screenFiles[s.name] = f;
     s.widgets.forEach((w, i) => {
       const props = (w.props ?? {}) as { tag?: unknown; tags?: unknown };
       const bound: Array<[string, string]> = [];
@@ -562,5 +606,5 @@ export function loadProject(
   }
 
   if (issues.length || !project) throw new ConfigError(issues);
-  return { dir: root, project, connections, tags, alarms, screens };
+  return { dir: root, project, connections, tags, alarms, screens, screenFiles };
 }

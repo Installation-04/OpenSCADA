@@ -104,6 +104,8 @@ export interface LoadedProject {
   tags: TagDef[];
   alarms: AlarmDef[];
   screens: Screen[];
+  /** Absolute path of the file each screen was loaded from, by screen name. */
+  screenFiles: Record<string, string>;
 }
 
 export interface ConfigIssue {

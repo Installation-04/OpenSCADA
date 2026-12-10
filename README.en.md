@@ -6,7 +6,7 @@
 
 _Connect a PLC by editing a file. Build your screens without touching code._
 
-![Status](<https://img.shields.io/badge/status-milestone%204%20(alpha)-orange>)
+![Status](<https://img.shields.io/badge/status-milestone%205%20(alpha)-orange>)
 ![CI](https://github.com/Installation-04/OpenSCADA/actions/workflows/ci.yml/badge.svg)
 ![License](https://img.shields.io/badge/license-Apache--2.0-blue)
 ![TypeScript](https://img.shields.io/badge/TypeScript-Node.js%20%2B%20React-3178c6)
@@ -17,7 +17,7 @@ _Connect a PLC by editing a file. Build your screens without touching code._
 
 ---
 
-> ⚠️ **Alpha — milestone 4 of 13.** Working: core, simulator, REST/WebSocket server, WebUI (value, indicator, trend, alarm table), scaled tags with deadband, calculated tags, CSV import, alarms with acknowledgement and CSV journal, **SQLite (WAL) storage: persistent history, alarm journal and alarm state**, **Modbus TCP/RTU and OPC UA drivers (experimental, tested against simulated servers), isolated in worker threads**, demo project. **Everything else listed below is still to come** (other protocols, authentication, screen editor, Docker, Windows installers…). No real PLC has been tested. See [milestone 1](docs/milestones/01-skeleton.md), [milestone 2](docs/milestones/02-tags-and-alarms.md), [milestone 3](docs/milestones/03-storage.md) and [milestone 4](docs/milestones/04-drivers.md).
+> ⚠️ **Alpha — milestone 5 of 13.** Working: core, simulator, REST/WebSocket server, WebUI (value, indicator, trend, alarm table), scaled tags with deadband, calculated tags, CSV import, alarms with acknowledgement and CSV journal, **SQLite (WAL) storage: persistent history, alarm journal and alarm state**, **Modbus TCP/RTU and OPC UA drivers (experimental, tested against simulated servers), isolated in worker threads**, **in-browser screen editor** (drag and drop, properties, undo/redo, server-side validation), demo project. **Everything else listed below is still to come** (other protocols, authentication, Docker, Windows installers…). No real PLC has been tested. See [milestone 1](docs/milestones/01-skeleton.md), [milestone 2](docs/milestones/02-tags-and-alarms.md), [milestone 3](docs/milestones/03-storage.md) [milestone 4](docs/milestones/04-drivers.md) and [milestone 5](docs/milestones/05-screen-editor.md).
 
 ## ✨ Why OpenSCADA
 
