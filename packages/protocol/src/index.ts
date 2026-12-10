@@ -24,6 +24,42 @@ export interface TagInfo {
   connection?: string;
   /** True for tags computed from an expression. */
   calculated?: boolean;
+  /** True when the tag is recorded in the historian. */
+  history?: boolean;
+}
+
+/** One point of a history response. Aggregated points carry the bucket's min/max. */
+export interface HistoryPoint {
+  /** ms since epoch (bucket start when aggregated) */
+  t: number;
+  /** null when the data was bad/stale at that time */
+  v: number | null;
+  q: Quality;
+  min?: number;
+  max?: number;
+}
+
+export interface HistoryResponse {
+  tag: string;
+  from: number;
+  to: number;
+  /** Bucket width in ms when points are averages, 0 for raw samples. */
+  bucketMs: number;
+  points: HistoryPoint[];
+}
+
+export interface StorageStatus {
+  /** `memory` when the project has no storage section. */
+  driver: string;
+  location?: string;
+  sizeBytes?: number;
+  historyRows?: number;
+  journalRows?: number;
+  /** Samples waiting to be written (history recorder queue). */
+  queued: number;
+  /** Samples dropped because the queue overflowed while the database was unavailable. */
+  dropped: number;
+  lastError?: string;
 }
 
 export interface ServerInfo {

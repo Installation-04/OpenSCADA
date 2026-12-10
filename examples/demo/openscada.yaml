@@ -5,3 +5,10 @@ description: Fully simulated process, no hardware required.
 server:
   host: 127.0.0.1
   port: 8080
+
+# Persistence: SQLite in WAL mode (created on first start, ignored by git).
+# Remove this section to keep everything in memory.
+storage:
+  driver: sqlite
+  path: data/openscada.db
+  retention: { history: 30d, journal: 365d }

@@ -14,6 +14,7 @@
     "@openscada/core": "workspace:*",
     "@openscada/driver-simulator": "workspace:*",
     "@openscada/plugin-api": "workspace:*",
-    "@openscada/server": "workspace:*"
+    "@openscada/server": "workspace:*",
+    "@openscada/storage": "workspace:*"
   }
 }

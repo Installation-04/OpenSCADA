@@ -14,3 +14,5 @@ export * from './alarms.js';
 export * from './csv.js';
 export * from './import.js';
 export * from './scale.js';
+export * from './storage.js';
+export * from './history.js';

@@ -10,6 +10,7 @@ tags:
     range: { min: 0, max: 100 }
     groups: [Tank1]
     description: Tank 1 level
+    history: { mode: interval, every: 2s }
   - name: Tank1/Inflow
     connection: sim
     address: tank1.inflow
@@ -18,6 +19,7 @@ tags:
     scan: 1s
     deadband: { abs: 0.2 }
     groups: [Tank1]
+    history: true
   - name: Tank1/Setpoint
     connection: sim
     address: tank1.setpoint
@@ -33,6 +35,7 @@ tags:
     type: bool
     scan: 500ms
     groups: [Pump1]
+    history: true
   - name: Conveyor1/Running
     connection: sim
     address: conv1.run
@@ -47,6 +50,7 @@ tags:
     unit: m/s
     scan: 1s
     groups: [Conveyor1]
+    history: { mode: interval, every: 2s }
   - name: Conveyor1/Count
     connection: sim
     address: conv1.count

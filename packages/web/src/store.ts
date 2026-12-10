@@ -19,12 +19,14 @@ const HISTORY_MS = 15 * 60_000;
 
 /**
  * Live tag store fed by the server WebSocket. Reconnects automatically and resynchronises
- * from a full snapshot. Also keeps a short client-side history for trends (server-side
- * history arrives with the storage milestone).
+ * from a full snapshot. Keeps a short client-side history for trends; older data comes from
+ * the server historian (`/api/v1/history`) for tags that are historized.
  */
 export class LiveStore {
   private values = new Map<string, TagSnapshot>();
   private hist = new Map<string, HistoryPoint[]>();
+  /** Older points fetched from the server historian, per tag. */
+  private serverHist = new Map<string, HistoryPoint[]>();
   private listeners = new Map<string, Set<() => void>>();
   private linkListeners = new Set<() => void>();
   private ws: WebSocket | undefined;
@@ -176,8 +178,31 @@ export class LiveStore {
     return this.values.get(name);
   }
 
+  /** Live points, preceded by whatever the server historian knows from before the first live point. */
   history(name: string): readonly HistoryPoint[] {
-    return this.hist.get(name) ?? [];
+    const live = this.hist.get(name) ?? [];
+    const old = this.serverHist.get(name);
+    if (!old || old.length === 0) return live;
+    const first = live[0]?.t ?? Infinity;
+    return [...old.filter((p) => p.t < first), ...live];
+  }
+
+  /** Fetches `windowMs` of history for a historized tag; failures are ignored (live data remains). */
+  async loadHistory(name: string, windowMs: number): Promise<void> {
+    if (this.infos.get(name)?.history !== true) return;
+    try {
+      const to = Date.now() + 1;
+      const url = `/api/v1/history?tag=${encodeURIComponent(name)}&from=${to - windowMs}&to=${to}&maxPoints=800`;
+      const res = await fetch(url);
+      if (!res.ok) return;
+      const body = (await res.json()) as { points: Array<{ t: number; v: number | null }> };
+      this.serverHist.set(
+        name,
+        body.points.map((p) => ({ t: p.t, v: p.v })),
+      );
+    } catch {
+      /* optional */
+    }
   }
 
   subscribeTag = (name: string) => (cb: () => void) => {

@@ -66,6 +66,37 @@ function lineOf(doc: Document.Parsed, lc: LineCounter, ptr: string): number | un
   return undefined;
 }
 
+function toProjectDef(
+  d: Partial<ProjectDef> & { name: string } & Record<string, unknown>,
+): ProjectDef {
+  const st = d.storage as
+    | {
+        driver: 'sqlite';
+        path?: string;
+        retention?: { history?: number | string; journal?: number | string };
+      }
+    | undefined;
+  const ms = (v: number | string | undefined, dflt: string) => parseDuration(v ?? dflt);
+  return {
+    name: d.name,
+    ...(d.description ? { description: d.description } : {}),
+    server: { host: d.server?.host ?? '127.0.0.1', port: d.server?.port ?? 8080 },
+    plugins: d.plugins ?? [],
+    ...(st
+      ? {
+          storage: {
+            driver: st.driver,
+            path: st.path ?? 'data/openscada.db',
+            retention: {
+              historyMs: ms(st.retention?.history, '365d'),
+              journalMs: ms(st.retention?.journal, '730d'),
+            },
+          },
+        }
+      : {}),
+  };
+}
+
 interface Parsed {
   data: unknown;
   doc: Document.Parsed;
@@ -137,13 +168,7 @@ export function loadProjectHeader(dir: string): ProjectDef {
   const rel = path.basename(file);
   const p = parseFile(file, rel, issues);
   if (!p || !validate('project', p, rel, issues)) throw new ConfigError(issues);
-  const d = p.data as Partial<ProjectDef> & { name: string };
-  return {
-    name: d.name,
-    ...(d.description ? { description: d.description } : {}),
-    server: { host: d.server?.host ?? '127.0.0.1', port: d.server?.port ?? 8080 },
-    plugins: d.plugins ?? [],
-  };
+  return toProjectDef(p.data as never);
 }
 
 /**
@@ -177,13 +202,7 @@ export function loadProject(
   } else {
     const p = parseFile(projFile, rel(projFile), issues);
     if (p && validate('project', p, rel(projFile), issues)) {
-      const d = p.data as Partial<ProjectDef> & { name: string };
-      project = {
-        name: d.name,
-        ...(d.description ? { description: d.description } : {}),
-        server: { host: d.server?.host ?? '127.0.0.1', port: d.server?.port ?? 8080 },
-        plugins: d.plugins ?? [],
-      };
+      project = toProjectDef(p.data as never);
     }
   }
 
@@ -325,6 +344,19 @@ export function loadProject(
       if (db?.pct !== undefined && (range?.min === undefined || range?.max === undefined)) {
         bad('deadband', 'deadband.pct requires range.min and range.max');
       }
+      let history: TagDef['history'];
+      const h = t.history as
+        boolean | { mode?: 'change' | 'interval'; every?: number | string } | undefined;
+      if (h) {
+        if (t.type === 'string') bad('history', 'history is not available for string tags');
+        const mode = typeof h === 'object' ? (h.mode ?? 'change') : 'change';
+        let everyMs = 1000;
+        if (typeof h === 'object' && h.every !== undefined) everyMs = parseDuration(h.every);
+        if (mode === 'interval' && typeof h === 'object' && h.every === undefined)
+          bad('history', 'history.mode "interval" requires "every"');
+        if (everyMs < 100) bad('history/every', 'history.every must be at least 100 ms');
+        history = { mode, everyMs };
+      }
       tags.push({
         name,
         type: t.type as TagDef['type'],
@@ -342,6 +374,7 @@ export function loadProject(
         ...(db?.abs !== undefined ? { deadbandAbs: db.abs } : {}),
         ...(db?.pct !== undefined ? { deadbandPct: db.pct } : {}),
         ...(expression !== undefined ? { expression } : {}),
+        ...(history ? { history } : {}),
       });
     });
   }

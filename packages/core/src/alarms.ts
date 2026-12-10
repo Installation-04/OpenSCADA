@@ -20,6 +20,8 @@ export interface JournalQuery {
 export interface AlarmJournal {
   append(event: AlarmEvent): void | Promise<void>;
   query(q: JournalQuery): Promise<AlarmEvent[]>;
+  /** Highest event id stored, so that ids keep increasing across restarts. */
+  lastId?(): Promise<number>;
 }
 
 export class MemoryJournal implements AlarmJournal {
@@ -30,6 +32,10 @@ export class MemoryJournal implements AlarmJournal {
     this.events.push(e);
     if (this.events.length > this.capacity)
       this.events.splice(0, this.events.length - this.capacity);
+  }
+
+  async lastId(): Promise<number> {
+    return this.events[this.events.length - 1]?.id ?? 0;
   }
 
   async query(q: JournalQuery): Promise<AlarmEvent[]> {
@@ -302,13 +308,52 @@ export class AlarmEngine {
       } else i.firstOut = false;
     }
     this.record(i, 'activate');
-    d.escalate.forEach((step, idx) => {
-      const t = setTimeout(() => {
-        if (i.state === 'active_unack') this.record(i, 'escalate', { target: step.target });
-      }, step.afterMs);
+    this.armEscalation(i);
+  }
+
+  /** Escalation steps are relative to the activation time (also after a restore). */
+  private armEscalation(i: Instance): void {
+    const since = i.activatedAt ?? this.now();
+    i.def.escalate.forEach((step, idx) => {
+      const t = setTimeout(
+        () => {
+          if (i.state === 'active_unack') this.record(i, 'escalate', { target: step.target });
+        },
+        Math.max(0, step.afterMs - (this.now() - since)),
+      );
       t.unref?.();
       i.escTimers[idx] = t;
     });
+  }
+
+  /**
+   * Re-installs the persisted state after a restart (call before `start()`). Alarms that are still
+   * active are assumed to still hold their condition until the first evaluation says otherwise,
+   * so a condition that cleared while the server was down produces a normal "return" event.
+   * Unknown alarm names (removed from the configuration) are ignored.
+   */
+  restore(saved: AlarmSnapshot[], lastEventId: number): number {
+    this.eventId = Math.max(this.eventId, lastEventId);
+    let n = 0;
+    for (const s of saved) {
+      const i = this.inst.get(s.name);
+      if (!i) continue;
+      this.seq = Math.max(this.seq, s.seq);
+      i.count = s.count;
+      i.seq = s.seq;
+      if (s.state === 'normal') continue;
+      i.state = s.state;
+      i.raw = isActive(s.state);
+      i.firstOut = s.firstOut;
+      if (s.value !== undefined) i.value = s.value;
+      if (s.activatedAt !== undefined) i.activatedAt = s.activatedAt;
+      if (s.ackedAt !== undefined) i.ackedAt = s.ackedAt;
+      if (s.ackedBy) i.ackedBy = s.ackedBy;
+      if (s.returnedAt !== undefined) i.returnedAt = s.returnedAt;
+      if (s.state === 'active_unack') this.armEscalation(i);
+      n++;
+    }
+    return n;
   }
 
   private clearEscalation(i: Instance): void {

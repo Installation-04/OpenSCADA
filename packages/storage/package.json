@@ -1,0 +1,26 @@
+{
+  "name": "@openscada/storage",
+  "version": "0.1.0",
+  "description": "OpenSCADA persistence: SQL abstraction, SQLite (WAL) adapter, migrations, historian, alarm journal",
+  "license": "Apache-2.0",
+  "type": "module",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=22.13"
+  },
+  "dependencies": {
+    "@openscada/core": "workspace:*",
+    "@openscada/plugin-api": "workspace:*",
+    "@openscada/protocol": "workspace:*"
+  }
+}

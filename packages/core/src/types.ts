@@ -22,6 +22,14 @@ export interface TagDef {
   deadbandPct?: number;
   /** Makes the tag calculated (see expression.ts). */
   expression?: string;
+  /** Historization (see history.ts). Absent = not recorded. */
+  history?: HistoryConfig;
+}
+
+export interface HistoryConfig {
+  /** `change`: every published change; `interval`: a sample every `everyMs` (plus quality changes). */
+  mode: 'change' | 'interval';
+  everyMs: number;
 }
 
 export interface Scaling {
@@ -72,6 +80,19 @@ export interface ProjectDef {
   description?: string;
   server: { host: string; port: number };
   plugins: string[];
+  /** Persistence; absent = everything in memory (nothing survives a restart). */
+  storage?: StorageConfig;
+}
+
+export interface StorageConfig {
+  driver: 'sqlite';
+  /** Database file, relative to the project directory unless absolute. */
+  path: string;
+  retention: {
+    /** ms; 0 = keep forever */
+    historyMs: number;
+    journalMs: number;
+  };
 }
 
 export interface LoadedProject {

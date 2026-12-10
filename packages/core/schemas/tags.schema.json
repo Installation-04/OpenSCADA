@@ -114,6 +114,20 @@
               }
             }
           },
+          "history": {
+            "description": "Record this tag in the historian. `true` = on change. Numeric and boolean tags only.",
+            "oneOf": [
+              { "type": "boolean" },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "mode": { "enum": ["change", "interval"], "default": "change" },
+                  "every": { "$ref": "common.json#/$defs/duration" }
+                }
+              }
+            ]
+          },
           "expression": {
             "description": "Makes the tag calculated, e.g. \"{Tank1/Level} * 0.5\". Mutually exclusive with connection/address/initial.",
             "type": "string",

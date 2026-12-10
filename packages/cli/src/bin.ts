@@ -1,26 +1,33 @@
 #!/usr/bin/env node
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
 import { parseArgs } from 'node:util';
 import {
   ConfigError,
   PluginRegistry,
   importTagsCsv,
   loadProject,
+  loadProjectHeader,
   tagsToYaml,
   type ImportProfile,
 } from '@openscada/core';
 import simulator from '@openscada/driver-simulator';
 import { createServer, SERVER_VERSION } from '@openscada/server';
+import { openSqliteStorage } from '@openscada/storage';
 
 const USAGE = `OpenSCADA ${SERVER_VERSION}
 
 Usage:
   openscada validate <projectDir>
   openscada start <projectDir> [--host <addr>] [--port <n>] [--web-root <dir>]
+  openscada db info <projectDir>
+  openscada db backup <projectDir> <destination.db>
   openscada import-tags <file.csv> --connection <name> [--profile generic|studio5000]
                         [--scan <period>] [--out <tags.yaml>]
 
 validate  checks the project files against the JSON Schemas and cross-references
+db info    shows the size and row counts of the project's SQLite database
+db backup  consistent online copy of the database (safe while the server is running)
 start     runs the server (REST, WebSocket and WebUI); stop with Ctrl+C
 import-tags converts a CSV (generic columns, or a Studio 5000 tag export — experimental)
           to a tags/*.yaml file; warnings list what was skipped
@@ -40,7 +47,7 @@ async function main(): Promise<number> {
       help: { type: 'boolean', short: 'h' },
     },
   });
-  const [cmd, dir] = positionals;
+  const [cmd, dir, extra] = positionals;
   if (values.help || !cmd || !dir) {
     console.log(USAGE);
     return cmd || values.help ? 0 : 1;
@@ -52,7 +59,7 @@ async function main(): Promise<number> {
     try {
       const p = loadProject(dir, { knownDrivers: reg.driverNames() });
       console.log(
-        `OK: project "${p.project.name}" — ${p.connections.length} connection(s), ${p.tags.length} tag(s), ${p.alarms.length} alarm(s), ${p.screens.length} screen(s)`,
+        `OK: project "${p.project.name}" — ${p.connections.length} connection(s), ${p.tags.length} tag(s) (${p.tags.filter((t) => t.history).length} historized), ${p.alarms.length} alarm(s), ${p.screens.length} screen(s), storage: ${p.project.storage ? p.project.storage.driver : 'memory'}`,
       );
       return 0;
     } catch (e) {
@@ -62,6 +69,44 @@ async function main(): Promise<number> {
       }
       throw e;
     }
+  }
+
+  if (cmd === 'db') {
+    const project = extra;
+    if ((dir !== 'info' && dir !== 'backup') || !project || (dir === 'backup' && !positionals[3])) {
+      console.log(USAGE);
+      return 1;
+    }
+    const storage = loadProjectHeader(project).storage;
+    if (!storage) {
+      console.error('This project has no "storage" section: nothing is persisted.');
+      return 1;
+    }
+    const file = path.resolve(project, storage.path);
+    if (!existsSync(file)) {
+      console.error(`No database yet at ${file} (it is created when the server first starts).`);
+      return 1;
+    }
+    const s = await openSqliteStorage(file);
+    try {
+      if (dir === 'backup') {
+        const dest = path.resolve(positionals[3] as string);
+        if (existsSync(dest)) {
+          console.error(`${dest} already exists; refusing to overwrite.`);
+          return 1;
+        }
+        await s.backup(dest);
+        console.log(`Backup written to ${dest}`);
+      } else {
+        const st = await s.status();
+        console.log(
+          `${file}\n  size: ${((st.sizeBytes ?? 0) / 1048576).toFixed(2)} MiB\n  history samples: ${st.historyRows}\n  alarm journal events: ${st.journalRows}`,
+        );
+      }
+    } finally {
+      await s.close();
+    }
+    return 0;
   }
 
   if (cmd === 'import-tags') {

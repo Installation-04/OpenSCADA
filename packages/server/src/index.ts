@@ -7,9 +7,11 @@ import fastifyWebsocket from '@fastify/websocket';
 import { Runtime, consoleLogger, journalToCsv, type RuntimeOptions } from '@openscada/core';
 import simulator from '@openscada/driver-simulator';
 import type { Logger, Plugin } from '@openscada/plugin-api';
+import { openStorage } from '@openscada/storage';
 import {
   PROTOCOL_VERSION,
   type ClientMessage,
+  type HistoryResponse,
   type ServerInfo,
   type ServerMessage,
   type TagInfo,
@@ -33,7 +35,7 @@ export interface ServerOptions {
   plugins?: Plugin[];
   /** Fastify/pino request logging. */
   logger?: boolean;
-  runtime?: Pick<RuntimeOptions, 'connection' | 'staleCheckMs'>;
+  runtime?: Pick<RuntimeOptions, 'connection' | 'staleCheckMs' | 'storageConfig'>;
 }
 
 export interface OpenScadaServer {
@@ -70,6 +72,7 @@ export async function createServer(opts: ServerOptions): Promise<OpenScadaServer
   const runtime = await Runtime.create({
     projectDir: opts.projectDir,
     plugins: [simulator, ...(opts.plugins ?? [])],
+    storage: openStorage,
     logger: opts.logger ? logger : { ...logger, debug() {}, info() {} },
     ...opts.runtime,
   });
@@ -117,6 +120,7 @@ export async function createServer(opts: ServerOptions): Promise<OpenScadaServer
       groups: d.groups,
       ...(d.connection ? { connection: d.connection } : {}),
       ...(d.expression ? { calculated: true } : {}),
+      ...(d.history ? { history: true } : {}),
     })),
   );
   app.get('/api/v1/values', async () => runtime.registry.all());
@@ -126,6 +130,71 @@ export async function createServer(opts: ServerOptions): Promise<OpenScadaServer
     return snap ?? reply.code(404).send({ error: 'Unknown tag' });
   });
   app.get('/api/v1/connections', async () => runtime.connections());
+
+  // Storage and history
+  app.get('/api/v1/storage', async () => runtime.storageStatus());
+  app.get(
+    '/api/v1/history',
+    {
+      schema: {
+        querystring: {
+          type: 'object',
+          required: ['tag'],
+          properties: {
+            tag: { type: 'string', minLength: 1, maxLength: 200 },
+            from: { type: 'string', maxLength: 40 },
+            to: { type: 'string', maxLength: 40 },
+            maxPoints: { type: 'integer', minimum: 2, maximum: 20_000 },
+            format: { enum: ['json', 'csv'] },
+          },
+        },
+      },
+    },
+    async (req, reply) => {
+      const q = req.query as {
+        tag: string;
+        from?: string;
+        to?: string;
+        maxPoints?: number;
+        format?: string;
+      };
+      const def = runtime.registry.defs().find((d) => d.name === q.tag);
+      if (!def) return reply.code(404).send({ error: 'Unknown tag' });
+      if (!def.history || !runtime.storage)
+        return reply.code(404).send({ error: 'This tag is not historized' });
+      const now = Date.now();
+      const parse = (v: string | undefined, dflt: number) =>
+        v === undefined ? dflt : /^-?\d+$/.test(v) ? Number(v) : Date.parse(v);
+      const to = parse(q.to, now + 1);
+      const from = parse(q.from, to - 3_600_000);
+      if (Number.isNaN(from) || Number.isNaN(to) || from >= to) {
+        return reply
+          .code(400)
+          .send({ error: 'from/to must be ISO 8601 dates or epoch ms, with from < to' });
+      }
+      const csv = q.format === 'csv';
+      const res = await runtime.storage.historian.query({
+        tag: q.tag,
+        from,
+        to,
+        maxPoints: q.maxPoints ?? (csv ? 20_000 : 1000),
+      });
+      if (csv) {
+        const rows = res.points.map(
+          (p) =>
+            `${new Date(p.t).toISOString()},${p.v ?? ''},${p.q}` +
+            (res.bucketMs ? `,${p.min ?? ''},${p.max ?? ''}` : ''),
+        );
+        const header = 'time,value,quality' + (res.bucketMs ? ',min,max' : '');
+        return reply
+          .type('text/csv; charset=utf-8')
+          .header('content-disposition', 'attachment; filename="history.csv"')
+          .send([header, ...rows].join('\r\n') + '\r\n');
+      }
+      const out: HistoryResponse = { tag: q.tag, from, to, ...res };
+      return out;
+    },
+  );
 
   // Alarms
   app.get(

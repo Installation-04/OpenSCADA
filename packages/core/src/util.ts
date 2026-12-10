@@ -1,11 +1,11 @@
 import type { Logger } from '@openscada/plugin-api';
 
-const UNIT_MS: Record<string, number> = { ms: 1, s: 1000, m: 60_000, h: 3_600_000 };
+const UNIT_MS: Record<string, number> = { ms: 1, s: 1000, m: 60_000, h: 3_600_000, d: 86_400_000 };
 
 /** Parses `500`, `"500ms"`, `"2s"`, `"1.5m"` into milliseconds. */
 export function parseDuration(value: number | string): number {
   if (typeof value === 'number') return value;
-  const m = /^([0-9]+(?:\.[0-9]+)?)(ms|s|m|h)$/.exec(value);
+  const m = /^([0-9]+(?:\.[0-9]+)?)(ms|s|m|h|d)$/.exec(value);
   if (!m) throw new Error(`Invalid duration: ${value}`);
   return Math.round(Number(m[1]) * (UNIT_MS[m[2] as string] as number));
 }

@@ -2,10 +2,10 @@
   "$id": "https://openscada.dev/schemas/common.json",
   "$defs": {
     "duration": {
-      "description": "Duration: number of milliseconds, or a string such as \"500ms\", \"2s\", \"1m\".",
+      "description": "Duration: number of milliseconds, or a string such as \"500ms\", \"2s\", \"1m\", \"7d\".",
       "oneOf": [
         { "type": "integer", "minimum": 1 },
-        { "type": "string", "pattern": "^[0-9]+(\\.[0-9]+)?(ms|s|m|h)$" }
+        { "type": "string", "pattern": "^[0-9]+(\\.[0-9]+)?(ms|s|m|h|d)$" }
       ]
     },
     "tagName": {

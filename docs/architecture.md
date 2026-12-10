@@ -40,19 +40,19 @@ Principes structurants :
 
 ## 2. Pile technologique (justification)
 
-| Sujet         | Choix                                                                                 | Pourquoi / alternative                                                                                                        |
-| ------------- | ------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| Langage       | TypeScript strict partout                                                             | Un seul langage, types partagés client/serveur/plugins.                                                                       |
-| Serveur       | Node.js LTS (≥ 22) + **Fastify** + `ws`                                               | Fastify : validation par schéma intégrée (JSON Schema), plugins, bonnes performances.                                         |
-| Client        | React + Vite                                                                          | Écosystème d'éditeurs/graphes ; le rendu SCADA est du SVG/Canvas, pas dépendant du framework.                                 |
-| Monorepo      | pnpm workspaces                                                                       | Simple, rapide, bonne gestion des paquets internes.                                                                           |
-| Validation    | JSON Schema (Ajv) généré depuis les types (ou l'inverse)                              | Une source de vérité par format ; messages d'erreur localisés avec chemin.                                                    |
-| SQL           | **Kysely** (builder typé + migrations) au-dessus d'adaptateurs de dialecte            | Dialectes SQLite/PostgreSQL/MySQL/MSSQL existants ; Oracle via un dialecte maison (voir §8).                                  |
-| SQLite        | `better-sqlite3`, mode WAL **[H]**                                                    | Binaires précompilés pour Windows/Linux/macOS (x64/arm64) à confirmer en CI ; repli possible vers `node:sqlite` quand stable. |
-| Tests         | Vitest (unitaires/intégration), Playwright (E2E), conteneurs de test (Testcontainers) |                                                                                                                               |
-| Qualité       | ESLint, Prettier, `tsc --noEmit`, contrôle des licences                               |                                                                                                                               |
-| CI/CD         | GitHub Actions (Linux, Windows, macOS ; Docker buildx amd64+arm64)                    |                                                                                                                               |
-| Client bureau | **Tauri 2** (recommandé) ; repli Electron                                             | Voir §11.3.                                                                                                                   |
+| Sujet         | Choix                                                                                 | Pourquoi / alternative                                                                                                                              |
+| ------------- | ------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Langage       | TypeScript strict partout                                                             | Un seul langage, types partagés client/serveur/plugins.                                                                                             |
+| Serveur       | Node.js LTS (≥ 22) + **Fastify** + `ws`                                               | Fastify : validation par schéma intégrée (JSON Schema), plugins, bonnes performances.                                                               |
+| Client        | React + Vite                                                                          | Écosystème d'éditeurs/graphes ; le rendu SCADA est du SVG/Canvas, pas dépendant du framework.                                                       |
+| Monorepo      | pnpm workspaces                                                                       | Simple, rapide, bonne gestion des paquets internes.                                                                                                 |
+| Validation    | JSON Schema (Ajv) généré depuis les types (ou l'inverse)                              | Une source de vérité par format ; messages d'erreur localisés avec chemin.                                                                          |
+| SQL           | ~~Kysely~~ → **couche SQL maison mince** (`SqlDatabase`) + migrations versionnées     | Révisé au jalon 3 : une douzaine d'instructions portables ; un builder ajouterait une grosse dépendance sans gain (voir jalon 3).                   |
+| SQLite        | ~~`better-sqlite3`~~ → **`node:sqlite`** (intégré à Node ≥ 22.13), mode WAL           | Révisé au jalon 3 : aucun module natif à compiler/signer (Windows, arm64, Docker). Encore « expérimental » côté Node, isolé derrière `SqlDatabase`. |
+| Tests         | Vitest (unitaires/intégration), Playwright (E2E), conteneurs de test (Testcontainers) |                                                                                                                                                     |
+| Qualité       | ESLint, Prettier, `tsc --noEmit`, contrôle des licences                               |                                                                                                                                                     |
+| CI/CD         | GitHub Actions (Linux, Windows, macOS ; Docker buildx amd64+arm64)                    |                                                                                                                                                     |
+| Client bureau | **Tauri 2** (recommandé) ; repli Electron                                             | Voir §11.3.                                                                                                                                         |
 
 Je ne propose pas de changer la pile suggérée ; les seuls ajouts sont Kysely, Ajv et Tauri.
 
@@ -367,7 +367,7 @@ L'ordre est ajustable ; le jalon 8 peut passer avant 6 si tu veux un livrable in
 - **[H]** Windows 10/11 et Windows Server 2019+ (64 bits) ; Linux x64/arm64 ; macOS en support secondaire.
 - **[H]** Les utilisateurs et l'historique ne sont pas stockés dans le dépôt de config.
 - **Risque** : la couverture de 11+ protocoles et ~40 intégrations est très large. Bibliothèques tierces à évaluer (licence, maintenance, performance) pour chaque protocole avant de s'engager : p. ex. OPC UA (`node-opcua`), Modbus (`modbus-serial`), EtherNet/IP, S7 — **je n'ai pas encore vérifié licences, versions ni états de maintenance** ; ce sera fait et documenté dans une fiche « choix de bibliothèque » au début de chaque jalon de driver, avec liens vers les sources officielles.
-- **Risque** : binaires natifs (`better-sqlite3`, Tauri) = matrices de CI plus lourdes.
+- **Risque** : binaires natifs (Tauri; SQLite n'en demande plus depuis le jalon 3) = matrices de CI plus lourdes.
 - **Risque** : exposition réseau sans authentification avant le jalon 6 : jusque-là, le serveur n'écoute que sur `127.0.0.1` par défaut.
 - **Risque** : EtherNet/IP/ControlLogix sans matériel de test ; format exact d'export de tags Studio 5000 à valider sur de vrais fichiers.
 

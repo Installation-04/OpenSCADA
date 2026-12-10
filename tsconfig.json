@@ -4,6 +4,7 @@
     { "path": "packages/plugin-api" },
     { "path": "packages/protocol" },
     { "path": "packages/core" },
+    { "path": "packages/storage" },
     { "path": "plugins/driver-simulator" },
     { "path": "packages/server" },
     { "path": "packages/cli" }

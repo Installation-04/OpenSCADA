@@ -1,12 +1,12 @@
 # Feuille de route
 
-Un jalon = un commit sur le PR (voir les notes de chaque jalon). État : **jalons 1 et 2 livrés (alpha)**.
+Un jalon = un commit sur le PR (voir les notes de chaque jalon). État : **jalons 1 à 3 livrés (alpha)**.
 
 | #   | Contenu                                               | État                                                            |
 | --- | ----------------------------------------------------- | --------------------------------------------------------------- |
 | 1   | Squelette, cœur, API de plugin, simulateur, 3 widgets | **livré** — [détails](../docs/milestones/01-skeleton.md)        |
 | 2   | Tags complets, CSV, calculs, alarmes                  | **livré** — [détails](../docs/milestones/02-tags-and-alarms.md) |
-| 3   | Stockage SQLite + abstraction SQL                     | à faire                                                         |
+| 3   | Stockage SQLite + abstraction SQL                     | **livré** — [détails](../docs/milestones/03-storage.md)         |
 | 4   | Drivers OPC UA et Modbus                              | à faire                                                         |
 | 5   | Éditeur d'écrans                                      | à faire                                                         |
 | 6   | Authentification et rôles                             | à faire                                                         |

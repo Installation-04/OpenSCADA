@@ -50,6 +50,15 @@ export function Trend({ props, width, height }: WidgetProps) {
     const id = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(id);
   }, []);
+  // Older data comes from the server historian; the live buffer covers the most recent minutes.
+  const tagKey = tags.join('\u0000');
+  const infoVersion = store.infoVersion;
+  useEffect(() => {
+    const load = () => tags.forEach((n) => void store.loadHistory(n, windowMs));
+    load();
+    const id = setInterval(load, Math.max(15_000, windowMs / 40));
+    return () => clearInterval(id);
+  }, [store, tagKey, windowMs, infoVersion]);
 
   const from = now - windowMs;
   const data = tags.map((n) => segments(store.history(n), from, now));
@@ -90,7 +99,12 @@ export function Trend({ props, width, height }: WidgetProps) {
         {props.title as string | undefined}
       </text>
       <text x={padL} y={height - 6} className="axis">
-        -{Math.round(windowMs / 1000)} s
+        -
+        {windowMs >= 3_600_000
+          ? `${+(windowMs / 3_600_000).toFixed(1)} h`
+          : windowMs >= 120_000
+            ? `${Math.round(windowMs / 60_000)} min`
+            : `${Math.round(windowMs / 1000)} s`}
       </text>
       <text x={padL + w} y={height - 6} textAnchor="end" className="axis">
         now

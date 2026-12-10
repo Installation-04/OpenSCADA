@@ -16,6 +16,37 @@
         "port": { "type": "integer", "minimum": 1, "maximum": 65535, "default": 8080 }
       }
     },
+    "storage": {
+      "description": "Where history, the alarm journal and alarm state are persisted. Omit to keep everything in memory.",
+      "type": "object",
+      "required": ["driver"],
+      "additionalProperties": false,
+      "properties": {
+        "driver": { "enum": ["sqlite"] },
+        "path": {
+          "description": "SQLite database file (WAL mode), relative to the project directory unless absolute.",
+          "type": "string",
+          "minLength": 1,
+          "default": "data/openscada.db"
+        },
+        "retention": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "history": {
+              "description": "How long history samples are kept (0 = forever).",
+              "oneOf": [{ "const": 0 }, { "$ref": "common.json#/$defs/duration" }],
+              "default": "365d"
+            },
+            "journal": {
+              "description": "How long alarm journal events are kept (0 = forever).",
+              "oneOf": [{ "const": 0 }, { "$ref": "common.json#/$defs/duration" }],
+              "default": "730d"
+            }
+          }
+        }
+      }
+    },
     "plugins": {
       "description": "Extra plugin directories (each containing openscada-plugin.json), relative to the project.",
       "type": "array",

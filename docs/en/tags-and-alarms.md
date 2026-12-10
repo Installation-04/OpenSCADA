@@ -92,7 +92,7 @@ alarms:
 - **Bad or stale data never raises or clears** a `limit`, `deviation`, `rate` or `state` alarm (the state is held). Use a `quality` alarm to be told about bad data.
 - **First-out**: the first alarm to activate in a `group` while the group had no active alarm is flagged until the group starts a new burst. Activation order is kept in `seq`.
 - **Escalation**: if an alarm is still unacknowledged after `after`, an `escalate` event naming `target` is journalled and published on the event bus. Delivering notifications (e-mail, Telegram…) comes with the notifications milestone.
-- **Journal**: every activation, acknowledgement, return and escalation is recorded (who, when, value, comment). In milestone 2 the journal is **in memory only** (last 10 000 events, lost at restart); the SQL journal arrives with milestone 3.
+- **Journal**: every activation, acknowledgement, return and escalation is recorded (who, when, value, comment). With a `storage` section the journal and the alarm states are **persisted** (see [storage](storage.md)); without one they stay in memory (last 10 000 events, lost at restart).
 
 ## API
 

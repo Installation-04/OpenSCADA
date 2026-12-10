@@ -17,7 +17,8 @@ export default defineConfig({
   },
   webServer: [
     {
-      command: `node ../packages/cli/dist/bin.js start ../examples/demo --port ${PORT}`,
+      // start from an empty database so runs are reproducible
+      command: `node -e "require('fs').rmSync('../examples/demo/data',{recursive:true,force:true})" && node ../packages/cli/dist/bin.js start ../examples/demo --port ${PORT}`,
       url: `http://127.0.0.1:${PORT}/healthz`,
       reuseExistingServer: !process.env.CI,
       timeout: 30_000,

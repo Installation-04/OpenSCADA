@@ -1,14 +1,16 @@
 import path from 'node:path';
 import type { Logger, Plugin } from '@openscada/plugin-api';
-import type { ConnectionStatus } from '@openscada/protocol';
+import type { ConnectionStatus, StorageStatus } from '@openscada/protocol';
 import { AlarmEngine, MemoryJournal, type AlarmJournal } from './alarms.js';
 import { CalcEngine } from './calc.js';
 import { loadProject, loadProjectHeader } from './config/load.js';
 import { ConnectionRunner, type ConnectionOptions } from './connection.js';
 import { EventBus } from './events.js';
+import { HistoryRecorder } from './history.js';
 import { PluginError, PluginRegistry } from './plugins.js';
 import { TagRegistry } from './registry.js';
-import type { LoadedProject } from './types.js';
+import type { Storage, StorageFactory } from './storage.js';
+import type { LoadedProject, StorageConfig } from './types.js';
 import { silentLogger } from './util.js';
 import { writeTag, type WriteOutcome } from './write.js';
 
@@ -18,8 +20,12 @@ export interface RuntimeOptions {
   plugins?: Plugin[];
   logger?: Logger;
   connection?: ConnectionOptions;
-  /** Where alarm events are recorded (default: in-memory). */
+  /** Where alarm events are recorded (default: the storage's journal, else in memory). */
   journal?: AlarmJournal;
+  /** Opens the persistence layer described by the project's `storage` section. */
+  storage?: StorageFactory;
+  /** Overrides the project's `storage` section (tests, CLI flags). */
+  storageConfig?: StorageConfig;
   /** Stale detection check period, ms (default 500). */
   staleCheckMs?: number;
 }
@@ -31,6 +37,12 @@ export class Runtime {
   readonly journal: AlarmJournal;
   readonly calc: CalcEngine;
   readonly alarms: AlarmEngine;
+  readonly recorder: HistoryRecorder | undefined;
+  /** Undefined when nothing is persisted (no `storage` section). */
+  readonly storage: Storage | undefined;
+  private pruneTimer: NodeJS.Timeout | undefined;
+  private offAlarmState: (() => void) | undefined;
+  private alarmStateWrites: Promise<void> = Promise.resolve();
   private staleTimer: NodeJS.Timeout | undefined;
   private started = false;
 
@@ -39,9 +51,11 @@ export class Runtime {
     readonly pluginRegistry: PluginRegistry,
     private readonly opts: RuntimeOptions,
     readonly logger: Logger,
+    storage?: Storage,
   ) {
     this.registry = new TagRegistry(this.bus);
-    this.journal = opts.journal ?? new MemoryJournal();
+    this.storage = storage;
+    this.journal = opts.journal ?? storage?.journal ?? new MemoryJournal();
     this.calc = new CalcEngine(
       this.registry,
       this.bus,
@@ -59,6 +73,15 @@ export class Runtime {
       },
       project.alarms,
     );
+    if (storage) {
+      this.recorder = new HistoryRecorder({
+        registry: this.registry,
+        bus: this.bus,
+        store: storage.historian,
+        tags: project.tags,
+        logger,
+      });
+    }
   }
 
   /** Loads plugins and the project (validated), builds the runtime. Does not start acquisition. */
@@ -76,7 +99,26 @@ export class Runtime {
       knownDrivers: plugins.driverNames(),
       knownFunctions: plugins.functions,
     });
-    const rt = new Runtime(project, plugins, opts, logger);
+    const storageCfg = opts.storageConfig ?? project.project.storage;
+    const storage =
+      storageCfg && opts.storage
+        ? await opts.storage(storageCfg, { projectDir: project.dir, logger })
+        : undefined;
+    if (storageCfg && !opts.storage)
+      logger.warn('project declares storage but no storage factory was provided; using memory');
+    let rt: Runtime;
+    try {
+      rt = new Runtime(project, plugins, opts, logger, storage);
+      if (storage) {
+        const saved = await storage.alarmState.load();
+        const lastId = (await rt.journal.lastId?.()) ?? 0;
+        const n = rt.alarms.restore(saved, lastId);
+        if (n > 0) logger.info('restored alarm state', { alarms: n });
+      }
+    } catch (err) {
+      await storage?.close().catch(() => undefined);
+      throw err;
+    }
     for (const t of project.tags) rt.registry.define(t);
 
     for (const c of project.connections) {
@@ -98,6 +140,7 @@ export class Runtime {
     this.started = true;
     this.calc.start();
     this.alarms.start();
+    if (this.storage) this.startPersistence(this.storage);
     for (const r of this.runners.values()) r.start();
     this.staleTimer = setInterval(
       () => this.registry.checkStale((d) => Math.max(3 * d.scanMs, 2000)),
@@ -113,6 +156,62 @@ export class Runtime {
     this.alarms.stop();
     this.calc.stop();
     await Promise.all([...this.runners.values()].map((r) => r.stop()));
+    clearInterval(this.pruneTimer);
+    this.offAlarmState?.();
+    await this.recorder?.stop();
+    await this.alarmStateWrites;
+    await this.storage?.close();
+  }
+
+  private startPersistence(storage: Storage): void {
+    // Alarm state is written on every change, in order; failures are logged, never thrown.
+    this.offAlarmState = this.bus.on('alarm.changed', (snap) => {
+      this.alarmStateWrites = this.alarmStateWrites
+        .then(() => storage.alarmState.save(snap))
+        .catch((err: unknown) =>
+          this.logger.error('alarm state write failed', {
+            alarm: snap.name,
+            error: err instanceof Error ? err.message : String(err),
+          }),
+        );
+    });
+    this.recorder?.start();
+    const retention = (this.opts.storageConfig ?? this.project.project.storage)?.retention;
+    if (retention && (retention.historyMs > 0 || retention.journalMs > 0)) {
+      const prune = () =>
+        storage.prune(retention).then(
+          (n) => {
+            if (n.history || n.journal) this.logger.info('storage pruned', { ...n });
+          },
+          (err: unknown) =>
+            this.logger.error('storage prune failed', {
+              error: err instanceof Error ? err.message : String(err),
+            }),
+        );
+      void prune();
+      this.pruneTimer = setInterval(() => void prune(), 3_600_000);
+      this.pruneTimer.unref();
+    }
+  }
+
+  async storageStatus(): Promise<StorageStatus> {
+    const rec = this.recorder?.stats();
+    const base = { queued: rec?.queued ?? 0, dropped: rec?.dropped ?? 0 };
+    if (!this.storage) return { driver: 'memory', ...base };
+    let extra: Awaited<ReturnType<Storage['status']>> = {};
+    let err: string | undefined = rec?.lastError;
+    try {
+      extra = await this.storage.status();
+    } catch (e) {
+      err = e instanceof Error ? e.message : String(e);
+    }
+    return {
+      driver: this.storage.driver,
+      location: this.storage.location,
+      ...extra,
+      ...base,
+      ...(err ? { lastError: err } : {}),
+    };
   }
 
   connections(): ConnectionStatus[] {

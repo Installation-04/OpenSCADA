@@ -68,3 +68,23 @@ test('demo shows scaled and calculated values and an alarm table', async ({ page
   await expect(page.getByTestId('value-Tank1/Volume')).toContainText('m3');
   await expect(page.getByTestId('alarm-table')).toBeVisible();
 });
+
+test('history is recorded in SQLite and served over REST', async ({ request }) => {
+  // Tank1/Level is sampled every 2 s and flushed every second.
+  await expect
+    .poll(
+      async () => {
+        const r = await request.get('/api/v1/history?tag=Tank1/Level&from=-3600000');
+        if (!r.ok()) return 0;
+        return ((await r.json()) as { points: unknown[] }).points.length;
+      },
+      { timeout: 15_000 },
+    )
+    .toBeGreaterThanOrEqual(2);
+  const st = (await (await request.get('/api/v1/storage')).json()) as {
+    driver: string;
+    sizeBytes: number;
+  };
+  expect(st.driver).toBe('sqlite');
+  expect(st.sizeBytes).toBeGreaterThan(0);
+});

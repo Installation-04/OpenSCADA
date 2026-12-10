@@ -47,6 +47,9 @@ importers:
       '@openscada/server':
         specifier: workspace:*
         version: link:../server
+      '@openscada/storage':
+        specifier: workspace:*
+        version: link:../storage
 
   packages/core:
     dependencies:
@@ -94,6 +97,9 @@ importers:
       '@openscada/protocol':
         specifier: workspace:*
         version: link:../protocol
+      '@openscada/storage':
+        specifier: workspace:*
+        version: link:../storage
       fastify:
         specifier: ^5.0.0
         version: 5.12.8
@@ -104,6 +110,18 @@ importers:
       ws:
         specifier: ^8.18.0
         version: 8.23.2
+
+  packages/storage:
+    dependencies:
+      '@openscada/core':
+        specifier: workspace:*
+        version: link:../core
+      '@openscada/plugin-api':
+        specifier: workspace:*
+        version: link:../plugin-api
+      '@openscada/protocol':
+        specifier: workspace:*
+        version: link:../protocol
 
   packages/web:
     dependencies:

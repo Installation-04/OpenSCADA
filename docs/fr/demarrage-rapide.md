@@ -36,6 +36,6 @@ Les JSON Schemas (autocomplétion dans l'éditeur) sont dans `packages/core/sche
 
 Par défaut, le serveur n'écoute que sur `127.0.0.1`. Si tu le lies à une autre adresse (`--host 0.0.0.0`), **toutes les écritures sont refusées**, car l'authentification n'existe pas encore (jalon 6). Ne l'expose pas à un réseau non fiable.
 
-## Limites du jalon 1
+## Limites actuelles
 
-Seul le driver simulateur existe; pas d'historique persistant (les tendances couvrent ce que le navigateur a reçu depuis l'ouverture de la page; le journal d'alarmes est en mémoire), pas d'authentification, pas de HTTPS. Voir la [feuille de route](../../wiki/Feuille-de-route.md).
+Seul le driver simulateur existe; pas d'authentification ni de HTTPS. L'historique et le journal d'alarmes ne persistent que si le projet a une section `storage` (c'est le cas de la démo; voir [stockage](stockage.md)). Voir la [feuille de route](../../wiki/Feuille-de-route.md).

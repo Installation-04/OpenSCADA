@@ -36,6 +36,6 @@ JSON Schemas for editor auto-completion are in `packages/core/schemas/` (see the
 
 By default the server listens on `127.0.0.1`. If you bind another address (`--host 0.0.0.0`), **all writes are refused**, because authentication does not exist yet (milestone 6). Do not expose it to an untrusted network.
 
-## Milestone 1 limitations
+## Current limitations
 
-Only the simulator driver exists; there is no persistent history (trends cover what the browser received since the page was opened; the alarm journal is in memory), no authentication, no HTTPS. See the [roadmap](../../wiki/Feuille-de-route.md).
+Only the simulator driver exists; there is no authentication and no HTTPS. History and the alarm journal persist only when the project has a `storage` section (the demo does; see [storage](storage.md)). See the [roadmap](../../wiki/Feuille-de-route.md).
