@@ -132,4 +132,15 @@ describe('real drivers through the server (each in its own worker thread)', () =
     await startModbus();
     await expect.poll(async () => (await tag('Mb/Temp')).quality, { timeout: 20_000 }).toBe('good');
   }, 60_000);
+
+  it('OPC UA: server stops (abruptly) and comes back; the worker contains library errors', async () => {
+    const port = opc.port;
+    await opc.stop();
+    await expect.poll(async () => (await tag('Ua/Level')).quality, { timeout: 40_000 }).toBe('bad');
+    expect((await tag('Mb/Temp')).quality).toBe('good'); // unaffected
+    opc = await startOpcServer({ port });
+    await expect
+      .poll(async () => await tag('Ua/Level'), { timeout: 40_000 })
+      .toMatchObject({ quality: 'good', value: 12.5 });
+  }, 120_000);
 });

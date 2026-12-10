@@ -9,6 +9,17 @@ if (!port) throw new Error('driver-worker must run in a worker thread');
 const send = (m: ToMain) => port.postMessage(m);
 const init = workerData as WorkerInit;
 
+// Client libraries sometimes leave a promise unhandled when a link breaks. That must not kill a
+// worker whose driver is otherwise fine: log it (the core judges health by the driver's own calls).
+process.on('unhandledRejection', (reason) =>
+  send({
+    t: 'log',
+    level: 'warn',
+    msg: 'unhandled rejection in driver',
+    data: { reason: String(reason) },
+  }),
+);
+
 const errText = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 let driver: Driver | undefined;
