@@ -115,6 +115,15 @@ export class TagRegistry {
     return true;
   }
 
+  /**
+   * Confirms that a good value is still current without publishing a change. Used for
+   * subscription-based drivers, which only send updates when a value changes.
+   */
+  touch(name: string): void {
+    const e = this.entries.get(name);
+    if (e && e.snap.quality === 'good') e.updatedAt = this.now();
+  }
+
   /** Marks connection-bound tags `stale` when no update arrived within `staleAfterMs(def)`. */
   checkStale(staleAfterMs: (def: TagDef) => number): void {
     const t = this.now();

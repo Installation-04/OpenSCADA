@@ -72,6 +72,8 @@ export interface ConnectionDef {
   driver: string;
   enabled: boolean;
   description?: string;
+  /** `worker` isolates the driver in a worker thread; absent = the driver's default. */
+  isolation?: 'worker' | 'inline';
   options: Record<string, unknown>;
 }
 

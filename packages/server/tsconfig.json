@@ -7,6 +7,8 @@
     { "path": "../protocol" },
     { "path": "../core" },
     { "path": "../storage" },
-    { "path": "../../plugins/driver-simulator" }
+    { "path": "../../plugins/driver-simulator" },
+    { "path": "../../plugins/driver-modbus" },
+    { "path": "../../plugins/driver-opcua" }
   ]
 }

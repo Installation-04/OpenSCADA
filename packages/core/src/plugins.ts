@@ -65,6 +65,11 @@ export class PluginRegistry implements PluginHost {
     return this.drivers.get(protocol);
   }
 
+  /** Options schemas of all drivers, for configuration validation. */
+  driverSchemas(): Map<string, object> {
+    return new Map([...this.drivers].map(([k, f]) => [k, f.optionsSchema]));
+  }
+
   driverNames(): string[] {
     return [...this.drivers.keys()].sort();
   }

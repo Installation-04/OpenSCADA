@@ -5,6 +5,8 @@ import fastify, { type FastifyInstance } from 'fastify';
 import fastifyStatic from '@fastify/static';
 import fastifyWebsocket from '@fastify/websocket';
 import { Runtime, consoleLogger, journalToCsv, type RuntimeOptions } from '@openscada/core';
+import modbus from '@openscada/driver-modbus';
+import opcua from '@openscada/driver-opcua';
 import simulator from '@openscada/driver-simulator';
 import type { Logger, Plugin } from '@openscada/plugin-api';
 import { openStorage } from '@openscada/storage';
@@ -71,7 +73,7 @@ export async function createServer(opts: ServerOptions): Promise<OpenScadaServer
 
   const runtime = await Runtime.create({
     projectDir: opts.projectDir,
-    plugins: [simulator, ...(opts.plugins ?? [])],
+    plugins: [simulator, modbus, opcua, ...(opts.plugins ?? [])],
     storage: openStorage,
     logger: opts.logger ? logger : { ...logger, debug() {}, info() {} },
     ...opts.runtime,

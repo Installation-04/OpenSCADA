@@ -220,8 +220,16 @@ export class ConnectionRunner {
         (updates) => {
           if (gen === this.generation) this.apply(updates, byAddress);
         },
-        { samplingMs: sampling },
+        { samplingMs: sampling, onError: (err) => this.fail(err, gen) },
       );
+      // Subscriptions only report changes: while the session is healthy, unchanged values are
+      // still current. A dead link ends the subscription (onError), which stops this timer.
+      const touch = setInterval(() => {
+        if (this.stopped || gen !== this.generation) return;
+        for (const t of this.tags) this.registry.touch(t.name);
+      }, 500);
+      touch.unref();
+      this.timers.add(touch);
       return;
     }
 

@@ -188,6 +188,7 @@ export class SimulatorDriver implements Driver {
 
 export const simulatorFactory: DriverFactory = {
   protocol: 'simulator',
+  workerEntry: import.meta.url,
   optionsSchema: {
     type: 'object',
     properties: {

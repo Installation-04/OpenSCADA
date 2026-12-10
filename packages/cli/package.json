@@ -12,6 +12,8 @@
   ],
   "dependencies": {
     "@openscada/core": "workspace:*",
+    "@openscada/driver-modbus": "workspace:*",
+    "@openscada/driver-opcua": "workspace:*",
     "@openscada/driver-simulator": "workspace:*",
     "@openscada/plugin-api": "workspace:*",
     "@openscada/server": "workspace:*",

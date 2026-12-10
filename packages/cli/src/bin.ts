@@ -4,6 +4,7 @@ import path from 'node:path';
 import { parseArgs } from 'node:util';
 import {
   ConfigError,
+  consoleLogger,
   PluginRegistry,
   importTagsCsv,
   loadProject,
@@ -11,6 +12,8 @@ import {
   tagsToYaml,
   type ImportProfile,
 } from '@openscada/core';
+import modbus from '@openscada/driver-modbus';
+import opcua from '@openscada/driver-opcua';
 import simulator from '@openscada/driver-simulator';
 import { createServer, SERVER_VERSION } from '@openscada/server';
 import { openSqliteStorage } from '@openscada/storage';
@@ -22,10 +25,13 @@ Usage:
   openscada start <projectDir> [--host <addr>] [--port <n>] [--web-root <dir>]
   openscada db info <projectDir>
   openscada db backup <projectDir> <destination.db>
+  openscada browse <projectDir> <connection> [<node>]
   openscada import-tags <file.csv> --connection <name> [--profile generic|studio5000]
                         [--scan <period>] [--out <tags.yaml>]
 
 validate  checks the project files against the JSON Schemas and cross-references
+browse     lists what a connection's device exposes (OPC UA address space), one level at a time;
+          the printed node ids can be used as tag addresses
 db info    shows the size and row counts of the project's SQLite database
 db backup  consistent online copy of the database (safe while the server is running)
 start     runs the server (REST, WebSocket and WebUI); stop with Ctrl+C
@@ -47,7 +53,7 @@ async function main(): Promise<number> {
       help: { type: 'boolean', short: 'h' },
     },
   });
-  const [cmd, dir, extra] = positionals;
+  const [cmd, dir, extra, node] = positionals;
   if (values.help || !cmd || !dir) {
     console.log(USAGE);
     return cmd || values.help ? 0 : 1;
@@ -56,8 +62,13 @@ async function main(): Promise<number> {
   if (cmd === 'validate') {
     const reg = new PluginRegistry();
     await reg.add(simulator);
+    await reg.add(modbus);
+    await reg.add(opcua);
     try {
-      const p = loadProject(dir, { knownDrivers: reg.driverNames() });
+      const p = loadProject(dir, {
+        knownDrivers: reg.driverNames(),
+        driverSchemas: reg.driverSchemas(),
+      });
       console.log(
         `OK: project "${p.project.name}" — ${p.connections.length} connection(s), ${p.tags.length} tag(s) (${p.tags.filter((t) => t.history).length} historized), ${p.alarms.length} alarm(s), ${p.screens.length} screen(s), storage: ${p.project.storage ? p.project.storage.driver : 'memory'}`,
       );
@@ -69,6 +80,48 @@ async function main(): Promise<number> {
       }
       throw e;
     }
+  }
+
+  if (cmd === 'browse') {
+    if (!extra) {
+      console.log(USAGE);
+      return 1;
+    }
+    const reg = new PluginRegistry();
+    await reg.add(simulator);
+    await reg.add(modbus);
+    await reg.add(opcua);
+    const p = loadProject(dir, {
+      knownDrivers: reg.driverNames(),
+      driverSchemas: reg.driverSchemas(),
+    });
+    const def = p.connections.find((c) => c.name === extra);
+    if (!def) {
+      console.error(
+        `Unknown connection "${extra}" (have: ${p.connections.map((c) => c.name).join(', ')})`,
+      );
+      return 1;
+    }
+    const factory = reg.driver(def.driver);
+    const driver = factory?.create(
+      { connectionName: def.name, logger: consoleLogger('browse'), now: Date.now },
+      def.options,
+    );
+    if (!driver?.browse) {
+      console.error(`Driver "${def.driver}" does not support browsing`);
+      return 1;
+    }
+    await driver.connect();
+    try {
+      for (const n of await driver.browse(node)) {
+        console.log(
+          `${n.hasChildren ? '[+]' : '   '} ${n.name}\t${n.path}${n.type ? `\t${n.type}` : ''}`,
+        );
+      }
+    } finally {
+      await driver.disconnect();
+    }
+    return 0;
   }
 
   if (cmd === 'db') {

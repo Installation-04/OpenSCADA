@@ -10,6 +10,10 @@
     "driver": { "type": "string", "minLength": 1 },
     "enabled": { "type": "boolean", "default": true },
     "description": { "type": "string" },
+    "isolation": {
+      "description": "Where the driver runs. `worker` (default for protocol drivers): its own worker thread, so a crash or a blocked driver cannot take the server down. `inline`: in the server process.",
+      "enum": ["worker", "inline"]
+    },
     "options": { "type": "object" }
   }
 }

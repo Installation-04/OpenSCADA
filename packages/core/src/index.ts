@@ -16,3 +16,4 @@ export * from './import.js';
 export * from './scale.js';
 export * from './storage.js';
 export * from './history.js';
+export * from './worker/worker-driver.js';

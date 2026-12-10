@@ -1,0 +1,13 @@
+schema: openscada/connection/v1
+name: meter
+description: Energy meter on Modbus TCP
+driver: modbus-tcp
+enabled: false
+# isolation: worker is the default for protocol drivers (own worker thread); `inline` runs in the server process
+options:
+  host: 192.168.1.50
+  port: 502
+  unitId: 1
+  byteOrder: ABCD # CDAB if the device sends the low word first
+  timeoutMs: 1000
+  maxRegistersPerRead: 100

@@ -6,6 +6,8 @@
     { "path": "../core" },
     { "path": "../server" },
     { "path": "../storage" },
-    { "path": "../../plugins/driver-simulator" }
+    { "path": "../../plugins/driver-simulator" },
+    { "path": "../../plugins/driver-modbus" },
+    { "path": "../../plugins/driver-opcua" }
   ]
 }

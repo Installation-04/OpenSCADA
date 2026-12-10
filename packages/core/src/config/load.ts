@@ -50,6 +50,16 @@ function getValidators() {
   return validators;
 }
 
+const optionValidators = new WeakMap<object, ValidateFunction>();
+function optionsValidator(schema: object): ValidateFunction {
+  let v = optionValidators.get(schema);
+  if (!v) {
+    v = new Ajv({ allErrors: true, strict: false }).compile(schema);
+    optionValidators.set(schema, v);
+  }
+  return v;
+}
+
 /** Absolute path of the published JSON Schemas (for editors and docs). */
 export const SCHEMA_DIR = schemaDir;
 
@@ -180,6 +190,8 @@ export function loadProject(
   dir: string,
   opts: {
     knownDrivers?: Iterable<string>;
+    /** JSON Schemas of drivers' `options`, by protocol; enables validating the options of each connection. */
+    driverSchemas?: ReadonlyMap<string, object>;
     /** Names of functions added by plugins, usable in expressions. */
     knownFunctions?: ReadonlyMap<string, CalcFunction>;
   } = {},
@@ -217,6 +229,7 @@ export function loadProject(
       driver: string;
       enabled?: boolean;
       description?: string;
+      isolation?: 'worker' | 'inline';
       options?: Record<string, unknown>;
     };
     if (connFile.has(d.name)) {
@@ -237,11 +250,31 @@ export function loadProject(
         message: `unknown driver "${d.driver}" (available: ${[...opts.knownDrivers].join(', ') || 'none'})`,
       });
     }
+    const optSchema = opts.driverSchemas?.get(d.driver);
+    if (optSchema) {
+      const check = optionsValidator(optSchema);
+      if (!check(d.options ?? {})) {
+        for (const e of check.errors ?? []) {
+          const at = `/options${e.instancePath}`;
+          issues.push({
+            file: rel(f),
+            line: lineOf(p.doc, p.lc, at),
+            path: at,
+            message: `${e.message ?? 'invalid'}${
+              e.params && 'additionalProperty' in e.params
+                ? ` ("${String(e.params.additionalProperty)}")`
+                : ''
+            }`,
+          });
+        }
+      }
+    }
     connections.push({
       name: d.name,
       driver: d.driver,
       enabled: d.enabled ?? true,
       ...(d.description ? { description: d.description } : {}),
+      ...(d.isolation ? { isolation: d.isolation } : {}),
       options: d.options ?? {},
     });
   }

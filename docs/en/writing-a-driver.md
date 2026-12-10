@@ -76,4 +76,9 @@ and use it in `connections/plc1.yaml` with `driver: acme` and your `options`. Ch
 
 Test your driver against a protocol simulator or a recorded exchange, and **state in your PR what was tested on real hardware**. Drivers not validated on real devices must be marked `experimental`.
 
-> In milestone 1 drivers run in the server process. Worker-thread isolation is planned with the first network drivers (milestone 4).
+## 5. Isolation, options and push drivers
+
+- **Options are validated**: `optionsSchema` (JSON Schema, preferably `additionalProperties: false`) is checked against each connection's `options`; errors name the file, line and option.
+- **Worker isolation**: set `workerEntry: import.meta.url` (the module whose default export registers the driver) and, for network drivers, `defaultIsolation: 'worker'`. The core then runs the driver in its own worker thread (one per connection, 512 MiB heap limit): a crash, an out-of-memory condition or a driver stuck in a loop affects that connection only, and a failed connection gets a fresh worker. A connection can force `isolation: inline` or `isolation: worker`. Everything crossing the boundary (options, items, values) must be structured-cloneable; `diagnostics()` is sampled once a second.
+- **Push drivers**: when `subscribe` exists the core uses it instead of polling. Call `options.onError` when the session dies so the core reconnects; while a subscription is healthy the core keeps unchanged values `good` (it treats the subscription as proof of freshness).
+- **`browse`** feeds `openscada browse <project> <connection> [node]`.

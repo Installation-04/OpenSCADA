@@ -1,0 +1,10 @@
+schema: openscada/connection/v1
+name: vfd
+description: Frequency drive on a serial RS-485 line (needs the optional `serialport` package)
+driver: modbus-rtu
+enabled: false
+options:
+  transport: { type: serial, path: /dev/ttyUSB0, baudRate: 19200, parity: even }
+  # For a serial gateway that tunnels RTU over TCP:
+  # transport: { type: tcp, host: 192.168.1.60, port: 4001 }
+  unitId: 3

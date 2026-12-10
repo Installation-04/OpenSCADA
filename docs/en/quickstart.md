@@ -38,4 +38,4 @@ By default the server listens on `127.0.0.1`. If you bind another address (`--ho
 
 ## Current limitations
 
-Only the simulator driver exists; there is no authentication and no HTTPS. History and the alarm journal persist only when the project has a `storage` section (the demo does; see [storage](storage.md)). See the [roadmap](../../wiki/Feuille-de-route.md).
+The simulator, Modbus (TCP/RTU) and OPC UA drivers exist (the last two are tested against simulated servers only; see [drivers](drivers.md)); there is no authentication and no HTTPS. History and the alarm journal persist only when the project has a `storage` section (the demo does; see [storage](storage.md)). See the [roadmap](../../wiki/Feuille-de-route.md).

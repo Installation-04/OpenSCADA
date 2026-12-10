@@ -44,4 +44,9 @@ puis utilise `driver: acme` dans `connections/plc1.yaml`. Vérifie avec `opensca
 
 Teste ton driver contre un simulateur de protocole ou un échange enregistré, et **indique dans ta PR ce qui a été testé sur du vrai matériel**. Un driver non validé sur de vrais appareils doit être marqué `experimental`.
 
-> Au jalon 1, les drivers tournent dans le processus du serveur. L'isolation en worker est prévue avec les premiers drivers réseau (jalon 4).
+## 5. Isolation, options et drivers « push »
+
+- **Les options sont validées** : `optionsSchema` (JSON Schema, de préférence avec `additionalProperties: false`) est vérifié contre les `options` de chaque connexion; les erreurs indiquent le fichier, la ligne et l'option.
+- **Isolation en worker** : déclarer `workerEntry: import.meta.url` (le module dont l'export par défaut enregistre le driver) et, pour un driver réseau, `defaultIsolation: 'worker'`. Le cœur exécute alors le driver dans son propre worker thread (un par connexion, 512 Mio de mémoire au maximum) : un plantage, un dépassement mémoire ou une boucle sans fin n'affecte que cette connexion, et une connexion en échec repart avec un worker neuf. Une connexion peut forcer `isolation: inline` ou `isolation: worker`. Tout ce qui traverse la frontière (options, items, valeurs) doit être clonable; `diagnostics()` est échantillonné une fois par seconde.
+- **Drivers « push »** : si `subscribe` existe, le cœur l'utilise au lieu de scruter. Appeler `options.onError` quand la session meurt pour que le cœur se reconnecte; tant qu'un abonnement est sain, le cœur garde les valeurs inchangées en `good`.
+- **`browse`** alimente `openscada browse <projet> <connexion> [nœud]`.

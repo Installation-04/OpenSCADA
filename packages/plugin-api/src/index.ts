@@ -68,6 +68,11 @@ export interface Subscription {
 export interface SubscribeOptions {
   /** Requested minimum update period, in milliseconds. */
   samplingMs?: number;
+  /**
+   * Called when the subscription can no longer deliver updates (link lost, session closed).
+   * The core then reconnects the whole connection with backoff.
+   */
+  onError?: (error: Error) => void;
 }
 
 export interface BrowseNode {
@@ -115,8 +120,19 @@ export interface DriverContext {
 export interface DriverFactory {
   /** Protocol identifier used in the `driver` field of a connection file, e.g. `modbus-tcp`. */
   protocol: string;
-  /** JSON Schema of the connection's `options` object. */
+  /** JSON Schema of the connection's `options` object; the configuration is validated against it. */
   optionsSchema: Record<string, unknown>;
+  /**
+   * `file:` URL of the module whose default export is the plugin that registers this driver
+   * (usually `import.meta.url` of the plugin entry point). Required to run the driver in a worker.
+   */
+  workerEntry?: string;
+  /**
+   * Where connections of this protocol run by default: `worker` isolates the driver in its own
+   * worker thread (a crash, memory blow-up or blocked event loop cannot take the server down);
+   * `inline` runs it in the server process. Default `inline`. A connection can override it with `isolation`.
+   */
+  defaultIsolation?: 'worker' | 'inline';
   create(context: DriverContext, options: Record<string, unknown>): Driver;
 }
 

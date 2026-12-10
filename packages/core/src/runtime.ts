@@ -8,6 +8,7 @@ import { ConnectionRunner, type ConnectionOptions } from './connection.js';
 import { EventBus } from './events.js';
 import { HistoryRecorder } from './history.js';
 import { PluginError, PluginRegistry } from './plugins.js';
+import { WorkerDriver } from './worker/worker-driver.js';
 import { TagRegistry } from './registry.js';
 import type { Storage, StorageFactory } from './storage.js';
 import type { LoadedProject, StorageConfig } from './types.js';
@@ -97,6 +98,7 @@ export class Runtime {
     }
     const project = loadProject(opts.projectDir, {
       knownDrivers: plugins.driverNames(),
+      driverSchemas: plugins.driverSchemas(),
       knownFunctions: plugins.functions,
     });
     const storageCfg = opts.storageConfig ?? project.project.storage;
@@ -125,7 +127,21 @@ export class Runtime {
       if (!c.enabled) continue;
       const factory = rt.pluginRegistry.driver(c.driver);
       if (!factory) throw new PluginError(`Unknown driver "${c.driver}"`);
-      const driver = factory.create({ connectionName: c.name, logger, now: Date.now }, c.options);
+      const isolation = c.isolation ?? factory.defaultIsolation ?? 'inline';
+      if (isolation === 'worker' && !factory.workerEntry)
+        throw new PluginError(
+          `Driver "${c.driver}" cannot run in a worker (it declares no workerEntry); set "isolation: inline" on connection "${c.name}"`,
+        );
+      const driver =
+        isolation === 'worker'
+          ? new WorkerDriver({
+              entry: factory.workerEntry as string,
+              protocol: c.driver,
+              connectionName: c.name,
+              options: c.options,
+              logger,
+            })
+          : factory.create({ connectionName: c.name, logger, now: Date.now }, c.options);
       const tags = project.tags.filter((t) => t.connection === c.name);
       rt.runners.set(
         c.name,
