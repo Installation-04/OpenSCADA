@@ -1,11 +1,12 @@
-# Architecture — plan d'ensemble (brouillon pour validation)
+# OpenSCADA — Architecture, plan d'ensemble (brouillon pour validation)
 
 > Statut : **proposition, aucun code écrit**. Ce document attend l'accord du mainteneur avant le jalon 1.
 > Les points marqués **[H]** sont des hypothèses ; les questions bloquantes sont regroupées en section 14.
 
 ## 0. Nom, licence
 
-- **Nom proposé : `Fanal`** (« fanal » = feu de signalisation, lanterne de phare), dépôt `fanal-scada`, paquets `@fanal/*`. Alternatives : `Balise`, `Veille`, `Vigie`. **Aucune recherche de marque ou de collision de nom n'a été faite** : à vérifier (registres de marques, npm, GitHub, Docker Hub) avant de figer. Dans ce document, le nom de travail reste « OpenSCADA-Web ».
+- **Nom : `OpenSCADA`** (décision du mainteneur), dépôt `openscada`, paquets `@openscada/*`, CLI `openscada`.
+- **Attention, collision possible** : à ma connaissance, un projet libre plus ancien porte déjà le nom « OpenSCADA » (openscada.org, aussi lié à Eclipse SCADA). **Je ne l'ai pas vérifié dans cette session** : à confirmer (site du projet, npm, Docker Hub, marques) avant la première release publique, car cela affecte noms de paquets, d'images et le référencement. Alternative de repli si nécessaire : un suffixe (`OpenSCADA-Web`).
 - **Licence : Apache-2.0** — contrairement à MIT, elle contient une concession de brevets explicite et une clause de non-représailles, ce qui rassure les contributeurs et utilisateurs industriels.
 - Les dépendances doivent être compatibles Apache-2.0 (MIT, BSD, ISC, Apache). Pas de GPL/AGPL dans le cœur ; un contrôle de licences tourne en CI.
 
@@ -65,7 +66,7 @@ packages/
   protocol/        types partagés client/serveur (messages WS, DTO REST)
   web/             WebUI React (runtime + éditeur)
   widgets-base/    widgets et symboles de base (eux-mêmes un plugin)
-  cli/             `fanal` : init, validate, import-tags, migrate, user
+  cli/             `openscada` : init, validate, import-tags, migrate, user
 plugins/
   driver-simulator/ driver-modbus/ driver-opcua/ driver-eip/ driver-s7/ …
   store-sqlite/ store-postgres/ store-timescale/ store-influx/ …
@@ -80,7 +81,7 @@ docs/{fr,en}/      documentation bilingue
 docker/            Dockerfile, compose, exemples Nginx/Traefik
 ```
 
-Chaque plugin est un paquet autonome (`package.json` + `fanal-plugin.json`), publiable séparément sur npm ; les plugins officiels sont dans le monorepo.
+Chaque plugin est un paquet autonome (`package.json` + `openscada-plugin.json`), publiable séparément sur npm ; les plugins officiels sont dans le monorepo.
 
 ## 4. Cœur
 
@@ -102,11 +103,11 @@ Chaque plugin est un paquet autonome (`package.json` + `fanal-plugin.json`), pub
 
 **Types de plugins** : `driver`, `widget`, `integration`, `store` (historique ou SQL), `auth`, `notifier`, `calc-function`.
 
-**Manifeste** `fanal-plugin.json` (validé par JSON Schema) :
+**Manifeste** `openscada-plugin.json` (validé par JSON Schema) :
 
 ```json
 {
-  "id": "@fanal/driver-modbus",
+  "id": "@openscada/driver-modbus",
   "version": "1.0.0",
   "apiVersion": "1",
   "kind": "driver",
@@ -117,7 +118,7 @@ Chaque plugin est un paquet autonome (`package.json` + `fanal-plugin.json`), pub
 }
 ```
 
-**Versionnage** : `apiVersion` suit semver sur `@fanal/plugin-api` ; le cœur refuse un plugin dont la version majeure est incompatible et explique pourquoi. Une version majeure de l'API est maintenue au moins 12 mois après la suivante **[H]**.
+**Versionnage** : `apiVersion` suit semver sur `@openscada/plugin-api` ; le cœur refuse un plugin dont la version majeure est incompatible et explique pourquoi. Une version majeure de l'API est maintenue au moins 12 mois après la suivante **[H]**.
 
 **Cycle de vie** : `register(ctx)` → `start(config)` → `stop()`. `ctx` donne un logger, l'accès au bus (restreint), les métriques, un stockage clé/valeur propre au plugin et le résolveur de secrets. Un plugin ne reçoit jamais le registre de tags en écriture directe.
 
@@ -153,7 +154,7 @@ Répertoire de projet (versionnable avec Git) :
 
 ```
 project/
-  fanal.yaml            serveur, stockage, auth, plugins activés, HTTPS, rétention
+  openscada.yaml            serveur, stockage, auth, plugins activés, HTTPS, rétention
   connections/*.yaml    une connexion = un driver + paramètres
   tags/*.yaml|*.csv     tags (YAML canonique ; CSV importé puis converti)
   alarms/*.yaml         définitions d'alarmes, regroupements, escalades
@@ -162,7 +163,7 @@ project/
   themes/ symbols/      thèmes, symboles SVG personnalisés
 ```
 
-- Chaque fichier déclare `schema: fanal/<type>/v1` ; **JSON Schema publié** dans `schemas/` (autocomplétion VS Code). `fanal validate` produit des erreurs avec fichier, ligne et chemin.
+- Chaque fichier déclare `schema: openscada/<type>/v1` ; **JSON Schema publié** dans `schemas/` (autocomplétion VS Code). `openscada validate` produit des erreurs avec fichier, ligne et chemin.
 - **Secrets** hors dépôt : `${secret:NOM}` résolu depuis variables d'environnement, fichier `secrets` du répertoire de données ou Docker secrets. Le serveur refuse de démarrer si un secret référencé manque ; les secrets sont masqués dans journaux, API et exports.
 - **Rechargement** : `POST /api/v1/config/reload` (ingénieur+) ou surveillance de fichiers ; validation complète d'abord, application différentielle atomique (connexions modifiées redémarrées seulement), sinon rejet avec rapport sans toucher à l'état courant.
 - L'éditeur d'écrans et l'API de config écrivent les fichiers avec un ordre de clés stable pour que les diffs Git restent lisibles.
@@ -173,7 +174,7 @@ project/
 ### 6.1 Définition
 
 ```yaml
-schema: fanal/tags/v1
+schema: openscada/tags/v1
 tags:
   - name: Reservoir1/Niveau
     connection: plc1            # absent pour tag interne/calculé
@@ -236,7 +237,7 @@ SQLite est la valeur par défaut des deux rôles dans tous les modes ; chacun ch
 Migrations versionnées (Kysely) appliquées au démarrage avec sauvegarde préalable pour SQLite ; **rétention** par table/politique (suppression ou agrégation) ; compression déléguée au moteur (Timescale, ClickHouse…) ; pour SQLite : rétention + `VACUUM` planifié.
 
 ### 8.5 Outil de migration de données
-`fanal migrate-data --from sqlite:… --to postgres:…` : copie par lots, reprise sur interruption, vérification des comptes, mode simulation. Le passage mode local → mode serveur se fait par la même commande ou par simple déplacement du répertoire de données.
+`openscada migrate-data --from sqlite:… --to postgres:…` : copie par lots, reprise sur interruption, vérification des comptes, mode simulation. Le passage mode local → mode serveur se fait par la même commande ou par simple déplacement du répertoire de données.
 
 ### 8.6 Tags ↔ tables (intégrations SQL bidirectionnelles)
 Plugin d'intégration distinct (mapping déclaratif : tag → table/colonne et table → tag, par déclencheur ou période, lecture seule par défaut).
@@ -273,10 +274,10 @@ HTTPS (certificat fourni, ou auto-signé généré au premier lancement avec ave
 ## 11. Modèles de déploiement (un seul code)
 
 ### 11.1 Docker + WebUI
-Image multi-étapes (build → runtime Node slim, utilisateur non-root), **amd64 + arm64** via buildx, publiée sur **GHCR** (et Docker Hub si un compte est fourni). `docker compose` : service `fanal`, volumes `/project` (config) et `/data` (données), healthcheck sur `/healthz`, exemples Nginx et Traefik (WebSocket, en-têtes, TLS). Variables d'environnement pour les secrets.
+Image multi-étapes (build → runtime Node slim, utilisateur non-root), **amd64 + arm64** via buildx, publiée sur **GHCR** (et Docker Hub si un compte est fourni). `docker compose` : service `openscada`, volumes `/project` (config) et `/data` (données), healthcheck sur `/healthz`, exemples Nginx et Traefik (WebSocket, en-têtes, TLS). Variables d'environnement pour les secrets.
 
 ### 11.2 Windows : serveur .exe
-Installateur (**Inno Setup** recommandé : composants, pages personnalisées port/HTTPS/pare-feu, signature simple ; WiX/MSI possible plus tard si exigé par des déploiements en entreprise). Le serveur est livré avec son Node.js embarqué et installé comme **service Windows** via un enveloppeur (WinSW, MIT **[H]**) : démarrage auto, redémarrage sur échec, journaux dans `%ProgramData%\Fanal\logs`, règle de pare-feu optionnelle, icône d'état dans la zone de notification (petit exécutable séparé interrogeant `/healthz`). Configuration et données dans `%ProgramData%\Fanal`, **jamais écrasées** par une mise à jour.
+Installateur (**Inno Setup** recommandé : composants, pages personnalisées port/HTTPS/pare-feu, signature simple ; WiX/MSI possible plus tard si exigé par des déploiements en entreprise). Le serveur est livré avec son Node.js embarqué et installé comme **service Windows** via un enveloppeur (WinSW, MIT **[H]**) : démarrage auto, redémarrage sur échec, journaux dans `%ProgramData%\OpenSCADA\logs`, règle de pare-feu optionnelle, icône d'état dans la zone de notification (petit exécutable séparé interrogeant `/healthz`). Configuration et données dans `%ProgramData%\OpenSCADA`, **jamais écrasées** par une mise à jour.
 
 ### 11.3 Windows : client .exe
 **Tauri 2 (recommandé)** : installateur de quelques Mo contre ~100 Mo pour Electron, empreinte mémoire plus faible, WebView2 (Chromium) fourni par Windows 10/11 ; plugins officiels pour démarrage automatique, mise à jour signée et plein écran. Contrepartie : chaîne Rust en CI et dépendance à la version de WebView2 installée (à documenter). **Repli : Electron** si WebView2 pose problème sur des postes industriels figés. Le client = une coquille qui charge l'URL d'un serveur : liste de serveurs enregistrés, mode kiosque, démarrage auto, reconnexion, page d'erreur locale quand le serveur est injoignable. **Aucune logique d'automate dedans.**
@@ -349,7 +350,7 @@ L'ordre est ajustable ; le jalon 8 peut passer avant 6 si tu veux un livrable in
 
 ## 16. Questions bloquantes (une seule liste)
 
-1. **Nom** : `Fanal` te convient-il (ou une alternative) ? Qui fait la vérification de marque ?
+1. ~~Nom~~ : tranché, `OpenSCADA`. Reste à vérifier la collision avec le projet existant du même nom (§0).
 2. **Licence** : Apache-2.0 confirmée ?
 3. **Client bureau** : Tauri 2 (léger, Rust en CI) ou Electron (tout-TypeScript, plus lourd) ?
 4. **Workflow Git** : je suis limité à la branche `installation-04/quirky-dirac-yz67q2`. Pour « un PR par jalon », m'autorises-tu à créer une branche par jalon (`milestone/01-…`) ou préfères-tu un PR unique qui grossit, ou des PR empilés ?
