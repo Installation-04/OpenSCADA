@@ -170,7 +170,11 @@ export class Runtime {
   }
 
   async stop(): Promise<void> {
-    if (!this.started) return;
+    if (!this.started) {
+      // Never started (e.g. startup refused): still release the storage handle.
+      await this.storage?.close();
+      return;
+    }
     this.started = false;
     clearInterval(this.staleTimer);
     this.alarms.stop();

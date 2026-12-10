@@ -137,7 +137,12 @@ export async function createServer(opts: ServerOptions): Promise<OpenScadaServer
     logger,
     env: opts.env ?? process.env,
   });
-  await auth.bootstrap();
+  try {
+    await auth.bootstrap();
+  } catch (err) {
+    await runtime.stop();
+    throw err;
+  }
   auth.install(app);
   auth.installAudit(app);
 
