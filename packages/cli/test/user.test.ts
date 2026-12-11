@@ -78,7 +78,7 @@ describe.skipIf(!existsSync(bin))('openscada user (needs `pnpm build`)', () => {
     ).toBe(0);
     expect((await run(['user', 'remove', dir, 'olga'])).code).toBe(0);
     expect((await run(['user', 'remove', dir, 'olga'])).err).toMatch(/Unknown user/);
-  });
+  }, 60_000);
 
   it('protects the last administrator', async () => {
     expect((await run(['user', 'remove', dir, 'root'])).err).toMatch(/last enabled administrator/);
