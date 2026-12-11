@@ -29,6 +29,15 @@ function Install {
   if ($p.ExitCode -ne 0) { Fail "installer exit code $($p.ExitCode)" }
 }
 function Service { Get-CimInstance Win32_Service -Filter "Name='OpenSCADA'" }
+function Wait-Running {
+  # The service manager may still report START_PENDING right after the installer returns.
+  for ($i = 0; $i -lt 30; $i++) {
+    $s = Service
+    if ($s -and $s.State -eq 'Running') { return $s }
+    Start-Sleep -Seconds 1
+  }
+  Fail "service state $((Service).State) (expected Running)"
+}
 function Login($user, $pw) {
   $body = @{ username = $user; password = $pw } | ConvertTo-Json
   Invoke-WebRequest -UseBasicParsing "$base/api/v1/auth/login" -Method Post -Body $body `
@@ -38,9 +47,8 @@ function Login($user, $pw) {
 try {
   Step 'install'
   Install
-  $svc = Service
-  if (-not $svc) { Fail 'service OpenSCADA not registered' }
-  if ($svc.State -ne 'Running') { Fail "service state $($svc.State)" }
+  if (-not (Service)) { Fail 'service OpenSCADA not registered' }
+  $svc = Wait-Running
   if ($svc.StartMode -ne 'Auto') { Fail "start mode $($svc.StartMode)" }
   if ($svc.StartName -notmatch 'LocalService') { Fail "service account $($svc.StartName)" }
   Wait-Health
@@ -67,7 +75,7 @@ try {
 
   Step 'update (same installer over the existing installation)'
   Install
-  if ((Service).State -ne 'Running') { Fail 'service not running after update' }
+  Wait-Running | Out-Null
   Wait-Health
   if ((Get-FileHash (Join-Path $pd 'project\openscada.yaml')).Hash -ne $yamlBefore.Hash) { Fail 'project file overwritten by the update' }
   if (-not (Test-Path (Join-Path $pd 'project\marker.txt'))) { Fail 'marker lost by the update' }
