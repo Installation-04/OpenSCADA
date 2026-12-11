@@ -107,6 +107,8 @@ describe('influxdb exporter', () => {
     expect(lines).toHaveLength(2);
     expect(lines[0]).toMatch(/^openscada,tag=Level,unit=m value=2,q=0i \d+$/);
     expect(r.body).not.toContain('Other');
+    // the exporter counts a batch as written once the response arrives, a moment after the server saw it
+    await waitFor(() => (exporter!.diagnostics().details as { written: number }).written === 2);
     expect(exporter!.diagnostics()).toMatchObject({ state: 'connected', details: { written: 2 } });
   });
 
