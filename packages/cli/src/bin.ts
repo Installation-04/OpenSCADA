@@ -19,7 +19,7 @@ import {
   type ImportProfile,
 } from '@openscada/core';
 import { builtinPlugins, createServer, SERVER_VERSION } from '@openscada/server';
-import { openSqliteStorage } from '@openscada/storage';
+import { copyData, openConfiguredStorage, openSqliteStorage } from '@openscada/storage';
 
 const USAGE = `OpenSCADA ${SERVER_VERSION}
 
@@ -28,6 +28,7 @@ Usage:
   openscada start <projectDir> [--host <addr>] [--port <n>] [--web-root <dir>]
   openscada healthcheck [--port <n>]
   openscada db info <projectDir>
+  openscada migrate-data <sourceProjectDir> <targetProjectDir> [--dry-run] [--batch <n>]
   openscada db backup <projectDir> <destination.db>
   openscada browse <projectDir> <connection> [<node>]
   openscada user add|passwd|role|disable|enable|remove <projectDir> <name> [--role <role>] [--password-stdin]
@@ -41,7 +42,11 @@ browse     lists what a connection's device exposes (OPC UA address space), one 
 user       manages the local users of a project with auth.mode: local (roles: viewer, operator,
           engineer, admin). Passwords are asked on the terminal (hidden) or read from stdin with
           --password-stdin; they are never accepted as arguments
-db info    shows the size and row counts of the project's SQLite database
+db info    shows the size and row counts of the project's database (SQLite or PostgreSQL)
+migrate-data  copies history, alarm journal, alarm state and audit trail from the storage of one
+          project directory to the storage of another (e.g. SQLite → PostgreSQL). The target
+          directory only needs an openscada.yaml with a storage section. Safe to repeat: an
+          interrupted copy resumes. Stop the server first. --dry-run only counts
 db backup  consistent online copy of the database (safe while the server is running)
 start     runs the server (REST, WebSocket and WebUI); stop with Ctrl+C. Defaults can come from
           OPENSCADA_HOST, OPENSCADA_PORT and OPENSCADA_WEB_ROOT; OPENSCADA_DATA_DIR moves the
@@ -62,6 +67,8 @@ async function main(): Promise<number> {
       profile: { type: 'string' },
       role: { type: 'string' },
       'password-stdin': { type: 'boolean' },
+      'dry-run': { type: 'boolean' },
+      batch: { type: 'string' },
       scan: { type: 'string' },
       out: { type: 'string' },
       help: { type: 'boolean', short: 'h' },
@@ -172,6 +179,24 @@ async function main(): Promise<number> {
       console.error('This project has no "storage" section: nothing is persisted.');
       return 1;
     }
+    if (storage.driver === 'postgres') {
+      if (dir === 'backup') {
+        console.error(
+          'db backup is for SQLite. For PostgreSQL use pg_dump (or your platform backup) on the database.',
+        );
+        return 1;
+      }
+      const pgs = await openConfiguredStorage(storage, project);
+      try {
+        const st = await pgs.status();
+        console.log(
+          `${pgs.driver} ${pgs.location}\n  size: ${((st.sizeBytes ?? 0) / 1048576).toFixed(2)} MiB\n  history samples: ${st.historyRows}\n  alarm journal events: ${st.journalRows}`,
+        );
+      } finally {
+        await pgs.close();
+      }
+      return 0;
+    }
     const file = resolveProjectPath(project, storage.path);
     if (!existsSync(file)) {
       console.error(`No database yet at ${file} (it is created when the server first starts).`);
@@ -195,6 +220,72 @@ async function main(): Promise<number> {
       }
     } finally {
       await s.close();
+    }
+    return 0;
+  }
+
+  if (cmd === 'migrate-data') {
+    const target = extra;
+    if (!target) {
+      console.log(USAGE);
+      return 1;
+    }
+    const from = loadProjectHeader(dir).storage;
+    const to = loadProjectHeader(target).storage;
+    if (!from || !to) {
+      console.error('Both project directories need a "storage" section in openscada.yaml.');
+      return 1;
+    }
+    const same =
+      from.driver === to.driver &&
+      (from.driver === 'sqlite'
+        ? resolveProjectPath(dir, from.path) === resolveProjectPath(target, to.path)
+        : JSON.stringify(from.postgres) === JSON.stringify(to.postgres));
+    if (same) {
+      console.error('The source and the target are the same database.');
+      return 1;
+    }
+    if (from.driver === 'sqlite' && !existsSync(resolveProjectPath(dir, from.path))) {
+      console.error(`No source database at ${resolveProjectPath(dir, from.path)}.`);
+      return 1;
+    }
+    const batch = values.batch ? Number(values.batch) : undefined;
+    if (batch !== undefined && (!Number.isInteger(batch) || batch < 1)) {
+      console.error('--batch must be a positive integer');
+      return 1;
+    }
+    const dry = !!values['dry-run'];
+    const src = await openConfiguredStorage(from, dir);
+    let dst: Awaited<ReturnType<typeof openConfiguredStorage>> | undefined;
+    try {
+      dst = await openConfiguredStorage(to, target);
+      console.log(
+        `${dry ? 'Counting' : 'Copying'}: ${src.driver} ${src.location} → ${dst.driver} ${dst.location}`,
+      );
+      let lastShown = 0;
+      const reports = await copyData(src.db, dst.db, {
+        ...(batch ? { batchSize: batch } : {}),
+        dryRun: dry,
+        onProgress: (t, n, total) => {
+          if (Date.now() - lastShown > 1000) {
+            lastShown = Date.now();
+            console.log(`  ${t}: ${n}/${total}`);
+          }
+        },
+      });
+      for (const r of reports)
+        console.log(
+          `  ${r.table.padEnd(14)} source ${String(r.source).padStart(9)}  already there ${String(r.destBefore).padStart(9)}  copied ${String(r.copied).padStart(9)}  target now ${String(r.destAfter).padStart(9)}  ${dry ? '' : r.verified ? 'OK' : 'MISMATCH'}`,
+        );
+      if (!dry && reports.some((r) => !r.verified)) {
+        console.error('Verification failed: the target does not match the source.');
+        return 1;
+      }
+      if (!dry)
+        console.log("Done. Point the project's storage section at the new database and restart.");
+    } finally {
+      await dst?.close();
+      await src.close();
     }
     return 0;
   }

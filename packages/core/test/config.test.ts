@@ -102,4 +102,64 @@ describe('loadProject', () => {
   it('fails clearly when the project file is missing', () => {
     expect(() => loadProject(makeProject({}))).toThrow(/Project file not found/);
   });
+
+  describe('storage section', () => {
+    const load = (storage: string) =>
+      loadProject(
+        makeProject({
+          ...BASE_PROJECT,
+          'openscada.yaml': `schema: openscada/project/v1\nname: T\nstorage:\n${storage}\n`,
+        }),
+      ).project.storage;
+    const fails = (storage: string) => {
+      try {
+        load(storage);
+      } catch (e) {
+        return (e as ConfigError).message;
+      }
+      return '';
+    };
+
+    it('defaults for postgres', () => {
+      expect(
+        load('  driver: postgres\n  postgres: { database: scada, user: u, passwordEnv: PW }'),
+      ).toMatchObject({
+        driver: 'postgres',
+        postgres: {
+          host: 'localhost',
+          port: 5432,
+          database: 'scada',
+          user: 'u',
+          passwordEnv: 'PW',
+          ssl: 'disable',
+          schema: 'public',
+          poolSize: 4,
+          timescale: false,
+        },
+      });
+    });
+    it('accepts a URL taken from the environment', () => {
+      expect(
+        load('  driver: postgres\n  postgres: { urlEnv: DATABASE_URL, timescale: true }')?.postgres,
+      ).toMatchObject({ urlEnv: 'DATABASE_URL', timescale: true });
+    });
+    it('requires the postgres block, and a database or urlEnv', () => {
+      expect(fails('  driver: postgres')).toMatch(/postgres/);
+      expect(fails('  driver: postgres\n  postgres: { host: h }')).not.toBe('');
+    });
+    it('has no field for a password: only the name of an environment variable', () => {
+      expect(fails('  driver: postgres\n  postgres: { database: d, password: secret }')).not.toBe(
+        '',
+      );
+      expect(fails('  driver: postgres\n  postgres: { database: d, passwordEnv: "a b" }')).not.toBe(
+        '',
+      );
+    });
+    it('keeps sqlite as it was', () => {
+      expect(load('  driver: sqlite')).toMatchObject({
+        driver: 'sqlite',
+        path: 'data/openscada.db',
+      });
+    });
+  });
 });

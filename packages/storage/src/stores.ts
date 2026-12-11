@@ -193,8 +193,8 @@ export class SqlHistorian implements HistorianStore {
                 MAX(value) AS mx, MIN(CASE WHEN value IS NOT NULL THEN quality END) AS qv,
                 MAX(quality) AS qa
          FROM history WHERE tag = ? AND time >= ? AND time < ?
-         GROUP BY CAST((time - ?) / ? AS INTEGER) ORDER BY b`,
-        [q.from, bucketMs, q.tag, q.from, q.to, q.from, bucketMs],
+         GROUP BY b ORDER BY b`,
+        [q.from, bucketMs, q.tag, q.from, q.to],
       );
       return {
         bucketMs,

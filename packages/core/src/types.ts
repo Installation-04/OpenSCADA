@@ -121,10 +121,32 @@ export interface AuthConfig {
   allowInsecureHttp: boolean;
 }
 
+/** Connection settings of the PostgreSQL storage (secrets only through environment variables). */
+export interface PostgresConfig {
+  host: string;
+  port: number;
+  database: string;
+  user?: string;
+  /** Name of the environment variable that holds the password. */
+  passwordEnv?: string;
+  /** Name of an environment variable holding a full connection URL (replaces host/port/user/password). */
+  urlEnv?: string;
+  ssl: 'disable' | 'require' | 'verify-full';
+  /** CA bundle (PEM) for `ssl: verify-full`, relative to the project directory unless absolute. */
+  caFile?: string;
+  /** Schema that holds the tables (created if missing). */
+  schema: string;
+  poolSize: number;
+  /** Turn the history table into a TimescaleDB hypertable (the extension must be installed). */
+  timescale: boolean;
+}
+
 export interface StorageConfig {
-  driver: 'sqlite';
-  /** Database file, relative to the project directory unless absolute. */
+  driver: 'sqlite' | 'postgres';
+  /** SQLite database file, relative to the project directory unless absolute. */
   path: string;
+  /** Present when `driver` is `postgres`. */
+  postgres?: PostgresConfig;
   retention: {
     /** ms; 0 = keep forever */
     historyMs: number;

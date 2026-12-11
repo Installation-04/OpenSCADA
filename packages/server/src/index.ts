@@ -19,6 +19,7 @@ import opcua from '@openscada/driver-opcua';
 import simulator from '@openscada/driver-simulator';
 import mqtt from '@openscada/driver-mqtt';
 import sparkplug from '@openscada/driver-sparkplug';
+import influxdb from '@openscada/integration-influxdb';
 import mqttIntegrations from '@openscada/integration-mqtt';
 import type { Logger, Plugin } from '@openscada/plugin-api';
 import { openStorage } from '@openscada/storage';
@@ -42,6 +43,7 @@ export const builtinPlugins: Plugin[] = [
   mqtt,
   sparkplug,
   mqttIntegrations,
+  influxdb,
 ];
 
 export const SERVER_VERSION: string = JSON.parse(

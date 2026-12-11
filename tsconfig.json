@@ -32,6 +32,9 @@
       "path": "plugins/integration-mqtt"
     },
     {
+      "path": "plugins/integration-influxdb"
+    },
+    {
       "path": "packages/server"
     },
     {

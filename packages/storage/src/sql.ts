@@ -37,7 +37,7 @@ export async function migrate(
   migrations: readonly Migration[],
 ): Promise<number[]> {
   await db.run(
-    'CREATE TABLE IF NOT EXISTS schema_migrations (id INTEGER PRIMARY KEY, name TEXT NOT NULL, applied_at INTEGER NOT NULL)',
+    'CREATE TABLE IF NOT EXISTS schema_migrations (id INTEGER PRIMARY KEY, name TEXT NOT NULL, applied_at BIGINT NOT NULL)',
   );
   const done = new Set(
     (await db.all<{ id: number }>('SELECT id FROM schema_migrations')).map((r) => Number(r.id)),

@@ -68,3 +68,54 @@ jobs:
         run: pnpm exec vitest run real-broker
         env:
           OPENSCADA_TEST_MQTT_URL: mqtt://127.0.0.1:1883
+
+  databases:
+    name: PostgreSQL, TimescaleDB and InfluxDB (real servers)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: ci-only-password
+          POSTGRES_DB: openscada
+        ports: ['127.0.0.1:5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s
+          --health-retries 20
+      timescale:
+        image: timescale/timescaledb:latest-pg16
+        env:
+          POSTGRES_PASSWORD: ci-only-password
+          POSTGRES_DB: openscada
+        ports: ['127.0.0.1:5433:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s
+          --health-retries 20
+      influxdb:
+        image: influxdb:2
+        env:
+          DOCKER_INFLUXDB_INIT_MODE: setup
+          DOCKER_INFLUXDB_INIT_USERNAME: admin
+          DOCKER_INFLUXDB_INIT_PASSWORD: ci-only-password
+          DOCKER_INFLUXDB_INIT_ORG: org
+          DOCKER_INFLUXDB_INIT_BUCKET: bucket
+          DOCKER_INFLUXDB_INIT_ADMIN_TOKEN: ci-only-token
+        ports: ['127.0.0.1:8086:8086']
+        options: >-
+          --health-cmd "influx ping" --health-interval 5s --health-timeout 5s --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - name: Database tests
+        run: pnpm exec vitest run packages/storage packages/cli/test/migrate plugins/integration-influxdb
+        env:
+          OPENSCADA_TEST_PG_URL: postgres://postgres:ci-only-password@127.0.0.1:5432/openscada
+          OPENSCADA_TEST_TIMESCALE_URL: postgres://postgres:ci-only-password@127.0.0.1:5433/openscada
+          OPENSCADA_TEST_INFLUX_URL: http://127.0.0.1:8086
+          OPENSCADA_TEST_INFLUX_TOKEN: ci-only-token

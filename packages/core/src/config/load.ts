@@ -129,8 +129,21 @@ function toProjectDef(
 ): ProjectDef {
   const st = d.storage as
     | {
-        driver: 'sqlite';
+        driver: 'sqlite' | 'postgres';
         path?: string;
+        postgres?: {
+          host?: string;
+          port?: number;
+          database?: string;
+          user?: string;
+          passwordEnv?: string;
+          urlEnv?: string;
+          ssl?: 'disable' | 'require' | 'verify-full';
+          caFile?: string;
+          schema?: string;
+          poolSize?: number;
+          timescale?: boolean;
+        };
         retention?: {
           history?: number | string;
           journal?: number | string;
@@ -174,6 +187,23 @@ function toProjectDef(
           storage: {
             driver: st.driver,
             path: st.path ?? 'data/openscada.db',
+            ...(st.driver === 'postgres' && st.postgres
+              ? {
+                  postgres: {
+                    host: st.postgres.host ?? 'localhost',
+                    port: st.postgres.port ?? 5432,
+                    database: st.postgres.database ?? 'openscada',
+                    ...(st.postgres.user ? { user: st.postgres.user } : {}),
+                    ...(st.postgres.passwordEnv ? { passwordEnv: st.postgres.passwordEnv } : {}),
+                    ...(st.postgres.urlEnv ? { urlEnv: st.postgres.urlEnv } : {}),
+                    ssl: st.postgres.ssl ?? 'disable',
+                    ...(st.postgres.caFile ? { caFile: st.postgres.caFile } : {}),
+                    schema: st.postgres.schema ?? 'public',
+                    poolSize: st.postgres.poolSize ?? 4,
+                    timescale: st.postgres.timescale ?? false,
+                  },
+                }
+              : {}),
             retention: {
               historyMs: ms(st.retention?.history, '365d'),
               journalMs: ms(st.retention?.journal, '730d'),

@@ -23,6 +23,7 @@
     "@openscada/driver-mqtt": "workspace:*",
     "@openscada/driver-opcua": "workspace:*",
     "@openscada/driver-sparkplug": "workspace:*",
+    "@openscada/integration-influxdb": "workspace:*",
     "@openscada/integration-mqtt": "workspace:*",
     "@openscada/driver-simulator": "workspace:*",
     "@openscada/plugin-api": "workspace:*",

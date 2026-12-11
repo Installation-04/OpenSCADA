@@ -2,7 +2,7 @@
 
 Plateforme SCADA/HMI web open source, modulaire et indépendante de tout automate.
 
-> **Statut : alpha, jalon 9 sur 13.** Squelette, simulateur, serveur, WebUI, tags, alarmes, stockage, drivers Modbus/OPC UA, éditeur d'écrans, sécurité, image Docker, installateurs Windows, MQTT/Sparkplug B et Home Assistant fonctionnent; le reste est à venir. Les pages décrivent surtout la cible.
+> **Statut : alpha, jalon 10 sur 13.** Squelette, simulateur, serveur, WebUI, tags, alarmes, stockage, drivers Modbus/OPC UA, éditeur d'écrans, sécurité, image Docker, installateurs Windows, MQTT/Sparkplug B, Home Assistant, PostgreSQL/Timescale et InfluxDB fonctionnent; le reste est à venir. Les pages décrivent surtout la cible.
 
 ## Sommaire
 

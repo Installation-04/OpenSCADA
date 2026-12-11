@@ -12,6 +12,7 @@
     { "path": "../../plugins/driver-opcua" },
     { "path": "../../plugins/driver-mqtt" },
     { "path": "../../plugins/driver-sparkplug" },
-    { "path": "../../plugins/integration-mqtt" }
+    { "path": "../../plugins/integration-mqtt" },
+    { "path": "../../plugins/integration-influxdb" }
   ]
 }

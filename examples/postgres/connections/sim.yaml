@@ -1,0 +1,9 @@
+# yaml-language-server: $schema=../../../packages/core/schemas/connection.schema.json
+schema: openscada/connection/v1
+name: sim
+driver: simulator
+options:
+  seed: 3
+  signals:
+    pump1.run: { kind: square, period: 60s, duty: 0.5 }
+    tank1.level: { kind: tank, pump: pump1.run, initial: 40, fillRate: 3, drainRate: 1.5 }
