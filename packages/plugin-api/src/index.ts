@@ -171,11 +171,38 @@ export interface IntegrationTags {
   write(name: string, value: TagValue): Promise<WriteResult>;
 }
 
+/** An alarm event as an integration sees it (journal entry: activation, acknowledgement, return, escalation). */
+export interface IntegrationAlarmEvent {
+  /** Journal id, increasing. */
+  id: number;
+  time: number;
+  alarm: string;
+  event: 'activate' | 'ack' | 'rtn' | 'rtn_ack' | 'escalate';
+  priority: 'critical' | 'high' | 'medium' | 'low' | 'advisory';
+  group?: string;
+  description?: string;
+  value?: TagValue;
+  user?: string;
+  comment?: string;
+  /** Escalation target (an `escalate` event only), as written in the alarm's `escalate` list. */
+  target?: string;
+}
+
+/** Read-only access to the alarm stream. */
+export interface IntegrationAlarms {
+  /** Called on every alarm event; returns the function that unsubscribes. */
+  onEvent(callback: (event: IntegrationAlarmEvent) => void): () => void;
+}
+
 export interface IntegrationContext {
   /** Integration name from the project configuration. */
   name: string;
   logger: Logger;
   tags: IntegrationTags;
+  /** Alarm events (added to plugin API v1 without breaking it: older integrations ignore it). */
+  alarms: IntegrationAlarms;
+  /** Directory of the project, to resolve relative file options (CA bundles…). */
+  projectDir: string;
   now(): number;
 }
 
@@ -198,13 +225,71 @@ export interface IntegrationFactory {
 /** Function usable in expressions (calculated tags, alarm conditions): `name(arg, …)`. */
 export type CalcFunction = (...args: Array<TagValue>) => TagValue;
 
-/** What a plugin can contribute. More kinds (store, auth, notifier, …) arrive in later milestones. */
+/** Who an identity provider says the user is. The server maps `groups` to a role; plugins never pick roles. */
+export interface AuthIdentity {
+  /** Stable user name (login name, `preferred_username`, …); the server prefixes it with the provider name. */
+  name: string;
+  /** Group names or identifiers the user belongs to. */
+  groups: string[];
+  displayName?: string;
+}
+
+export interface AuthProviderContext {
+  /** Provider name from the project configuration. */
+  name: string;
+  logger: Logger;
+  /** Environment of the server: where `…Env` options are resolved (secrets never live in files). */
+  env: NodeJS.ProcessEnv;
+  /** Directory of the project, to resolve relative file options (CA bundles…). */
+  projectDir: string;
+}
+
+/** Checks a user name and a password typed in the login form (LDAP, RADIUS, …). */
+export interface PasswordAuthProvider {
+  kind: 'password';
+  /**
+   * Returns the identity when the credentials are valid, `undefined` when they are not.
+   * Throws when the identity service itself cannot answer (the server reports "unavailable", not "wrong password").
+   */
+  authenticate(username: string, password: string): Promise<AuthIdentity | undefined>;
+  close?(): Promise<void>;
+}
+
+/** A login that happens at an identity provider (OpenID Connect, SAML…). */
+export interface RedirectAuthProvider {
+  kind: 'redirect';
+  /** Label for the login button. */
+  label: string;
+  /** Starts a login: the URL to send the browser to, and opaque data to hand back to `complete`. */
+  begin(redirectUri: string): Promise<{ url: string; state: string; pending: unknown }>;
+  /** Finishes the login with the query parameters the provider sent back. Throws when refused. */
+  complete(
+    params: Record<string, string>,
+    pending: unknown,
+    redirectUri: string,
+  ): Promise<AuthIdentity>;
+  close?(): Promise<void>;
+}
+
+export type AuthProvider = PasswordAuthProvider | RedirectAuthProvider;
+
+export interface AuthProviderFactory {
+  /** Identifier used in `type` of an entry of `auth.providers`, e.g. `ldap`. */
+  type: string;
+  /** JSON Schema of the provider's `options`; the configuration is validated against it. */
+  optionsSchema: Record<string, unknown>;
+  create(context: AuthProviderContext, options: Record<string, unknown>): AuthProvider;
+}
+
+/** What a plugin can contribute. */
 export interface PluginHost {
   registerDriver(factory: DriverFactory): void;
   /** Adds a function to the expression language. Names are case-sensitive and must be unique. */
   registerFunction(name: string, fn: CalcFunction): void;
   /** Adds an integration type (files under `integrations/` select it with `type`). */
   registerIntegration(factory: IntegrationFactory): void;
+  /** Adds an identity provider type (entries of `auth.providers` select it with `type`). */
+  registerAuthProvider(factory: AuthProviderFactory): void;
 }
 
 export interface Plugin {

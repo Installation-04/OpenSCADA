@@ -56,6 +56,7 @@ export class IntegrationManager {
       bus: EventBus;
       audit: AuditStore;
       logger: Logger;
+      projectDir: string;
       write: (tag: string, value: unknown, actor: string) => Promise<WriteOutcome>;
     },
   ) {
@@ -67,6 +68,25 @@ export class IntegrationManager {
         name: def.name,
         logger: deps.logger,
         tags: this.tagsFor(def.name),
+        alarms: {
+          onEvent: (cb) =>
+            deps.bus.on('alarm.event', (e) =>
+              cb({
+                id: e.id,
+                time: e.time,
+                alarm: e.alarm,
+                event: e.event,
+                priority: e.priority,
+                ...(e.group !== undefined ? { group: e.group } : {}),
+                ...(e.description !== undefined ? { description: e.description } : {}),
+                ...(e.value !== undefined ? { value: e.value } : {}),
+                ...(e.user !== undefined ? { user: e.user } : {}),
+                ...(e.comment !== undefined ? { comment: e.comment } : {}),
+                ...(e.target !== undefined ? { target: e.target } : {}),
+              }),
+            ),
+        },
+        projectDir: deps.projectDir,
         now: Date.now,
       };
       this.items.push({ def, instance: factory.create(ctx, def.options), state: 'stopped' });

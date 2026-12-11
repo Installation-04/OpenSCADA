@@ -91,6 +91,12 @@ importers:
       '@fastify/websocket':
         specifier: ^11.0.0
         version: 11.3.8
+      '@openscada/auth-ldap':
+        specifier: workspace:*
+        version: link:../../plugins/auth-ldap
+      '@openscada/auth-oidc':
+        specifier: workspace:*
+        version: link:../../plugins/auth-oidc
       '@openscada/core':
         specifier: workspace:*
         version: link:../core
@@ -121,6 +127,9 @@ importers:
       '@openscada/integration-mqtt':
         specifier: workspace:*
         version: link:../../plugins/integration-mqtt
+      '@openscada/integration-notify':
+        specifier: workspace:*
+        version: link:../../plugins/integration-notify
       '@openscada/plugin-api':
         specifier: workspace:*
         version: link:../plugin-api
@@ -190,6 +199,32 @@ importers:
       vite:
         specifier: ^7.0.0
         version: 7.3.8(@types/node@26.6.12)(lightningcss@1.33.0)(yaml@2.9.1)
+
+  plugins/auth-ldap:
+    dependencies:
+      '@openscada/plugin-api':
+        specifier: workspace:*
+        version: link:../../packages/plugin-api
+      ldapts:
+        specifier: ^9.3.6
+        version: 9.3.6
+    devDependencies:
+      '@openscada/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+
+  plugins/auth-oidc:
+    dependencies:
+      '@openscada/plugin-api':
+        specifier: workspace:*
+        version: link:../../packages/plugin-api
+      jose:
+        specifier: ^6.3.1
+        version: 6.3.1
+    devDependencies:
+      '@openscada/core':
+        specifier: workspace:*
+        version: link:../../packages/core
 
   plugins/driver-ethernetip:
     dependencies:
@@ -293,6 +328,22 @@ importers:
       aedes:
         specifier: ^2.1.0
         version: 2.1.0
+
+  plugins/integration-notify:
+    dependencies:
+      '@openscada/plugin-api':
+        specifier: workspace:*
+        version: link:../../packages/plugin-api
+      nodemailer:
+        specifier: ^10.6.6
+        version: 10.6.6
+    devDependencies:
+      '@openscada/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+      smtp-server:
+        specifier: ^3.21.11
+        version: 3.21.11
 
 packages:
 
@@ -1717,6 +1768,9 @@ packages:
     resolution: {integrity: sha512-ykkVRwrYvFm1nb2AJfKKYPr0emF6IiXDYUaFx4Zn9ZuIH7MrzEZ3sD5RlqGXNRpHtvUHJyOnCEFxOlNDtGo7wg==}
     engines: {node: 20 || >=22}
 
+  jose@6.3.1:
+    resolution: {integrity: sha512-mk93iX+xGxYGLrE4ClUZQ7ejfBIr6BO8ZZJ0/sFHlMAA1lJJRkVTN1eOOf+OWHvX6d0yEAixxyPOE7P6oZhOEg==}
+
   js-tokens@4.0.0:
     resolution: {integrity: sha512-RdJUflcE3cUzKiMqQgsCu06FPu9UdIJO0beYbPhHN4k6apgJtifcoCtT9bcxOpYBtpD2kCM6Sbzg4CausW/PKQ==}
 
@@ -1747,6 +1801,10 @@ packages:
 
   keyv@5.6.0:
     resolution: {integrity: sha512-CYDD3SOtsHtyXeEORYRx2qBtpDJFjRTGXUtmNEMGyzYOKj1TE3tycdlho7kA1Ufx9OYWZzg52QFBGALTirzDSw==}
+
+  ldapts@9.3.6:
+    resolution: {integrity: sha512-ioiqQpJbirNCI7KOEsJbfV5t84Fi95rpcwZxwRrEUWNWDixKAbB5l8yx1LN70VnnHCNuw4GPbAxSvIOcjfR4og==}
+    engines: {node: '>=22'}
 
   levn@0.4.1:
     resolution: {integrity: sha512-+bT2uH4E5LGE7h/n3evcS/sQlJXCpIp6ym8OWJ5eV6+67Dsql/LaaT7qJBAt2rzfoa/5QBGBhxDix1dMt2kQKQ==}
@@ -2171,6 +2229,10 @@ packages:
     resolution: {integrity: sha512-d5F42lBs2joQkGNrIMVwWvM9wfSqvU/a3Lg+1GJMbNhflgOE6riYjwjkfCyNzNpvblWPeLIUn5Z78Rx6mAGXBg==}
     engines: {node: '>=18'}
 
+  nodemailer@10.6.6:
+    resolution: {integrity: sha512-ExGtgSByaI7csV6iLLlyFGMRo8c9xvVR+p8zvnguI4/ndjIHpAiSlA3mK7G6GGzl6IkCUvdt2ibUnf4SBDOHoA==}
+    engines: {node: '>=20.0.0'}
+
   obug@3.0.0:
     resolution: {integrity: sha512-5vvB5+W7ePv+p3uqxi+RcW1XAzLW0/hxt3/4X4Lc4qHudzOhmBiBwOY6DRob4WnanAEGvNcLjF+KNOufrUoEQw==}
     engines: {node: '>=12.20.0'}
@@ -2320,6 +2382,10 @@ packages:
     resolution: {integrity: sha512-d9e9179bjXSJdpJ3+R9fP8hzXsnKLyxTjHLG1dUzje8a27pPyXCe6PrcRtgx2rjoM3IZzHd2vAs+6J/BsO1k7Q==}
     engines: {node: '>=12.0.0'}
 
+  punycode.js@2.3.1:
+    resolution: {integrity: sha512-uxFIHU0YlHYhDQtV4R9J6a52SLx28BCjT+4ieh7IGbgwVJWO+km431c4yRlREUAsAmt/uMjQUyQHNEPf0M39CA==}
+    engines: {node: '>=6'}
+
   punycode@2.3.1:
     resolution: {integrity: sha512-vYt7UD1U9Wg6138shLtLOvdAu+8DsC/ilFtEVHcH+wydcSpNE20AfSOduf6MkRFahL5FY7X1oU7nKVZFtfq8Fg==}
     engines: {node: '>=6'}
@@ -2453,6 +2519,10 @@ packages:
     resolution: {integrity: sha512-94hK0Hh8rPqQl2xXc3HsaBoOXKV20MToPkcXvwbISWLEs+64sBq5kFgn2kJDHb1Pry9yrP0dxrCI9RRci7RXKg==}
     engines: {node: '>= 6.0.0', npm: '>= 3.0.0'}
 
+  smtp-server@3.21.11:
+    resolution: {integrity: sha512-5YLgpQ2TuhM/Uh0UO5gQL/WkF0xD3C+j50Vmhv14dIwEm7radOR2uAqGmzNe4RzSucpSCyiIVYnvbmlpUkkXxg==}
+    engines: {node: '>=20.0.0'}
+
   socks@2.8.11:
     resolution: {integrity: sha512-2H/uQ7+SNP0hK16RorTak0mWrFoqo4AnAVGSUl2dT07obgWdWt9grml+VDl1LklgUOPWM4Abo0u86Cvp8vFjYw==}
     engines: {node: '>= 10.0.0', npm: '>= 3.0.0'}
@@ -2485,6 +2555,9 @@ packages:
 
   stream-shift@1.0.3:
     resolution: {integrity: sha512-76ORR0DO1o1hlKwTbi/DM3EXWGf3ZJYO8cXX5RJwnul2DEg2oyoZyjLNoQM8WsvZiFKCRfC1O0J7iCvie3RZmQ==}
+
+  strict-event-emitter-types@2.0.0:
+    resolution: {integrity: sha512-Nk/brWYpD85WlOgzw5h173aci0Teyv8YdIAEtV+N88nDB0dLlazZyJMIsN6eo1/AR61l+p6CJTG1JIyFaoNEEA==}
 
   string_decoder@1.4.0:
     resolution: {integrity: sha512-r8azg21Y67ckRmeG0hHol5CeDXMs4ZFkFT6eXMO39hX7khvJcopBcYTCeWZ0rQXkMoPh8lVdbjmsOMGL8krxRQ==}
@@ -4188,6 +4261,8 @@ snapshots:
     dependencies:
       '@isaacs/cliui': 9.0.0
 
+  jose@6.3.1: {}
+
   js-tokens@4.0.0: {}
 
   jsbn@0.1.1: {}
@@ -4209,6 +4284,10 @@ snapshots:
   keyv@5.6.0:
     dependencies:
       '@keyv/serialize': 1.1.1
+
+  ldapts@9.3.6:
+    dependencies:
+      strict-event-emitter-types: 2.0.0
 
   levn@0.4.1:
     dependencies:
@@ -5069,6 +5148,8 @@ snapshots:
 
   node-releases@2.0.69: {}
 
+  nodemailer@10.6.6: {}
+
   obug@3.0.0: {}
 
   on-exit-leak-free@2.1.2: {}
@@ -5203,6 +5284,8 @@ snapshots:
   protobufjs@8.8.1:
     dependencies:
       long: 5.3.2
+
+  punycode.js@2.3.1: {}
 
   punycode@2.3.1: {}
 
@@ -5363,6 +5446,11 @@ snapshots:
 
   smart-buffer@4.2.0: {}
 
+  smtp-server@3.21.11:
+    dependencies:
+      nodemailer: 10.6.6
+      punycode.js: 2.3.1
+
   socks@2.8.11:
     dependencies:
       ip-address: 10.7.7
@@ -5401,6 +5489,8 @@ snapshots:
       multicast-dns: 7.2.5
 
   stream-shift@1.0.3: {}
+
+  strict-event-emitter-types@2.0.0: {}
 
   string_decoder@1.4.0:
     dependencies:

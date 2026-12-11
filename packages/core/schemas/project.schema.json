@@ -22,6 +22,19 @@
             { "type": "array", "items": { "type": "string", "minLength": 1 }, "minItems": 1 }
           ]
         },
+        "metrics": {
+          "description": "Prometheus metrics at /metrics. Needs a bearer token (tokenEnv) unless authentication is off and the server listens on a loopback address.",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": { "type": "boolean", "default": true },
+            "tokenEnv": {
+              "description": "Environment variable holding the bearer token Prometheus presents (authorization: Bearer …). The token is never written in the project.",
+              "type": "string",
+              "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+            }
+          }
+        },
         "tls": {
           "description": "Serve HTTPS/WSS. PEM files, relative to the project directory unless absolute.",
           "type": "object",
@@ -50,7 +63,47 @@
         "sessionMaxLifetime": { "$ref": "common.json#/$defs/duration", "default": "24h" },
         "allowAnonymousRead": { "type": "boolean", "default": false },
         "secureCookies": { "type": "boolean", "default": false },
-        "allowInsecureHttp": { "type": "boolean", "default": false }
+        "allowInsecureHttp": { "type": "boolean", "default": false },
+        "providers": {
+          "description": "External identity providers (LDAP, OpenID Connect…), provided by plugins. Local users keep working next to them. Requires mode: local.",
+          "type": "array",
+          "maxItems": 8,
+          "items": {
+            "type": "object",
+            "required": ["name", "type"],
+            "additionalProperties": false,
+            "anyOf": [{ "required": ["roleMap"] }, { "required": ["defaultRole"] }],
+            "properties": {
+              "name": {
+                "description": "Short identifier; users appear as <name>:<user> in sessions and in the audit trail.",
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_-]{0,23}$"
+              },
+              "type": { "type": "string", "minLength": 1 },
+              "label": {
+                "description": "Text of the login button (redirect providers).",
+                "type": "string",
+                "maxLength": 64
+              },
+              "options": { "type": "object" },
+              "roleMap": {
+                "description": "Groups (as the provider reports them) that grant each role; the highest role wins. A user with no matching group is refused unless defaultRole is set.",
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "viewer": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+                  "operator": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+                  "engineer": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+                  "admin": { "type": "array", "items": { "type": "string", "minLength": 1 } }
+                }
+              },
+              "defaultRole": { "enum": ["viewer", "operator", "engineer", "admin"] }
+            }
+          }
+        }
+      },
+      "dependencies": {
+        "providers": { "required": ["mode"], "properties": { "mode": { "const": "local" } } }
       }
     },
     "storage": {

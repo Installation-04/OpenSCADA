@@ -5,6 +5,7 @@ import {
   PLUGIN_API_VERSION,
   PLUGIN_KINDS,
   type CalcFunction,
+  type AuthProviderFactory,
   type DriverFactory,
   type IntegrationFactory,
   type Plugin,
@@ -43,6 +44,7 @@ export class PluginRegistry implements PluginHost {
   private drivers = new Map<string, DriverFactory>();
   private fns = new Map<string, CalcFunction>();
   private integrations = new Map<string, IntegrationFactory>();
+  private authProviders = new Map<string, AuthProviderFactory>();
   readonly loaded: PluginManifest[] = [];
 
   registerDriver(factory: DriverFactory): void {
@@ -57,6 +59,25 @@ export class PluginRegistry implements PluginHost {
       throw new PluginError(`Integration "${factory.type}" is already registered`);
     }
     this.integrations.set(factory.type, factory);
+  }
+
+  registerAuthProvider(factory: AuthProviderFactory): void {
+    if (this.authProviders.has(factory.type)) {
+      throw new PluginError(`Auth provider "${factory.type}" is already registered`);
+    }
+    this.authProviders.set(factory.type, factory);
+  }
+
+  authProvider(type: string): AuthProviderFactory | undefined {
+    return this.authProviders.get(type);
+  }
+
+  authProviderTypes(): string[] {
+    return [...this.authProviders.keys()].sort();
+  }
+
+  authProviderSchemas(): Map<string, object> {
+    return new Map([...this.authProviders].map(([k, f]) => [k, f.optionsSchema]));
   }
 
   integration(type: string): IntegrationFactory | undefined {

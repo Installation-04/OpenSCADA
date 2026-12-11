@@ -9,6 +9,8 @@
 - [Docker](Docker)
 - [Windows](Windows)
 - [MQTT et Home Assistant](MQTT)
+- [Identité (LDAP, SSO)](Identite)
+- [Notifications et métriques](Notifications)
 - [Architecture](Architecture)
 - [Sécurité](Securite)
 - [Contribuer](Contribuer)

@@ -87,6 +87,7 @@ export class Runtime {
       bus: this.bus,
       audit: this.audit,
       logger,
+      projectDir: project.dir,
       write: (tag, value, actor) => this.write(tag, value, actor),
     });
     if (storage) {
@@ -117,6 +118,8 @@ export class Runtime {
       knownFunctions: plugins.functions,
       knownIntegrations: plugins.integrationTypes(),
       integrationSchemas: plugins.integrationSchemas(),
+      knownAuthProviders: plugins.authProviderTypes(),
+      authProviderSchemas: plugins.authProviderSchemas(),
     });
     const storageCfg = opts.storageConfig ?? project.project.storage;
     const storage =

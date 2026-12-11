@@ -29,6 +29,8 @@ auth:
 
 ## Users
 
+> Besides local users, people can sign in with LDAP / Active Directory or OpenID Connect single sign-on: see [identity](identity.md).
+
 Users live in `auth.usersFile` (default `data/users.json`, created with mode `0600`). Only **scrypt hashes** (N=32768, r=8, p=1, random salt) are stored, never passwords.
 
 ```bash
@@ -116,7 +118,7 @@ Keep the key outside git (add `certs/` to `.gitignore`). For production use a ce
 
 Tested automatically: password hashing and policy; users file (corruption, concurrent edits, last administrator); sessions (idle, absolute lifetime, revocation); throttling; confirmation tokens (single use, bound, expiry, other user); every role against every endpoint, REST and WebSocket; unauthenticated access to every route; cross-origin refusal; cookie flags (plain HTTP and over a real HTTPS server with a self-signed certificate); startup refusals; bootstrap; audit content (no secrets) and persistence; reverse-proxy headers; the browser flows in Chromium (login, sign out, viewer/operator/engineer/admin screens, confirmation dialog, user management, audit, forced sign-out).
 
-**Not tested / not provided**: a penetration test or an independent security review; LDAP/AD and OIDC single sign-on (planned, milestone 12); two-factor authentication; two-person confirmation; per-tag-group or per-screen permissions (roles are global; only tags have a `writeRole`); password expiry and history; account lockout shared across several server instances; the browsers other than Chromium; HTTPS with a certificate chain from a real CA; clustered deployments. Argon2id (the original plan) was replaced by scrypt, which ships with Node.js and needs no native module.
+**Not tested / not provided**: a penetration test or an independent security review; Active Directory and the commercial single sign-on providers (see [identity](identity.md) for what was tested); two-factor authentication; two-person confirmation; per-tag-group or per-screen permissions (roles are global; only tags have a `writeRole`); password expiry and history; account lockout shared across several server instances; the browsers other than Chromium; HTTPS with a certificate chain from a real CA; clustered deployments. Argon2id (the original plan) was replaced by scrypt, which ships with Node.js and needs no native module.
 
 ## Reporting a vulnerability
 

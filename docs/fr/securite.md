@@ -29,6 +29,8 @@ auth:
 
 ## Utilisateurs
 
+> En plus des utilisateurs locaux, on peut se connecter avec LDAP / Active Directory ou l'authentification unique OpenID Connect : voir [identité](identite.md).
+
 Les utilisateurs sont dans `auth.usersFile` (par défaut `data/users.json`, créé en mode `0600`). Seuls des **hachages scrypt** (N=32768, r=8, p=1, sel aléatoire) sont stockés, jamais les mots de passe.
 
 ```bash
@@ -116,7 +118,7 @@ Garde la clé hors de git (ajoute `certs/` au `.gitignore`). En production, util
 
 Testé automatiquement : hachage et politique des mots de passe; fichier d'utilisateurs (corruption, modifications concurrentes, dernier administrateur); sessions (inactivité, durée absolue, révocation); limitation des tentatives; jetons de confirmation (usage unique, liaison, expiration, autre utilisateur); chaque rôle contre chaque point d'accès, REST et WebSocket; accès non authentifié à chaque route; refus intersites; attributs des cookies (HTTP simple et sur un vrai serveur HTTPS avec certificat auto-signé); refus au démarrage; création du premier administrateur; contenu de l'audit (aucun secret) et persistance; en-têtes de proxy inverse; les parcours dans Chromium (connexion, déconnexion, écrans viewer/operator/engineer/admin, boîte de confirmation, gestion des utilisateurs, audit, déconnexion forcée).
 
-**Non testé / non fourni** : test d'intrusion ou revue de sécurité indépendante; SSO LDAP/AD et OIDC (prévu, jalon 12); authentification à deux facteurs; confirmation par deux personnes; droits par groupe de tags ou par écran (les rôles sont globaux; seuls les tags ont un `writeRole`); expiration et historique des mots de passe; verrouillage partagé entre plusieurs instances; navigateurs autres que Chromium; HTTPS avec une chaîne de certificats d'une vraie autorité; déploiements en grappe. Argon2id (le plan initial) a été remplacé par scrypt, fourni avec Node.js et sans module natif.
+**Non testé / non fourni** : test d'intrusion ou revue de sécurité indépendante; Active Directory et les fournisseurs d'authentification unique commerciaux (voir [identité](identite.md) pour ce qui a été testé); authentification à deux facteurs; confirmation par deux personnes; droits par groupe de tags ou par écran (les rôles sont globaux; seuls les tags ont un `writeRole`); expiration et historique des mots de passe; verrouillage partagé entre plusieurs instances; navigateurs autres que Chromium; HTTPS avec une chaîne de certificats d'une vraie autorité; déploiements en grappe. Argon2id (le plan initial) a été remplacé par scrypt, fourni avec Node.js et sans module natif.
 
 ## Signaler une vulnérabilité
 

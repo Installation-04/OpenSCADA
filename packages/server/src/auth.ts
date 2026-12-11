@@ -7,16 +7,18 @@ import {
   UserStore,
   auditToCsv,
   isRole,
+  mapRole,
   resolveProjectPath,
   roleAtLeast,
   type AuditAction,
   type AuditStore,
   type AuthConfig,
+  type AuthProviderDef,
   type Role,
   type Runtime,
   type Session,
 } from '@openscada/core';
-import type { Logger } from '@openscada/plugin-api';
+import type { AuthProvider, Logger } from '@openscada/plugin-api';
 import type { AuthMe, WriteResponse } from '@openscada/protocol';
 
 /** Who is making a request. */
@@ -47,6 +49,14 @@ export interface AuthOptions {
 }
 
 const BASE_COOKIE = 'openscada_session';
+const OIDC_COOKIE = 'openscada_login';
+const OIDC_PENDING_MS = 10 * 60_000;
+const OIDC_PENDING_MAX = 500;
+
+interface ExternalProvider {
+  def: AuthProviderDef;
+  provider: AuthProvider;
+}
 export const WRITES_DISABLED =
   'Writes are disabled: authentication is off, so writes are only accepted when the server listens on a loopback address (enable auth.mode: local)';
 
@@ -69,6 +79,12 @@ export class Auth {
   private readonly limiter = new LoginLimiter();
   private readonly cookieName: string;
   private readonly audit: AuditStore;
+  private readonly external: ExternalProvider[] = [];
+  /** Redirect logins in progress, by `state`. */
+  private readonly pendingLogins = new Map<
+    string,
+    { provider: string; pending: unknown; redirectUri: string; expires: number }
+  >();
 
   constructor(private readonly o: AuthOptions) {
     this.mode = o.config.mode;
@@ -77,6 +93,17 @@ export class Auth {
     this.sessions = new SessionStore(o.config.sessionIdleMs, o.config.sessionMaxMs);
     if (this.mode === 'local') {
       this.users = new UserStore(resolveProjectPath(o.projectDir, o.config.usersFile, o.env));
+      for (const def of o.config.providers) {
+        const factory = o.runtime.pluginRegistry.authProvider(def.type);
+        if (!factory) throw new Error(`Unknown identity provider type "${def.type}"`);
+        this.external.push({
+          def,
+          provider: factory.create(
+            { name: def.name, logger: o.logger, env: o.env, projectDir: o.projectDir },
+            def.options,
+          ),
+        });
+      }
     }
   }
 
@@ -99,6 +126,13 @@ export class Auth {
 
   close(): void {
     this.sessions.close();
+    for (const e of this.external)
+      void e.provider.close?.().catch((err: unknown) =>
+        this.o.logger.warn('identity provider close failed', {
+          provider: e.def.name,
+          error: err instanceof Error ? err.message : String(err),
+        }),
+      );
   }
 
   // ---- principals ----
@@ -189,6 +223,8 @@ export class Auth {
         url === '/readyz' ||
         url === '/api/v1/info' ||
         url === '/api/v1/auth/login' ||
+        url === '/api/v1/auth/providers' ||
+        url.startsWith('/api/v1/auth/oidc/') ||
         url === '/api/v1/auth/me' ||
         url === '/api/v1/auth/logout';
       if (!open && !req.principal) return this.reject(req, reply, 401, NOT_LOGGED_IN);
@@ -199,6 +235,14 @@ export class Auth {
     });
 
     app.get('/api/v1/auth/me', async (req) => this.me(req));
+    app.get('/api/v1/auth/providers', async () =>
+      this.external.map((e) => ({
+        name: e.def.name,
+        type: e.def.type,
+        kind: e.provider.kind,
+        label: e.def.label ?? e.def.name,
+      })),
+    );
 
     if (this.mode !== 'local' || !this.users) return;
     const users = this.users;
@@ -236,12 +280,64 @@ export class Auth {
             .header('Retry-After', String(wait))
             .send({ error: `Too many attempts, try again in ${wait} s` });
         }
-        const user = await users.verify(username, password);
-        if (!user) {
+        // A name that exists locally is only ever checked locally: an external directory can
+        // neither shadow nor take over a local account.
+        let who: { name: string; role: Role } | undefined;
+        let unavailable = false;
+        let refusedNoRole = false;
+        if (users.get(username)) {
+          who = await users.verify(username, password);
+        } else {
+          for (const e of this.external) {
+            if (e.provider.kind !== 'password') continue;
+            try {
+              const id = await e.provider.authenticate(username, password);
+              if (!id) continue;
+              const role = mapRole(e.def, id.groups);
+              if (!role) {
+                refusedNoRole = true;
+                this.record(
+                  undefined,
+                  req.ip,
+                  'login_failed',
+                  false,
+                  undefined,
+                  `${e.def.name}: no role for the user's groups`,
+                  `${e.def.name}:${id.name}`,
+                );
+                break;
+              }
+              who = { name: `${e.def.name}:${id.name}`, role };
+              break;
+            } catch (err) {
+              unavailable = true;
+              this.o.logger.error('identity provider failed', {
+                provider: e.def.name,
+                error: err instanceof Error ? err.message : String(err),
+              });
+              this.record(
+                undefined,
+                req.ip,
+                'login_failed',
+                false,
+                undefined,
+                `${e.def.name}: identity provider unavailable`,
+                username,
+              );
+            }
+          }
+        }
+        if (!who) {
+          if (refusedNoRole)
+            return reply.code(403).send({ error: 'This account has no access to OpenSCADA' });
+          if (unavailable) {
+            return reply.code(503).send({ error: 'Identity provider unavailable' });
+          }
           this.limiter.failure(req.ip, username);
           this.record(undefined, req.ip, 'login_failed', false, undefined, undefined, username);
           return reply.code(401).send({ error: 'Invalid user name or password' });
         }
+        const user = who;
         this.limiter.success(req.ip, username);
         const { token, session } = this.sessions.create(user.name, user.role, req.ip);
         this.setCookie(reply, token);
@@ -278,6 +374,11 @@ export class Auth {
       async (req, reply) => {
         const p = req.principal;
         if (!p || p.implicit) return reply.code(401).send(NOT_LOGGED_IN);
+        if (p.name.includes(':'))
+          return reply.code(422).send({
+            ok: false,
+            error: 'The password of this account is managed by its identity provider',
+          });
         const { current, next } = req.body as { current: string; next: string };
         const wait = this.limiter.retryAfterSec(req.ip, p.name);
         if (wait > 0)
@@ -303,6 +404,107 @@ export class Auth {
         return { ok: true };
       },
     );
+
+    // ---- redirect providers (OpenID Connect) ----
+    const redirectProvider = (name: string) => {
+      const e = this.external.find((x) => x.def.name === name);
+      return e && e.provider.kind === 'redirect' ? { def: e.def, provider: e.provider } : undefined;
+    };
+    const redirectUriOf = (req: FastifyRequest, name: string) =>
+      `${req.protocol}://${req.host}/api/v1/auth/oidc/${name}/callback`;
+
+    app.get('/api/v1/auth/oidc/:name/login', async (req, reply) => {
+      const { name } = req.params as { name: string };
+      const e = redirectProvider(name);
+      if (!e) return reply.code(404).send({ error: 'Unknown identity provider' });
+      const now = Date.now();
+      for (const [k, v] of this.pendingLogins) if (v.expires < now) this.pendingLogins.delete(k);
+      if (this.pendingLogins.size >= OIDC_PENDING_MAX)
+        return reply
+          .code(429)
+          .header('Retry-After', '60')
+          .send({ error: 'Too many logins in progress' });
+      const redirectUri = redirectUriOf(req, name);
+      try {
+        const begin = await e.provider.begin(redirectUri);
+        this.pendingLogins.set(begin.state, {
+          provider: name,
+          pending: begin.pending,
+          redirectUri,
+          expires: now + OIDC_PENDING_MS,
+        });
+        reply.header(
+          'Set-Cookie',
+          `${OIDC_COOKIE}=${begin.state}; Path=/api/v1/auth/oidc; HttpOnly; SameSite=Lax; Max-Age=${OIDC_PENDING_MS / 1000}${this.o.secure ? '; Secure' : ''}`,
+        );
+        return reply.redirect(begin.url, 302);
+      } catch (err) {
+        this.o.logger.error('identity provider failed to start a login', {
+          provider: name,
+          error: err instanceof Error ? err.message : String(err),
+        });
+        this.record(
+          undefined,
+          req.ip,
+          'login_failed',
+          false,
+          undefined,
+          `${name}: unavailable`,
+          `${name}:?`,
+        );
+        return reply.redirect('/?login=unavailable', 302);
+      }
+    });
+
+    app.get('/api/v1/auth/oidc/:name/callback', async (req, reply) => {
+      const { name } = req.params as { name: string };
+      const e = redirectProvider(name);
+      if (!e) return reply.code(404).send({ error: 'Unknown identity provider' });
+      const params: Record<string, string> = {};
+      for (const [k, v] of Object.entries(req.query as Record<string, unknown>))
+        if (typeof v === 'string') params[k] = v.slice(0, 4096);
+      const state = params.state ?? '';
+      const cookieState = parseCookies(req.headers.cookie)[OIDC_COOKIE];
+      const entry = this.pendingLogins.get(state);
+      this.pendingLogins.delete(state);
+      reply.header(
+        'Set-Cookie',
+        `${OIDC_COOKIE}=; Path=/api/v1/auth/oidc; HttpOnly; SameSite=Lax; Max-Age=0${this.o.secure ? '; Secure' : ''}`,
+      );
+      const fail = (why: string, user = `${name}:?`) => {
+        this.record(undefined, req.ip, 'login_failed', false, undefined, `${name}: ${why}`, user);
+        return reply.redirect('/?login=failed', 302);
+      };
+      if (!entry || entry.provider !== name || entry.expires < Date.now() || cookieState !== state)
+        return fail('unknown or expired login');
+      let id;
+      try {
+        id = await e.provider.complete(params, entry.pending, entry.redirectUri);
+      } catch (err) {
+        this.o.logger.warn('identity provider refused a login', {
+          provider: name,
+          error: err instanceof Error ? err.message : String(err),
+        });
+        return fail('login refused');
+      }
+      const role = mapRole(e.def, id.groups);
+      if (!role) {
+        this.record(
+          undefined,
+          req.ip,
+          'login_failed',
+          false,
+          undefined,
+          `${name}: no role for the user's groups`,
+          `${name}:${id.name}`,
+        );
+        return reply.redirect('/?login=noaccess', 302);
+      }
+      const { token, session } = this.sessions.create(`${name}:${id.name}`, role, req.ip);
+      this.setCookie(reply, token);
+      this.record(this.sessionPrincipal(session), req.ip, 'login', true);
+      return reply.redirect('/', 302);
+    });
 
     // ---- user management (admin) ----
     const admin = async (req: FastifyRequest, reply: FastifyReply) => {

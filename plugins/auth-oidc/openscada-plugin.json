@@ -1,0 +1,7 @@
+{
+  "id": "@openscada/auth-oidc",
+  "version": "0.1.0",
+  "apiVersion": 1,
+  "kind": "auth",
+  "main": "dist/index.js"
+}

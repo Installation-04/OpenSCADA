@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { apiJson } from './api';
 import { t } from './i18n';
 
@@ -13,6 +13,32 @@ export function Login({
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | undefined>();
   const [busy, setBusy] = useState(false);
+  const [redirects, setRedirects] = useState<Array<{ name: string; label: string }>>([]);
+
+  // Buttons for identity providers that log in at the provider (OpenID Connect).
+  useEffect(() => {
+    void apiJson<Array<{ name: string; kind: string; label: string }>>(
+      'GET',
+      '/api/v1/auth/providers',
+    )
+      .then((r) => {
+        if (r.ok && Array.isArray(r.data))
+          setRedirects(r.data.filter((p) => p.kind === 'redirect'));
+      })
+      .catch(() => undefined);
+    // the provider sends the browser back here with ?login=failed|noaccess|unavailable
+    const q = new URLSearchParams(location.search).get('login');
+    if (q) {
+      setError(
+        q === 'noaccess'
+          ? t('loginNoAccess')
+          : q === 'unavailable'
+            ? t('loginUnavailable')
+            : t('loginError'),
+      );
+      history.replaceState(null, '', location.pathname);
+    }
+  }, []);
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -32,7 +58,11 @@ export function Login({
             ? t('loginLocked')
             : r.status === 401
               ? t('loginFailed')
-              : t('loginError'),
+              : r.status === 403
+                ? t('loginNoAccess')
+                : r.status === 503
+                  ? t('loginUnavailable')
+                  : t('loginError'),
         );
     } catch {
       setError(t('loginError'));
@@ -76,6 +106,16 @@ export function Login({
         <button type="submit" disabled={busy || !username || !password} data-testid="login-submit">
           {t('signIn')}
         </button>
+        {redirects.map((r) => (
+          <a
+            key={r.name}
+            className="button"
+            href={`/api/v1/auth/oidc/${encodeURIComponent(r.name)}/login`}
+            data-testid={`login-provider-${r.name}`}
+          >
+            {t('signInWith')} {r.label}
+          </a>
+        ))}
       </form>
     </main>
   );

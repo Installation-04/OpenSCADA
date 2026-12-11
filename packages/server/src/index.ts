@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import fastify, { type FastifyInstance } from 'fastify';
 import fastifyStatic from '@fastify/static';
 import fastifyWebsocket from '@fastify/websocket';
+import { registerMetrics, type Metrics } from './metrics.js';
 import { Auth, WRITES_DISABLED } from './auth.js';
 import {
   Runtime,
@@ -21,6 +22,9 @@ import mqtt from '@openscada/driver-mqtt';
 import sparkplug from '@openscada/driver-sparkplug';
 import s7 from '@openscada/driver-s7';
 import ethernetip from '@openscada/driver-ethernetip';
+import ldap from '@openscada/auth-ldap';
+import oidc from '@openscada/auth-oidc';
+import notify from '@openscada/integration-notify';
 import influxdb from '@openscada/integration-influxdb';
 import mqttIntegrations from '@openscada/integration-mqtt';
 import type { Logger, Plugin } from '@openscada/plugin-api';
@@ -46,6 +50,9 @@ export const builtinPlugins: Plugin[] = [
   sparkplug,
   s7,
   ethernetip,
+  ldap,
+  oidc,
+  notify,
   mqttIntegrations,
   influxdb,
 ];
@@ -163,6 +170,22 @@ export async function createServer(opts: ServerOptions): Promise<OpenScadaServer
     throw err;
   }
   auth.install(app);
+  let metrics: Metrics | undefined;
+  const mcfg = runtime.project.project.server.metrics;
+  if (mcfg) {
+    try {
+      metrics = registerMetrics(app, {
+        runtime,
+        tokenEnv: mcfg.tokenEnv,
+        env: opts.env ?? process.env,
+        openLocal: authCfg.mode === 'none' && loopbackBind,
+        info: { version: SERVER_VERSION, project: runtime.project.project.name },
+      });
+    } catch (err) {
+      await runtime.stop();
+      throw err;
+    }
+  }
   auth.installAudit(app);
 
   // Security headers
@@ -648,6 +671,7 @@ export async function createServer(opts: ServerOptions): Promise<OpenScadaServer
       return { host, port: Number(url.port) || port };
     },
     async close() {
+      metrics?.close();
       auth.close();
       await runtime.stop();
       await app.close();

@@ -90,6 +90,8 @@ async function main(): Promise<number> {
         driverSchemas: reg.driverSchemas(),
         knownIntegrations: reg.integrationTypes(),
         integrationSchemas: reg.integrationSchemas(),
+        knownAuthProviders: reg.authProviderTypes(),
+        authProviderSchemas: reg.authProviderSchemas(),
       });
       console.log(
         `OK: project "${p.project.name}" — ${p.connections.length} connection(s), ${p.tags.length} tag(s) (${p.tags.filter((t) => t.history).length} historized), ${p.alarms.length} alarm(s), ${p.integrations.length} integration(s), ${p.screens.length} screen(s), storage: ${p.project.storage ? p.project.storage.driver : 'memory'}`,
@@ -138,6 +140,8 @@ async function main(): Promise<number> {
       driverSchemas: reg.driverSchemas(),
       knownIntegrations: reg.integrationTypes(),
       integrationSchemas: reg.integrationSchemas(),
+      knownAuthProviders: reg.authProviderTypes(),
+      authProviderSchemas: reg.authProviderSchemas(),
     });
     const def = p.connections.find((c) => c.name === extra);
     if (!def) {

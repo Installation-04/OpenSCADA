@@ -10,6 +10,7 @@ import { parseDuration } from '../util.js';
 import { findCalcCycle } from '../calc.js';
 import { compile as compileExpr, type CompiledExpression } from '../expression.js';
 import type { CalcFunction } from '@openscada/plugin-api';
+import type { Role } from '../auth/roles.js';
 import {
   ConfigError,
   type AlarmDef,
@@ -159,7 +160,17 @@ function toProjectDef(
     allowAnonymousRead?: boolean;
     secureCookies?: boolean;
     allowInsecureHttp?: boolean;
+    providers?: Array<{
+      name: string;
+      type: string;
+      label?: string;
+      options?: Record<string, unknown>;
+      roleMap?: Partial<Record<Role, string[]>>;
+      defaultRole?: Role;
+    }>;
   };
+  const metrics = (d.server as { metrics?: { enabled?: boolean; tokenEnv?: string } } | undefined)
+    ?.metrics;
   const ms = (v: number | string | undefined, dflt: string) => parseDuration(v ?? dflt);
   return {
     name: d.name,
@@ -168,6 +179,9 @@ function toProjectDef(
       host: d.server?.host ?? '127.0.0.1',
       port: d.server?.port ?? 8080,
       ...(d.server?.tls ? { tls: d.server.tls } : {}),
+      ...(metrics && metrics.enabled !== false
+        ? { metrics: metrics.tokenEnv ? { tokenEnv: metrics.tokenEnv } : {} }
+        : {}),
       ...(d.server?.trustProxy !== undefined && d.server.trustProxy !== false
         ? { trustProxy: d.server.trustProxy }
         : {}),
@@ -180,6 +194,14 @@ function toProjectDef(
       allowAnonymousRead: au.allowAnonymousRead ?? false,
       secureCookies: au.secureCookies ?? false,
       allowInsecureHttp: au.allowInsecureHttp ?? false,
+      providers: (au.providers ?? []).map((x) => ({
+        name: x.name,
+        type: x.type,
+        ...(x.label ? { label: x.label } : {}),
+        options: x.options ?? {},
+        roleMap: x.roleMap ?? {},
+        ...(x.defaultRole ? { defaultRole: x.defaultRole } : {}),
+      })),
     },
     plugins: d.plugins ?? [],
     ...(st
@@ -306,6 +328,10 @@ export function loadProject(
     knownIntegrations?: Iterable<string>;
     /** JSON Schemas of integrations' `options`, by type. */
     integrationSchemas?: ReadonlyMap<string, object>;
+    /** Identity provider types known to the server; enables checking `auth.providers`. */
+    knownAuthProviders?: Iterable<string>;
+    /** JSON Schemas of identity providers' `options`, by type. */
+    authProviderSchemas?: ReadonlyMap<string, object>;
   } = {},
 ): LoadedProject {
   const root = path.resolve(dir);
@@ -327,6 +353,39 @@ export function loadProject(
     const p = parseFile(projFile, rel(projFile), issues);
     if (p && validate('project', p, rel(projFile), issues)) {
       project = toProjectDef(p.data as never);
+      const known = opts.knownAuthProviders ? [...opts.knownAuthProviders] : undefined;
+      const names = new Set<string>();
+      project.auth.providers.forEach((prov, i) => {
+        const at = `/auth/providers/${i}`;
+        const where = (sub: string) => ({
+          file: rel(projFile),
+          line: lineOf(p.doc, p.lc, `${at}${sub}`),
+          path: `${at}${sub}`,
+        });
+        if (names.has(prov.name))
+          issues.push({ ...where('/name'), message: `duplicate provider name "${prov.name}"` });
+        names.add(prov.name);
+        if (known && !known.includes(prov.type))
+          issues.push({
+            ...where('/type'),
+            message: `unknown identity provider type "${prov.type}" (available: ${known.join(', ') || 'none'})`,
+          });
+        const schema = opts.authProviderSchemas?.get(prov.type);
+        if (schema) {
+          const check = optionsValidator(schema);
+          if (!check(prov.options)) {
+            for (const e of check.errors ?? [])
+              issues.push({
+                ...where(`/options${e.instancePath}`),
+                message: `${e.message ?? 'invalid'}${
+                  e.params && 'additionalProperty' in e.params
+                    ? ` ("${String(e.params.additionalProperty)}")`
+                    : ''
+                }`,
+              });
+          }
+        }
+      });
     }
   }
 

@@ -38,7 +38,7 @@ Types : `limit`, `state`, `deviation`, `rate`, `quality`, `expression`; paramèt
 
 - Une donnée mauvaise ou périmée ne déclenche ni ne rétablit jamais une alarme de limite (l'état est conservé) : utilise une alarme `quality`.
 - **Première alarme (first-out)** : la première alarme d'un `group` qui s'active alors que le groupe n'avait aucune alarme active est marquée.
-- **Escalade** : sans acquittement après `after`, un événement `escalate` est journalisé et publié; l'envoi de notifications arrive au jalon 12.
+- **Escalade** : sans acquittement après `after`, un événement `escalate` est journalisé et publié; les [intégrations de notification](notifications.md) le livrent par webhook, courriel ou Telegram.
 - **Journal** : activation, acquittement (utilisateur, commentaire), retour, escalade. Avec une section `storage`, le journal et l'état des alarmes sont **persistés** (voir [stockage](stockage.md)); sans elle, ils restent en mémoire (10 000 derniers événements, perdus au redémarrage). Export CSV protégé contre l'injection de formules.
 
 L'acquittement exige le rôle `operator` (403 sinon) et est inscrit avec le nom de l'utilisateur; sans connexion, il est refusé sur une adresse non locale, comme les écritures. Voir [sécurité](securite.md).

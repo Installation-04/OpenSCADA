@@ -93,7 +93,14 @@ export interface IntegrationDef {
 export interface ProjectDef {
   name: string;
   description?: string;
-  server: { host: string; port: number; tls?: TlsConfig; trustProxy?: boolean | string | string[] };
+  server: {
+    host: string;
+    port: number;
+    tls?: TlsConfig;
+    trustProxy?: boolean | string | string[];
+    /** Prometheus endpoint; absent = no /metrics. */
+    metrics?: { tokenEnv?: string };
+  };
   auth: AuthConfig;
   plugins: string[];
   /** Persistence; absent = everything in memory (nothing survives a restart). */
@@ -104,6 +111,16 @@ export interface TlsConfig {
   /** PEM files, relative to the project directory unless absolute. */
   certFile: string;
   keyFile: string;
+}
+
+/** An external identity provider declared in `auth.providers`. */
+export interface AuthProviderDef {
+  name: string;
+  type: string;
+  label?: string;
+  options: Record<string, unknown>;
+  roleMap: Partial<Record<Role, string[]>>;
+  defaultRole?: Role;
 }
 
 export interface AuthConfig {
@@ -119,6 +136,8 @@ export interface AuthConfig {
   secureCookies: boolean;
   /** Allow `local` mode on a non-loopback address without TLS (not recommended). */
   allowInsecureHttp: boolean;
+  /** External identity providers (LDAP, OIDC…); local users keep working. */
+  providers: AuthProviderDef[];
 }
 
 /** Connection settings of the PostgreSQL storage (secrets only through environment variables). */

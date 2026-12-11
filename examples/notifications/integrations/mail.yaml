@@ -1,0 +1,17 @@
+# yaml-language-server: $schema=../../../packages/core/schemas/integration.schema.json
+schema: openscada/integration/v1
+name: mail
+type: notify-smtp
+enabled: false
+description: E-mail to the on-call list when an alarm escalates to oncall
+options:
+  host: smtp.example.com
+  security: starttls # starttls | tls | none
+  user: scada@example.com
+  passwordEnv: SMTP_PASSWORD # export SMTP_PASSWORD=… (never in this file)
+  from: OpenSCADA <scada@example.com>
+  to: [oncall@example.com]
+  subjectPrefix: '[Plant 1] '
+  events: [escalate]
+  targets: [oncall]
+  language: fr

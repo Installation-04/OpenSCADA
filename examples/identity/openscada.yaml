@@ -1,0 +1,44 @@
+# yaml-language-server: $schema=../../packages/core/schemas/project.schema.json
+schema: openscada/project/v1
+name: Identity example — local users, LDAP and OpenID Connect
+description: >
+  Local users keep working (the first administrator comes from OPENSCADA_ADMIN_PASSWORD), next to
+  a company directory (LDAP / Active Directory) and a single sign-on provider (Keycloak, Entra ID,
+  Okta, Google…). Secrets come from environment variables, never from this file. Start the
+  example Keycloak with `docker compose up` in this folder and open http://127.0.0.1:8080.
+server:
+  host: 127.0.0.1
+  port: 8080
+auth:
+  mode: local
+  providers:
+    # Password login against a directory: the user is found with a read-only service account,
+    # then the password is checked by binding as that user.
+    - name: corp
+      type: ldap
+      options:
+        url: ldaps://ldap.example.com:636 # or ldap://… with startTls: true
+        caFile: certs/corp-ca.pem
+        bindDn: uid=scada-reader,ou=services,dc=example,dc=com
+        bindPasswordEnv: LDAP_BIND_PASSWORD
+        baseDn: ou=people,dc=example,dc=com
+        userFilter: '(&(objectClass=inetOrgPerson)(uid={username}))' # Active Directory: (&(objectCategory=person)(sAMAccountName={username}))
+        groupSource: memberOf
+      roleMap: # a group name or its full DN; the highest matching role wins
+        admin: [scada-admins]
+        engineer: [scada-engineers]
+        operator: [scada-operators]
+        viewer: [scada-viewers]
+    # Single sign-on: the browser goes to the provider, the password never reaches OpenSCADA.
+    - name: sso
+      type: oidc
+      label: Company SSO
+      options:
+        issuer: http://127.0.0.1:8180/realms/plant # use https:// in production
+        allowInsecureHttp: true # development only
+        clientId: openscada
+        clientSecretEnv: OIDC_CLIENT_SECRET # export OIDC_CLIENT_SECRET=kc-client-secret
+        groupsClaim: groups
+      roleMap:
+        admin: [scada-admins]
+        operator: [scada-operators]

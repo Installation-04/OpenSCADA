@@ -1,0 +1,26 @@
+{
+  "name": "@openscada/auth-ldap",
+  "version": "0.1.0",
+  "description": "LDAP / Active Directory login for OpenSCADA (search, then bind as the user)",
+  "license": "Apache-2.0",
+  "type": "module",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "openscada-plugin.json"
+  ],
+  "dependencies": {
+    "@openscada/plugin-api": "workspace:*",
+    "ldapts": "^9.3.6"
+  },
+  "devDependencies": {
+    "@openscada/core": "workspace:*"
+  }
+}

@@ -514,6 +514,15 @@ main {
   border-radius: 3px;
   padding: 0.3rem 0.6rem;
 }
+.login a.button {
+  display: block;
+  text-align: center;
+  text-decoration: none;
+  color: inherit;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  padding: 0.3rem 0.6rem;
+}
 .login .notice,
 .page .ok {
   color: var(--fg);
