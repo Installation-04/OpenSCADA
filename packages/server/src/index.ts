@@ -154,16 +154,17 @@ export async function createServer(opts: ServerOptions): Promise<OpenScadaServer
   }
   // Without authentication, writes are only allowed on a loopback bind.
   const writesEnabled = authCfg.mode === 'local' ? true : loopbackBind;
-  const auth = new Auth({
-    config: authCfg,
-    projectDir: runtime.project.dir,
-    loopbackBind,
-    secure,
-    runtime,
-    logger,
-    env: opts.env ?? process.env,
-  });
+  let auth: Auth;
   try {
+    auth = new Auth({
+      config: authCfg,
+      projectDir: runtime.project.dir,
+      loopbackBind,
+      secure,
+      runtime,
+      logger,
+      env: opts.env ?? process.env,
+    });
     await auth.bootstrap();
   } catch (err) {
     await runtime.stop();

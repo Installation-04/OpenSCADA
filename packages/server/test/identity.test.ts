@@ -114,7 +114,7 @@ afterAll(async () => {
   await idp.stop();
   for (const d of dirs) {
     try {
-      rmSync(d, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+      rmSync(d, { recursive: true, force: true, maxRetries: 3, retryDelay: 100 });
     } catch {
       // Windows can keep the SQLite file locked for a moment; the OS temp directory is cleaned up anyway
     }
