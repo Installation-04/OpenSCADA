@@ -125,24 +125,29 @@ describe('Prometheus metrics', () => {
   });
 
   // Prometheus' own linter (docker image prom/prometheus); enabled by OPENSCADA_TEST_PROMTOOL=1
-  it.skipIf(!process.env.OPENSCADA_TEST_PROMTOOL)('passes promtool check metrics', async () => {
-    const base = await start('{}');
-    const text = await (await fetch(`${base}/metrics`)).text();
-    const r = spawnSync(
-      'docker',
-      [
-        'run',
-        '--rm',
-        '-i',
-        '--entrypoint',
-        'promtool',
-        'prom/prometheus:latest',
-        'check',
-        'metrics',
-      ],
-      { input: text, encoding: 'utf8' },
-    );
-    expect(r.stdout + r.stderr).toBe('');
-    expect(r.status).toBe(0);
-  });
+  it.skipIf(!process.env.OPENSCADA_TEST_PROMTOOL)(
+    'passes promtool check metrics',
+    async () => {
+      const base = await start('{}');
+      const text = await (await fetch(`${base}/metrics`)).text();
+      const r = spawnSync(
+        'docker',
+        [
+          'run',
+          '--rm',
+          '-i',
+          '--entrypoint',
+          'promtool',
+          'prom/prometheus:latest',
+          'check',
+          'metrics',
+        ],
+        { input: text, encoding: 'utf8' },
+      );
+      // promtool prints nothing when the exposition is clean (docker may print pull progress on stderr)
+      expect(r.stdout).toBe('');
+      expect(r.status, r.stderr).toBe(0);
+    },
+    180_000,
+  );
 });
