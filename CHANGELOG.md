@@ -34,6 +34,10 @@ First release candidate. Everything below is new. **No driver has been validated
 - Windows: server as a service, station installer, client (Tauri 2) installer. Unsigned unless a certificate is configured.
 - CI: lint, build, unit and integration tests on Linux and Windows, browser end-to-end tests, and jobs against real Mosquitto, PostgreSQL, TimescaleDB, InfluxDB, OpenLDAP and Keycloak and against independent S7 and EtherNet/IP servers.
 
+### Also
+
+- WebUI **Diagnostics** page: connections (state, latency, counters), integrations and, for engineers, storage.
+
 ### Not included
 
 Drivers for Mitsubishi MC/SLMP, Omron FINS, BACnet/IP, DNP3 and IEC 60870-5-104; Node-RED, Kafka, cloud and Grafana integrations; MySQL/MariaDB, SQL Server and Oracle storage; SAML and RADIUS; automatic updates. See [docs/en/validation.md](docs/en/validation.md).

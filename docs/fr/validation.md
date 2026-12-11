@@ -66,7 +66,7 @@ OpenSCADA 1.0.0-rc.1 est une **version candidate**. Cette page est le seul endro
 | Signature de code                     | **jamais exécutée** (aucun certificat); les versions ne sont pas signées      |
 | WebUI                                 | Chromium (bout en bout); pas les autres navigateurs, pas les écrans tactiles  |
 | Publication sur GHCR / GitHub Release | ne s'exécute que sur une étiquette de version; **pas encore exercée**         |
-| Page de diagnostics dans la WebUI     | **Pas construite** (les points d'accès REST et Prometheus existent)           |
+| Page de diagnostics dans la WebUI     | test de bout en bout dans Chromium (ligne de connexion, retour à l'écran)     |
 
 ## Jamais testé nulle part
 

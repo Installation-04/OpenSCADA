@@ -27,4 +27,4 @@ Goal: a release candidate a stranger can install, understand and judge honestly.
 
 ## Not delivered (carried over from earlier milestones)
 
-Mitsubishi MC/SLMP, Omron FINS, BACnet/IP, DNP3 and IEC 60870-5-104 drivers; Node-RED, Kafka, cloud and Grafana integrations; MySQL/MariaDB, SQL Server and Oracle storage; SAML and RADIUS; a diagnostics page in the WebUI; automatic updates; validation on real hardware. See [validation](../en/validation.md).
+Mitsubishi MC/SLMP, Omron FINS, BACnet/IP, DNP3 and IEC 60870-5-104 drivers; Node-RED, Kafka, cloud and Grafana integrations; MySQL/MariaDB, SQL Server and Oracle storage; SAML and RADIUS; automatic updates; validation on real hardware. See [validation](../en/validation.md).

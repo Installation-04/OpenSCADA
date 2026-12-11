@@ -88,3 +88,14 @@ test('history is recorded in SQLite and served over REST', async ({ request }) =
   expect(st.driver).toBe('sqlite');
   expect(st.sizeBytes).toBeGreaterThan(0);
 });
+
+test('diagnostics page shows the connection and its counters', async ({ page }) => {
+  await page.goto('/');
+  await page.getByTestId('menu-diagnostics').click();
+  const row = page.getByTestId('diag-connections').locator('tbody tr').first();
+  await expect(row).toHaveAttribute('data-state', 'connected');
+  await expect(row).toContainText('simulator');
+  await expect(page.getByTestId('diag-integrations')).toBeVisible();
+  await page.getByRole('button', { name: /Back|Retour/ }).click();
+  await expect(page.getByTestId('screen')).toBeVisible();
+});

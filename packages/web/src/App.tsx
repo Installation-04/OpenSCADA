@@ -3,6 +3,7 @@ import { PRIORITY_ICON, PRIORITY_ORDER, countByPriority } from './alarms';
 import { Editor } from './editor/Editor';
 import { apiFetch } from './api';
 import { Account, Users, Audit } from './views';
+import { Diagnostics } from './Diagnostics';
 import { useAlarms, useLink } from './hooks';
 import { Login } from './Login';
 import { useSession } from './session';
@@ -33,7 +34,9 @@ export function App() {
   const session = useSession();
   const canEdit = session.can('engineer');
   const [editing, setEditing] = useState(param('edit') === '1' && !kiosk && canEdit);
-  const [view, setView] = useState<'screen' | 'password' | 'users' | 'audit' | 'login'>('screen');
+  const [view, setView] = useState<
+    'screen' | 'password' | 'users' | 'audit' | 'diagnostics' | 'login'
+  >('screen');
   const local = session.info.auth.mode === 'local';
   const user = session.me.authenticated ? session.me.user : undefined;
 
@@ -74,6 +77,11 @@ export function App() {
             </label>
           )}
           <span className="spacer" />
+          {!editing && (
+            <button onClick={() => setView('diagnostics')} data-testid="menu-diagnostics">
+              {t('diagnostics')}
+            </button>
+          )}
           {!editing && canEdit && view === 'screen' && (
             <button onClick={() => setEditing(true)} data-testid="edit-button">
               ✎ {t('edit')}
@@ -134,6 +142,8 @@ export function App() {
           <Users me={user?.name ?? ''} onDone={() => setView('screen')} />
         ) : view === 'audit' ? (
           <Audit onDone={() => setView('screen')} />
+        ) : view === 'diagnostics' ? (
+          <Diagnostics onDone={() => setView('screen')} />
         ) : editing ? (
           <Editor
             initial={current}

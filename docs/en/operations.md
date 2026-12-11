@@ -17,7 +17,7 @@ For people who run an OpenSCADA server. Everything here uses features that exist
 
 - `GET /healthz` answers `{"status":"ok"}` while the process runs (the container health check uses it through `openscada healthcheck`).
 - `GET /readyz` answers 503 `starting` until acquisition is up, then `ready`; for a signed-in user it also lists the connections.
-- `GET /api/v1/connections` lists each connection (state, latency, reads, errors, reconnects, protocol details), `GET /api/v1/integrations` the integrations, and `GET /api/v1/storage` (engineers) the storage status. There is **no diagnostics page in the WebUI yet**: use these endpoints, Prometheus, or the alarm table.
+- `GET /api/v1/connections` lists each connection (state, latency, reads, errors, reconnects, protocol details), `GET /api/v1/integrations` the integrations, and `GET /api/v1/storage` (engineers) the storage status. The WebUI **Diagnostics** page (header button) shows the same data, refreshed every 2 seconds (the storage block is shown to engineers).
 - **Prometheus**: enable `server.metrics` with a token from the environment (see [notifications](notifications.md)) and alert on `openscada_connection_up == 0` (1 minute) and `openscada_alarms_unacknowledged{priority="critical"} > 0` (5 minutes).
 - **Audit**: administrators read every login, write, confirmation, acknowledgement and configuration change in the WebUI or with `GET /api/v1/audit` (CSV available). See [security](security.md).
 
