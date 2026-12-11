@@ -1,6 +1,6 @@
 # Feuille de route
 
-Un jalon = un commit sur le PR (voir les notes de chaque jalon). État : **jalons 1 à 8 livrés (alpha)**.
+Un jalon = un commit sur le PR (voir les notes de chaque jalon). État : **les 13 jalons sont livrés — version candidate 1.0.0-rc.1**.
 
 | #   | Contenu                                               | État                                                                   |
 | --- | ----------------------------------------------------- | ---------------------------------------------------------------------- |
@@ -16,6 +16,6 @@ Un jalon = un commit sur le PR (voir les notes de chaque jalon). État : **jalon
 | 10  | PostgreSQL, Timescale, Influx, outil de migration     | **livré** — [détails](../docs/milestones/10-databases.md)              |
 | 11  | EtherNet/IP et S7                                     | **livré** — [détails](../docs/milestones/11-industrial.md)             |
 | 12  | Notifications, identité, autres intégrations          | **livré** — [détails](../docs/milestones/12-identity-notifications.md) |
-| 13  | Documentation, release, signature                     | à faire                                                                |
+| 13  | Documentation, release, signature                     | **livré** — [détails](../docs/milestones/13-release.md)                |
 
-L'ordre peut changer (par exemple avancer le jalon 8). Détails : [architecture, section 14](../docs/architecture.md).
+Ce qui n'a pas été construit, et ce qui n'a pas été validé sur du matériel, est dans la page [Validation](Validation). Détails : [architecture, section 14](../docs/architecture.md).

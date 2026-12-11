@@ -7,8 +7,10 @@ The image runs the server and the web UI (one process, port 8080) as a non-root 
 ## Try it in one command
 
 ```bash
-docker run --rm -p 127.0.0.1:8080:8080 ghcr.io/installation-04/openscada:latest
+docker run --rm -p 127.0.0.1:8080:8080 ghcr.io/installation-04/openscada:1.0.0-rc.1
 ```
+
+The image is pinned to a release. Release candidates are also tagged `next`; the tag `latest` follows the first stable release.
 
 With nothing mounted on `/project`, the image starts the bundled **simulated demo** (read-only: login is off and the server listens on a non-loopback address inside the container, so writes are refused). Open <http://127.0.0.1:8080>.
 

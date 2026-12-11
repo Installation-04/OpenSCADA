@@ -11,6 +11,7 @@ pnpm install
 pnpm build        # compiles all packages and the WebUI
 pnpm test         # unit and integration tests (Vitest)
 pnpm lint         # ESLint + Prettier check (pnpm format to fix)
+pnpm docs:check   # links, EN/FR pairs, generated configuration reference, versions
 pnpm e2e          # Playwright end-to-end tests (needs Chromium: pnpm exec playwright install chromium)
 pnpm demo         # build and run the simulated demo on http://127.0.0.1:8080
 ```
@@ -29,7 +30,15 @@ See [docs/architecture.md](docs/architecture.md) (French). In short: `packages/`
 
 ## Writing a plugin
 
-See [Writing a driver](docs/en/writing-a-driver.md) · [Écrire un driver](docs/fr/ecrire-un-driver.md).
+[Plugin API](docs/en/plugin-api.md) · [API des plugiciels](docs/fr/api-des-plugiciels.md) · [Writing a driver](docs/en/writing-a-driver.md) · [Écrire un driver](docs/fr/ecrire-un-driver.md).
+
+## Documentation
+
+Guides exist in English (`docs/en`) and French (`docs/fr`); change both. The configuration reference is generated: after changing a JSON Schema run `pnpm docs:gen`. `pnpm docs:check` fails on a broken link, a missing translation or a stale generated page. The most valuable contribution is **validating a driver on real hardware**: say exactly which device, firmware and options you used.
+
+## Releases
+
+See [RELEASING.md](RELEASING.md).
 
 ## License
 

@@ -1,6 +1,6 @@
 {
   "name": "@openscada/protocol",
-  "version": "0.1.0",
+  "version": "1.0.0-rc.1",
   "description": "Messages and DTOs shared by the OpenSCADA server and clients",
   "license": "Apache-2.0",
   "type": "module",

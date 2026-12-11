@@ -1,6 +1,6 @@
 {
   "name": "@openscada/driver-sparkplug",
-  "version": "0.1.0",
+  "version": "1.0.0-rc.1",
   "description": "MQTT Sparkplug B driver for OpenSCADA (host application: births, data, deaths, commands)",
   "license": "Apache-2.0",
   "type": "module",

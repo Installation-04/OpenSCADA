@@ -1,6 +1,6 @@
 {
   "name": "@openscada/cli",
-  "version": "0.1.0",
+  "version": "1.0.0-rc.1",
   "description": "OpenSCADA command line: validate and start a project",
   "license": "Apache-2.0",
   "type": "module",

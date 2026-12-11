@@ -1,0 +1,41 @@
+# Changelog
+
+All notable changes are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [Semantic Versioning](https://semver.org/) (the plugin API has its own major version, see [docs/en/plugin-api.md](docs/en/plugin-api.md)).
+
+## [1.0.0-rc.1] - 2026-12-11
+
+First release candidate. Everything below is new. **No driver has been validated on real hardware**; see [docs/en/validation.md](docs/en/validation.md) for what was tested, against what, and what was not built.
+
+### Core and configuration
+
+- Project-agnostic core: connections, tags, alarms, screens and integrations come from JSON/YAML files validated by JSON Schema (with file and line in error messages).
+- Unified tag model: types, units, scaling, dead band, ranges, groups, quality and sub-quality, calculated tags (expression language, extensible by plugins), CSV import (generic and Studio 5000, experimental).
+- Alarms in the spirit of ISA-18.2: priorities, states, acknowledgement, return to normal, first-out, journal with CSV export, escalation.
+- Plugin API v1 (drivers, integrations, identity providers, calculation functions), worker-thread isolation of drivers.
+
+### Drivers (all experimental)
+
+- Simulator, Modbus TCP/RTU, OPC UA, MQTT, Sparkplug B (host application), Siemens S7, EtherNet/IP (Logix).
+
+### Server and WebUI
+
+- REST and WebSocket API, ISA-101 style WebUI (value, indicator, trend, alarm table, button, set-point widgets), drag-and-drop screen editor with server-side validation, dark theme and kiosk mode, French and English.
+- Local accounts with roles (viewer, operator, engineer, admin), server-side validated writes, confirmation of critical commands, audit trail, HTTPS, login rate limiting.
+- LDAP/LDAPS and OpenID Connect sign-in (group to role mapping).
+- Alarm notifications (webhook, e-mail, Telegram) with routing, flood limiting and retries; Prometheus `/metrics`.
+
+### Storage and integrations
+
+- SQLite (WAL) by default; PostgreSQL and TimescaleDB; `openscada migrate-data` between them; online `db backup`; InfluxDB 2 export; MQTT publishing; Home Assistant discovery.
+
+### Packaging
+
+- Container image (linux/amd64 and arm64) with compose and Nginx examples.
+- Windows: server as a service, station installer, client (Tauri 2) installer. Unsigned unless a certificate is configured.
+- CI: lint, build, unit and integration tests on Linux and Windows, browser end-to-end tests, and jobs against real Mosquitto, PostgreSQL, TimescaleDB, InfluxDB, OpenLDAP and Keycloak and against independent S7 and EtherNet/IP servers.
+
+### Not included
+
+Drivers for Mitsubishi MC/SLMP, Omron FINS, BACnet/IP, DNP3 and IEC 60870-5-104; Node-RED, Kafka, cloud and Grafana integrations; MySQL/MariaDB, SQL Server and Oracle storage; SAML and RADIUS; automatic updates. See [docs/en/validation.md](docs/en/validation.md).
+
+[1.0.0-rc.1]: https://github.com/Installation-04/OpenSCADA/releases/tag/v1.0.0-rc.1

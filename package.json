@@ -1,7 +1,7 @@
 {
   "name": "openscada-monorepo",
   "private": true,
-  "version": "0.1.0",
+  "version": "1.0.0-rc.1",
   "description": "OpenSCADA \u2014 open source, modular, vendor-neutral web SCADA/HMI platform",
   "license": "Apache-2.0",
   "type": "module",
@@ -16,6 +16,8 @@
     "lint": "eslint . && prettier --check .",
     "format": "prettier --write .",
     "validate:demo": "node packages/cli/dist/bin.js validate examples/demo && node packages/cli/dist/bin.js validate examples/field-devices && node packages/cli/dist/bin.js validate examples/docker && node packages/cli/dist/bin.js validate examples/mqtt && node packages/cli/dist/bin.js validate examples/postgres && node packages/cli/dist/bin.js validate examples/plc && node packages/cli/dist/bin.js validate examples/notifications && node packages/cli/dist/bin.js validate examples/identity",
+    "docs:check": "node scripts/check-docs.mjs && node scripts/gen-config-reference.mjs --check && node scripts/set-version.mjs --check",
+    "docs:gen": "node scripts/gen-config-reference.mjs",
     "demo": "pnpm build && node packages/cli/dist/bin.js start examples/demo",
     "e2e": "playwright test --config e2e/playwright.config.ts --trace off"
   },

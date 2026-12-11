@@ -356,7 +356,7 @@ Un installateur qui pose serveur + client sur le même PC (serveur sur `127.0.0.
 | 10  | PostgreSQL/Timescale/Influx, outil de migration (**livré** ; MySQL/MSSQL/Oracle non livrés)                                         | migration SQLite → PG vérifiée                             |
 | 11  | EtherNet/IP et S7 (**livré**, expérimentaux)                                                                                        | simulateurs ; étiquetés `experimental`                     |
 | 12  | Notifications, identité (LDAP/OIDC), métriques Prometheus (**livré** ; AD/Entra ID/Okta, SAML, SMS, MySQL/MSSQL/Oracle non livrés)  | OpenLDAP et Keycloak réels, SMTP indépendant, promtool     |
-| 13  | Documentation complète FR/EN, release, signature                                                                                    | version 1.0-rc                                             |
+| 13  | Documentation complète FR/EN, release, signature (**livré** : version 1.0.0-rc.1, signature documentée mais jamais exécutée)        | version 1.0-rc                                             |
 
 L'ordre est ajustable ; le jalon 8 peut passer avant 6 si tu veux un livrable installable plus tôt (mais pas de WebUI exposée sur réseau sans auth, voir §15).
 

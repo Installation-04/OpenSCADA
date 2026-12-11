@@ -13,8 +13,16 @@ Include the version, a description, reproduction steps and the impact. Do not in
 
 ## Supported versions
 
-The project is in early development (0.x). Only the latest commit on `main` receives fixes.
+| Version                        | Receives security fixes |
+| ------------------------------ | ----------------------- |
+| latest `1.0.0-rc.N` and `main` | yes                     |
+| anything older                 | no                      |
 
-## Current known limitations (milestone 6)
+After 1.0.0 the latest minor release of the latest major receives fixes; this table will say so.
 
-- Login is **off by default** (`auth.mode: none`): the server listens on `127.0.0.1` and **refuses all writes** on any other address. To expose it, enable `auth.mode: local` and HTTPS. What is and is not covered (no independent security review, no SSO or two-factor yet) is listed in [docs/en/security.md](docs/en/security.md).
+## Current known limitations (1.0.0-rc.1)
+
+- Login is **off by default** (`auth.mode: none`): the server listens on `127.0.0.1` and **refuses all writes** on any other address. To expose it, enable `auth.mode: local` and HTTPS.
+- There has been **no independent security review or penetration test**. Active Directory and the commercial single sign-on providers are untested; there is no two-factor authentication. The full list of what was and was not tested is in [docs/en/security.md](docs/en/security.md) and [docs/en/validation.md](docs/en/validation.md).
+- Windows installers are **unsigned** unless the release says otherwise ([RELEASING.md](RELEASING.md)).
+- Secrets belong in the environment, never in project files; if you find one committed anywhere, report it as described above.

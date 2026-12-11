@@ -7,8 +7,10 @@ L'image contient le serveur et la WebUI (un seul processus, port 8080) et tourne
 ## Essai en une commande
 
 ```bash
-docker run --rm -p 127.0.0.1:8080:8080 ghcr.io/installation-04/openscada:latest
+docker run --rm -p 127.0.0.1:8080:8080 ghcr.io/installation-04/openscada:1.0.0-rc.1
 ```
+
+L'image est fixée à une version. Les versions candidates portent aussi l'étiquette `next`; l'étiquette `latest` suivra la première version stable.
 
 Sans rien monter sur `/project`, l'image démarre la **démo simulée** incluse (lecture seule : sans connexion et avec une écoute non locale dans le conteneur, les écritures sont refusées). Ouvrez <http://127.0.0.1:8080>.
 

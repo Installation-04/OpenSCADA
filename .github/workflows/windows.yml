@@ -42,7 +42,7 @@ jobs:
         id: v
         shell: bash
         run: |
-          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"; else echo "version=0.1.0" >> "$GITHUB_OUTPUT"; fi
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"; else echo "version=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"; fi
       - name: Build
         working-directory: apps/desktop
         shell: bash
@@ -104,7 +104,7 @@ jobs:
         id: v
         shell: bash
         run: |
-          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"; else echo "version=0.1.0-ci" >> "$GITHUB_OUTPUT"; fi
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"; else echo "version=$(node -p "require('./package.json').version")-ci" >> "$GITHUB_OUTPUT"; fi
       - name: Stage the server (Node.js + app + WinSW, checksums pinned)
         run: node packaging/windows/stage.mjs --out dist-win/stage
       - name: Inno Setup
@@ -147,10 +147,16 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
       - uses: actions/download-artifact@v4
         with:
           path: assets
           merge-multiple: true
+      - name: Release notes (from CHANGELOG.md)
+        run: node scripts/release-notes.mjs "${GITHUB_REF_NAME#v}" > RELEASE_NOTES.md
       - name: Checksums and draft release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -158,6 +164,9 @@ jobs:
           cd assets
           sha256sum * > SHA256SUMS.txt
           cat SHA256SUMS.txt
-          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --draft --generate-notes \
-            --notes "Windows files are unsigned unless stated otherwise in the release notes. See docs/en/windows.md." \
+          flags=""
+          # A tag with a hyphen (v1.0.0-rc.1) is a pre-release
+          if [[ "$GITHUB_REF_NAME" == *-* ]]; then flags="--prerelease"; fi
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --draft $flags \
+            --title "OpenSCADA ${GITHUB_REF_NAME#v}" --notes-file ../RELEASE_NOTES.md \
             ./*

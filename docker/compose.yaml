@@ -11,7 +11,7 @@ name: openscada
 
 services:
   openscada:
-    image: ${OPENSCADA_IMAGE:-ghcr.io/installation-04/openscada:latest}
+    image: ${OPENSCADA_IMAGE:-ghcr.io/installation-04/openscada:1.0.0-rc.1}
     restart: unless-stopped
     environment:
       OPENSCADA_ADMIN_USER: ${OPENSCADA_ADMIN_USER:-admin}

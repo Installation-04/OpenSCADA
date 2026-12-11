@@ -1,6 +1,6 @@
 {
   "name": "@openscada/auth-oidc",
-  "version": "0.1.0",
+  "version": "1.0.0-rc.1",
   "description": "OpenID Connect login (authorization code + PKCE) for OpenSCADA",
   "license": "Apache-2.0",
   "type": "module",

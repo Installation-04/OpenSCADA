@@ -36,6 +36,10 @@ JSON Schemas for editor auto-completion are in `packages/core/schemas/` (see the
 
 By default the server listens on `127.0.0.1` with no login. If you bind another address (`--host 0.0.0.0`) without enabling login, **all writes are refused**. To expose the server, enable `auth.mode: local` and HTTPS (see [security](security.md)). Do not expose it to an untrusted network.
 
-## Current limitations
+## Next steps and limits
 
-The simulator, Modbus (TCP/RTU) and OPC UA drivers exist (the last two are tested against simulated servers only; see [drivers](drivers.md)); login (roles viewer/operator/engineer/admin), an audit trail and HTTPS are available but off by default; see [security](security.md). History and the alarm journal persist only when the project has a `storage` section (the demo does; see [storage](storage.md)). Screens can be edited in the browser (**✎ Edit**, engineer role, or loopback with login off; see the [screen editor](screen-editor.md)). See the [roadmap](../../wiki/Feuille-de-route.md).
+- Connect real devices: [drivers](drivers.md). All drivers are `experimental`: none has been validated on real hardware ([validation](validation.md)).
+- Keep history and the alarm journal: add a `storage` section ([storage](storage.md); the demo has one).
+- Edit screens in the browser (**✎ Edit**, engineer role, or loopback with login off): [screen editor](screen-editor.md).
+- Expose the server safely (login, roles, HTTPS): [security](security.md); run it for a long time: [operations](operations.md).
+- All project file keys: [configuration reference](configuration-reference.md). Write your own plugin: [plugin API](plugin-api.md).

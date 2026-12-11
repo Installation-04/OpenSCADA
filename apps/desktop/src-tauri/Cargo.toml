@@ -1,6 +1,6 @@
 [package]
 name = "openscada-client"
-version = "0.1.0"
+version = "1.0.0-rc.1"
 description = "OpenSCADA desktop client: a window onto an OpenSCADA server (no process logic inside)"
 license = "Apache-2.0"
 edition = "2021"

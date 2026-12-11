@@ -6,44 +6,48 @@
 
 _Connect a PLC by editing a file. Build your screens without touching code._
 
-![Status](<https://img.shields.io/badge/status-milestone%2012%20(alpha)-orange>)
+![Version](https://img.shields.io/badge/version-1.0.0--rc.1-orange)
 ![CI](https://github.com/Installation-04/OpenSCADA/actions/workflows/ci.yml/badge.svg)
 ![License](https://img.shields.io/badge/license-Apache--2.0-blue)
 ![TypeScript](https://img.shields.io/badge/TypeScript-Node.js%20%2B%20React-3178c6)
 
-[Français](README.md) · [Architecture](docs/architecture.md) · [Wiki](wiki/Home.md) · [Roadmap](wiki/Feuille-de-route.md)
+[Français](README.md) · [Documentation](docs/en/quickstart.md) · [Wiki](wiki/Home.md) · [Validation](docs/en/validation.md) · [Changelog](CHANGELOG.md)
 
 </div>
 
 ---
 
-> ⚠️ **Alpha — milestone 12 of 13.** Working: core, simulator, REST/WebSocket server, WebUI (value, indicator, trend, alarm table), scaled tags with deadband, calculated tags, CSV import, alarms with acknowledgement and CSV journal, **SQLite (WAL) storage: persistent history, alarm journal and alarm state**, **Modbus TCP/RTU and OPC UA drivers (experimental, tested against simulated servers), isolated in worker threads**, **in-browser screen editor** (drag and drop, properties, undo/redo, server-side validation), **login, roles (viewer, operator, engineer, admin), server-side write control with confirmation of critical commands, audit trail and HTTPS**, **Docker image (amd64/arm64) with compose and an Nginx example** ([guide](docs/en/docker.md)), **unsigned Windows installers (server as a service, Tauri 2 client, station)** ([guide](docs/en/windows.md)), **MQTT, Sparkplug B (host application) and Home Assistant (MQTT Discovery), experimental, tested against an in-process broker and a real Mosquitto** ([guide](docs/en/mqtt.md)), **PostgreSQL/TimescaleDB storage, a SQLite ↔ PostgreSQL migration tool and an InfluxDB 2 export, tested against real servers** ([guide](docs/en/storage.md)), **Siemens S7 and EtherNet/IP (Logix) drivers, experimental, tested only against software servers** ([guide](docs/en/drivers.md)), **LDAP and OpenID Connect single sign-on, tested against a real OpenLDAP and a real Keycloak** ([guide](docs/en/identity.md)), **alarm notifications (webhook, e-mail, Telegram) with escalation, and Prometheus metrics** ([guide](docs/en/notifications.md)), demo project. **Everything else listed below is still to come** (other protocols, validated Active Directory, more integrations…). No real PLC has been tested. See [milestone 1](docs/milestones/01-skeleton.md), [milestone 2](docs/milestones/02-tags-and-alarms.md), [milestone 3](docs/milestones/03-storage.md) [milestone 4](docs/milestones/04-drivers.md), [milestone 5](docs/milestones/05-screen-editor.md) [milestone 6](docs/milestones/06-security.md), [milestone 7](docs/milestones/07-docker.md), [milestone 8](docs/milestones/08-windows.md), [milestone 9](docs/milestones/09-mqtt.md), [milestone 10](docs/milestones/10-databases.md), [milestone 11](docs/milestones/11-industrial.md) and [milestone 12](docs/milestones/12-identity-notifications.md).
+> ⚠️ **Release candidate 1.0.0-rc.1.** Everything works and is tested automatically, but **no driver has been validated on real hardware**: all of them are marked `experimental`. The page [What is validated, what is not](docs/en/validation.md) says, for each part, what it was tested against and what was not built.
+>
+> 🛑 **OpenSCADA is not a functional-safety system and not an emergency stop.** It must never be the only protection of people, property or the environment.
 
 ## ✨ Why OpenSCADA
 
-- 🔌 **Project-agnostic**: no PLC, tag or process hard-coded. Everything comes from JSON/YAML files validated with JSON Schema.
-- 🧩 **Modular**: a tiny core plus plugins for drivers, widgets, integrations, storage, authentication and notifications.
+- 🔌 **Project-agnostic**: no PLC, tag or process hard-coded. Everything comes from JSON/YAML files validated with JSON Schema, with the file and line in error messages.
+- 🧩 **Modular**: a tiny core plus plugins for drivers, integrations and identity providers, with a [versioned API](docs/en/plugin-api.md).
 - 🖥️ **One codebase, four modes**: Docker, Windows server (service), Windows client, local station. Browser and desktop client share the same WebUI and API.
-- 🗃️ **SQLite by default** (WAL), switchable by configuration to PostgreSQL, TimescaleDB, InfluxDB and others.
-- 🎨 **ISA-101 style**: grey background, colour only for abnormal conditions, light/dark themes, kiosk mode.
-- 🔒 **Server-side validated writes**, roles, audit of every command.
+- 🗃️ **SQLite by default** (WAL), switchable by configuration to PostgreSQL or TimescaleDB, with a migration tool.
+- 🎨 **ISA-101 style**: grey background, colour only for abnormal conditions, light/dark themes, kiosk mode, and a drag-and-drop **screen editor** in the browser.
+- 🚨 **Alarms in the spirit of ISA-18.2**: priorities, acknowledgement, first-out, journal, escalation and notifications.
+- 🔒 **Server-side validated writes**, roles, confirmation of critical commands, audit trail, HTTPS, no secret in files.
 
-## 🧭 Planned scope
+## 📦 What is included
 
-| Area             | Target                                                                                                                                              |
-| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Drivers**      | Simulator, OPC UA, Modbus TCP/RTU, then EtherNet/IP, Siemens S7, Mitsubishi MC/SLMP, Omron FINS, BACnet/IP, DNP3, IEC 60870-5-104, MQTT/Sparkplug B |
-| **Tags**         | Types, units, scaling, ranges, groups, calculated tags, CSV import (incl. Studio 5000), discovery                                                   |
-| **Screens**      | In-browser drag-and-drop editor, JSON screens, animated SVG symbols                                                                                 |
-| **Alarms**       | Priorities, states, first-out, journal, CSV export, escalation, notifications                                                                       |
-| **History**      | Pluggable storage, live and historical trends, export                                                                                               |
-| **Integrations** | Home Assistant, MQTT, Node-RED, SQL/time-series databases, Kafka, clouds, Grafana, Prometheus…                                                      |
-| **Identity**     | Local accounts, LDAP/AD, OAuth2/OIDC                                                                                                                |
-| **Diagnostics**  | Connection health, latency, audit, Prometheus metrics                                                                                               |
+| Area             | Content                                                                                                         | Level                                     |
+| ---------------- | --------------------------------------------------------------------------------------------------------------- | ----------------------------------------- |
+| **Drivers**      | Simulator, Modbus TCP/RTU, OPC UA, MQTT, Sparkplug B (host), Siemens S7, EtherNet/IP (Logix)                    | `experimental`, tested against simulators |
+| **Tags**         | Types, units, scaling, dead band, ranges, groups, calculated tags, CSV import (incl. Studio 5000, experimental) | tested                                    |
+| **Alarms**       | States, acknowledgement, first-out, CSV journal, escalation, notifications (webhook, e-mail, Telegram)          | tested                                    |
+| **Storage**      | SQLite, PostgreSQL, TimescaleDB, InfluxDB 2 export, `migrate-data`, online backup                               | tested against real servers               |
+| **Integrations** | MQTT publishing, Home Assistant (MQTT discovery), Prometheus metrics                                            | real MQTT and Prometheus tooling          |
+| **Identity**     | Local accounts and roles, LDAP/LDAPS, OpenID Connect                                                            | real OpenLDAP and Keycloak                |
+| **Deployment**   | Docker image (amd64/arm64), Windows installers (server, station, Tauri 2 client)                                | built in CI; unsigned                     |
+
+**Not included**: Mitsubishi MC/SLMP, Omron FINS, BACnet/IP, DNP3 and IEC 60870-5-104 drivers; Node-RED, Kafka, cloud and Grafana integrations; MySQL/MariaDB, SQL Server, Oracle; SAML, RADIUS; a diagnostics page in the WebUI; automatic updates. See [validation](docs/en/validation.md).
 
 ## 🚀 Quick start
 
-Requirements: Node.js ≥ 22 and pnpm 10 (`corepack enable`).
+Requirements: Node.js ≥ 22.13 and pnpm 10 (`corepack enable`).
 
 ```bash
 git clone https://github.com/Installation-04/OpenSCADA.git
@@ -52,18 +56,37 @@ pnpm install
 pnpm demo
 ```
 
-Open <http://127.0.0.1:8080>: simulated tank, pump and conveyor. More: [quick start](docs/en/quickstart.md) · [tags and alarms](docs/en/tags-and-alarms.md) · [writing a driver](docs/en/writing-a-driver.md) · [security](docs/en/security.md).
+Open <http://127.0.0.1:8080>: a simulated tank, pump and conveyor. Or with Docker: [Docker guide](docs/en/docker.md). On Windows: [Windows guide](docs/en/windows.md).
 
-> By default (`auth.mode: none`) the server listens on `127.0.0.1` only and **refuses all writes** when bound to another address. To expose it, enable login (`auth.mode: local`) and HTTPS: see [security](docs/en/security.md).
+> By default (`auth.mode: none`) the server listens on `127.0.0.1` only and **refuses every write** if bound to another address. To expose it, enable login (`auth.mode: local`) and HTTPS: see [security](docs/en/security.md).
 
-## 🧪 Testing honesty
+## 📚 Documentation
 
-Each milestone will state what was tested against a simulator or container versus real hardware or a real service. Drivers not validated on real PLCs stay flagged `experimental`.
+| To…                    | Read                                                                                                                                                    |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Get started            | [Quick start](docs/en/quickstart.md) · [Tags and alarms](docs/en/tags-and-alarms.md) · [Screen editor](docs/en/screen-editor.md)                        |
+| Configure              | [Configuration reference](docs/en/configuration-reference.md) · [Drivers](docs/en/drivers.md) · [Storage](docs/en/storage.md) · [MQTT](docs/en/mqtt.md) |
+| Secure                 | [Security](docs/en/security.md) · [Identity (LDAP, SSO)](docs/en/identity.md) · [Notifications and metrics](docs/en/notifications.md)                   |
+| Deploy and operate     | [Docker](docs/en/docker.md) · [Windows](docs/en/windows.md) · [Operations](docs/en/operations.md)                                                       |
+| Extend                 | [Plugin API](docs/en/plugin-api.md) · [Writing a driver](docs/en/writing-a-driver.md) · [CONTRIBUTING](CONTRIBUTING.md)                                 |
+| Understand the choices | [Architecture](docs/architecture.md) (French) · [Milestones](wiki/Feuille-de-route.md) · [Releasing](RELEASING.md)                                      |
 
-## 🛡️ Safety
+## 🧪 Honesty about testing
 
-**OpenSCADA is not a functional-safety system nor an emergency stop.** It must never be the only protection for people, property or the environment.
+The repository has an automated test suite (core, server, WebUI, end to end with Chromium) and CI jobs against **real services**: Mosquitto, PostgreSQL, TimescaleDB, InfluxDB, OpenLDAP, Keycloak, `promtool`, and independent S7 and EtherNet/IP servers. What no test covers is stated in [validation](docs/en/validation.md): mostly real hardware, serial lines, heavy loads and long runs.
 
-## 🤝 Contributing · 📄 License
+## 🛡️ Security
 
-See [Contributing](wiki/Contribuer.md). Licensed under [Apache-2.0](LICENSE).
+**OpenSCADA is not a functional-safety system and not an emergency stop.** To report a vulnerability, see [SECURITY.md](SECURITY.md) (do not open a public issue).
+
+## 🤝 Contributing
+
+Contributions are welcome, above all **validating a driver on real hardware**, new drivers and integrations. See [CONTRIBUTING](CONTRIBUTING.md).
+
+## 📄 License
+
+[Apache-2.0](LICENSE).
+
+## ℹ️ About the name
+
+An older free project has a very similar name ("OpenSCADA"). This repository has no connection with it. The naming question is tracked in [`docs/architecture.md`](docs/architecture.md), section 0.
