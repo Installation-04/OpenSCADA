@@ -88,7 +88,9 @@ Name: "{group}\Logs folder"; Filename: "{commonappdata}\OpenSCADA\logs"; Compone
 Filename: "{app}\OpenSCADA.url"; Section: "InternetShortcut"; Key: "URL"; String: "{code:ServerUrl}"; Components: server
 
 [Run]
+#ifdef WithClient
 Filename: "{tmp}\openscada-client-setup.exe"; Parameters: "/S"; StatusMsg: "Installing the OpenSCADA client..."; Flags: waituntilterminated; Components: client
+#endif
 Filename: "{cmd}"; Parameters: "/k """"{app}\openscada.cmd"" user add ""{commonappdata}\OpenSCADA\project"" admin --role admin"""; Description: "Create the administrator account now"; Flags: postinstall nowait skipifsilent unchecked; Components: server
 
 [UninstallRun]
