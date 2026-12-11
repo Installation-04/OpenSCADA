@@ -297,7 +297,7 @@ Image multi-étapes (build → runtime Node slim, utilisateur non-root), **amd64
 
 ### 11.2 Windows : serveur .exe
 
-Installateur (**Inno Setup** recommandé : composants, pages personnalisées port/HTTPS/pare-feu, signature simple ; WiX/MSI possible plus tard si exigé par des déploiements en entreprise). Le serveur est livré avec son Node.js embarqué et installé comme **service Windows** via un enveloppeur (WinSW, MIT **[H]**) : démarrage auto, redémarrage sur échec, journaux dans `%ProgramData%\OpenSCADA\logs`, règle de pare-feu optionnelle, icône d'état dans la zone de notification (petit exécutable séparé interrogeant `/healthz`). Configuration et données dans `%ProgramData%\OpenSCADA`, **jamais écrasées** par une mise à jour.
+Installateur (**Inno Setup** recommandé : composants, pages personnalisées port/HTTPS/pare-feu, signature simple ; WiX/MSI possible plus tard si exigé par des déploiements en entreprise). Le serveur est livré avec son Node.js embarqué et installé comme **service Windows** via un enveloppeur (WinSW, MIT **[H]**) : démarrage auto, redémarrage sur échec, journaux dans `%ProgramData%\OpenSCADA\logs`, règle de pare-feu optionnelle, icône d'état dans la zone de notification (petit exécutable séparé interrogeant `/healthz`). Configuration et données dans `%ProgramData%\OpenSCADA`, **jamais écrasées** par une mise à jour. _Livré au jalon 8 (voir [guide Windows](fr/windows.md)) sauf l'icône d'état de la zone de notification, non construite._
 
 ### 11.3 Windows : client .exe
 
