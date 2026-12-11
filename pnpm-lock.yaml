@@ -103,6 +103,9 @@ importers:
       '@openscada/driver-ethernetip':
         specifier: workspace:*
         version: link:../../plugins/driver-ethernetip
+      '@openscada/driver-iec104':
+        specifier: workspace:*
+        version: link:../../plugins/driver-iec104
       '@openscada/driver-modbus':
         specifier: workspace:*
         version: link:../../plugins/driver-modbus
@@ -227,6 +230,12 @@ importers:
         version: link:../../packages/core
 
   plugins/driver-ethernetip:
+    dependencies:
+      '@openscada/plugin-api':
+        specifier: workspace:*
+        version: link:../../packages/plugin-api
+
+  plugins/driver-iec104:
     dependencies:
       '@openscada/plugin-api':
         specifier: workspace:*

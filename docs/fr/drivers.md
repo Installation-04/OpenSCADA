@@ -1,4 +1,4 @@
-# Drivers : Modbus, OPC UA, Siemens S7 et EtherNet/IP
+# Drivers : Modbus, OPC UA, Siemens S7, EtherNet/IP et IEC 104
 
 Tous les drivers tournent **dans leur propre worker thread** par défaut (`isolation: worker`) : un plantage ou un driver bloqué ne peut pas faire tomber le serveur. Un modèle de projet commenté est dans [`examples/field-devices`](../../examples/field-devices). Les options sont validées au démarrage (`openscada validate`), avec le fichier, la ligne et l'option en cause.
 
@@ -107,6 +107,32 @@ options: { host: 192.168.0.20, slot: 0 } # route: false pour un Micro800
 **Non supporté** : messagerie connectée / Forward Open, E/S implicites, structures et UDT (sauf STRING), navigation des tags, MicroLogix/SLC/PLC-5 (PCCC).
 
 **Testé** uniquement contre des serveurs logiciels — python-snap7 (S7) et cpppo (EtherNet/IP) — et par comparaison octet par octet des trames avec le constructeur de requêtes de python-snap7; **aucun vrai matériel Siemens ou Rockwell**. Voir le [jalon 11](../milestones/11-industrial.md).
+
+## IEC 60870-5-104 (`driver: iec104`) — expérimental
+
+```yaml
+schema: openscada/connection/v1
+name: rtu
+driver: iec104
+options: { host: 192.168.0.30, commonAddresses: [1] }
+```
+
+| Option                                  | Défaut                  | Rôle                                                      |
+| --------------------------------------- | ----------------------- | --------------------------------------------------------- |
+| `host`, `port`                          | – / 2404                | Poste distant                                             |
+| `commonAddresses`                       | `[1]`                   | Adresses communes (CA) interrogées                        |
+| `originator`                            | 0                       | Adresse de l'initiateur                                   |
+| `t0Ms`/`t1Ms`/`t2Ms`/`t3Ms`             | 30000/15000/10000/20000 | Temporisations standard IEC 104                           |
+| `k`, `w`                                | 12 / 8                  | Fenêtre de trames I non acquittées / seuil d'acquittement |
+| `interrogation`, `interrogationPeriodS` | true / 600              | Interrogation générale à la connexion, puis périodique    |
+| `selectBeforeOperate`                   | false                   | Sélection puis exécution pour les commandes               |
+| `timeTags`                              | `utc`                   | Interpréter CP56Time2a en `utc` ou `local`                |
+
+**Adresses** : `IOA[@CA][>IOA_COMMANDE][:sc|dc|na|nb|nc]`, p. ex. `100`, `200@2`, `100>400:sc`. Les lectures viennent d'un cache alimenté par l'interrogation et les données spontanées/cycliques (push, via `subscribe`). **Types de supervision** : M_SP, M_DP, M_ST, M_BO, M_ME_NA/NB/NC, M_IT, avec ou sans étiquette de temps CP24/CP56. **Commandes** : C_SC, C_DC, C_SE_NA/NB/NC (activation puis confirmation; sélection avant opération optionnelle). **Qualité** : invalide → `bad/sensor_fail`, non actuel → `stale`, débordement → `uncertain/out_of_range`, substitué/bloqué → `uncertain`.
+
+**Non supporté** : transfert de fichiers, commandes de paramètres, synchronisation d'horloge, groupes redondants, TLS (IEC 62351).
+
+**Testé** contre la bibliothèque indépendante **lib60870-C** (via les liaisons Python `c104`) : interrogation, données spontanées, étiquettes de temps, commandes (succès, refus, sélection-exécution), perte et reprise de lien, plus des tests unitaires de trames. Les compteurs (M_IT) ne sont couverts que par tests unitaires. **Aucune RTU ou passerelle réelle.**
 
 ## Ce qui a été testé — et ce qui ne l'a pas été
 

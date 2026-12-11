@@ -43,7 +43,7 @@ _Connect a PLC by editing a file. Build your screens without touching code._
 | **Identity**     | Local accounts and roles, LDAP/LDAPS, OpenID Connect                                                            | real OpenLDAP and Keycloak                |
 | **Deployment**   | Docker image (amd64/arm64), Windows installers (server, station, Tauri 2 client)                                | built in CI; unsigned                     |
 
-**Not included**: Mitsubishi MC/SLMP, Omron FINS, BACnet/IP, DNP3 and IEC 60870-5-104 drivers; Node-RED, Kafka, cloud and Grafana integrations; MySQL/MariaDB, SQL Server, Oracle; SAML, RADIUS; automatic updates. See [validation](docs/en/validation.md).
+**Not included**: Mitsubishi MC/SLMP, Omron FINS, BACnet/IP and DNP3 drivers; Node-RED, Kafka, cloud and Grafana integrations; MySQL/MariaDB, SQL Server, Oracle; SAML, RADIUS; automatic updates. See [validation](docs/en/validation.md).
 
 ## 🚀 Quick start
 

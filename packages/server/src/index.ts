@@ -22,6 +22,7 @@ import mqtt from '@openscada/driver-mqtt';
 import sparkplug from '@openscada/driver-sparkplug';
 import s7 from '@openscada/driver-s7';
 import ethernetip from '@openscada/driver-ethernetip';
+import iec104 from '@openscada/driver-iec104';
 import ldap from '@openscada/auth-ldap';
 import oidc from '@openscada/auth-oidc';
 import notify from '@openscada/integration-notify';
@@ -50,6 +51,7 @@ export const builtinPlugins: Plugin[] = [
   sparkplug,
   s7,
   ethernetip,
+  iec104,
   ldap,
   oidc,
   notify,

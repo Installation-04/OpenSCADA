@@ -34,6 +34,9 @@
     {
       "path": "plugins/driver-ethernetip"
     },
+    {
+      "path": "plugins/driver-iec104"
+    },
     { "path": "plugins/auth-ldap" },
     { "path": "plugins/auth-oidc" },
     { "path": "plugins/integration-notify" },

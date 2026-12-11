@@ -18,16 +18,17 @@ OpenSCADA 1.0.0-rc.1 is a **release candidate**. This page is the one place that
 
 ## Drivers
 
-| Driver                                                           | Tested against                                                   | Level           | Guide                       |
-| ---------------------------------------------------------------- | ---------------------------------------------------------------- | --------------- | --------------------------- |
-| Simulator                                                        | itself (deterministic generators)                                | Own sim / unit  | [quickstart](quickstart.md) |
-| Modbus TCP                                                       | `modbus-serial` server (independent implementation)              | Independent sim | [drivers](drivers.md)       |
-| Modbus RTU                                                       | scripted serial gateway over TCP; CRC published examples         | Own sim / unit  | [drivers](drivers.md)       |
-| OPC UA                                                           | node-opcua server (subscriptions, security `Basic256Sha256`)     | Independent sim | [drivers](drivers.md)       |
-| MQTT, Sparkplug B (host)                                         | in-process broker and a real Mosquitto; Tahu `sparkplug_b.proto` | Real service    | [mqtt](mqtt.md)             |
-| Siemens S7                                                       | python-snap7 server                                              | Independent sim | [drivers](drivers.md)       |
-| EtherNet/IP (Logix)                                              | cpppo server                                                     | Independent sim | [drivers](drivers.md)       |
-| Mitsubishi MC/SLMP, Omron FINS, BACnet/IP, DNP3, IEC 60870-5-104 | –                                                                | **Not built**   | –                           |
+| Driver                                          | Tested against                                                   | Level           | Guide                       |
+| ----------------------------------------------- | ---------------------------------------------------------------- | --------------- | --------------------------- |
+| Simulator                                       | itself (deterministic generators)                                | Own sim / unit  | [quickstart](quickstart.md) |
+| Modbus TCP                                      | `modbus-serial` server (independent implementation)              | Independent sim | [drivers](drivers.md)       |
+| Modbus RTU                                      | scripted serial gateway over TCP; CRC published examples         | Own sim / unit  | [drivers](drivers.md)       |
+| OPC UA                                          | node-opcua server (subscriptions, security `Basic256Sha256`)     | Independent sim | [drivers](drivers.md)       |
+| MQTT, Sparkplug B (host)                        | in-process broker and a real Mosquitto; Tahu `sparkplug_b.proto` | Real service    | [mqtt](mqtt.md)             |
+| Siemens S7                                      | python-snap7 server                                              | Independent sim | [drivers](drivers.md)       |
+| EtherNet/IP (Logix)                             | cpppo server                                                     | Independent sim | [drivers](drivers.md)       |
+| IEC 60870-5-104                                 | lib60870-C server (via c104)                                     | Independent sim | [drivers](drivers.md)       |
+| Mitsubishi MC/SLMP, Omron FINS, BACnet/IP, DNP3 | –                                                                | **Not built**   | –                           |
 
 ## Storage and integrations
 

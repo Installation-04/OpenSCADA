@@ -43,7 +43,7 @@ _Branche un automate en changeant un fichier. Construis ton écran sans toucher 
 | **Identité**     | Comptes locaux et rôles, LDAP/LDAPS, OpenID Connect                                                                       | OpenLDAP et Keycloak réels                    |
 | **Déploiement**  | Image Docker (amd64/arm64), installateurs Windows (serveur, station, client Tauri 2)                                      | construits en CI; non signés                  |
 
-**Pas livré** : drivers Mitsubishi MC/SLMP, Omron FINS, BACnet/IP, DNP3 et IEC 60870-5-104; Node-RED, Kafka, nuages, Grafana; MySQL/MariaDB, SQL Server, Oracle; SAML, RADIUS; mises à jour automatiques. Voir la [validation](docs/fr/validation.md).
+**Pas livré** : drivers Mitsubishi MC/SLMP, Omron FINS, BACnet/IP et DNP3; Node-RED, Kafka, nuages, Grafana; MySQL/MariaDB, SQL Server, Oracle; SAML, RADIUS; mises à jour automatiques. Voir la [validation](docs/fr/validation.md).
 
 ## 🚀 Démarrage rapide
 

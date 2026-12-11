@@ -1,0 +1,10 @@
+# yaml-language-server: $schema=../../packages/core/schemas/project.schema.json
+schema: openscada/project/v1
+name: IEC 60870-5-104 example (experimental driver)
+description: >
+  Reads and commands an IEC 60870-5-104 outstation (RTU, substation gateway). Addresses and the IP
+  are placeholders: adapt them to your outstation. The driver is experimental and was only tested
+  against a software outstation. Not a safety system.
+server:
+  host: 127.0.0.1
+  port: 8080
