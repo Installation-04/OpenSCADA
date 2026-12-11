@@ -45,6 +45,8 @@ function Login($user, $pw) {
 }
 
 try {
+  Step 'clean state (CI only: a previous test run leaves ProgramData behind on purpose)'
+  if (Test-Path $pd) { Remove-Item $pd -Recurse -Force }
   Step 'install'
   Install
   if (-not (Service)) { Fail 'service OpenSCADA not registered' }
