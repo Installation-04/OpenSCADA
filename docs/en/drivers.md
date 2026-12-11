@@ -1,6 +1,6 @@
-# Drivers: Modbus and OPC UA
+# Drivers: Modbus, OPC UA, Siemens S7 and EtherNet/IP
 
-Both drivers run **in their own worker thread** by default (`isolation: worker`), so a crash or a blocked driver cannot take the server down. A project template with commented examples is in [`examples/field-devices`](../../examples/field-devices). Options are validated at start-up (`openscada validate`) with the file, line and option named.
+All drivers run **in their own worker thread** by default (`isolation: worker`), so a crash or a blocked driver cannot take the server down. A project template with commented examples is in [`examples/field-devices`](../../examples/field-devices). Options are validated at start-up (`openscada validate`) with the file, line and option named.
 
 ## Modbus TCP (`driver: modbus-tcp`)
 
@@ -62,6 +62,51 @@ options:
 ## Isolation
 
 `isolation: worker` (default) / `inline` can be set per connection. A worker is created when the connection connects and destroyed when it disconnects or fails; if a driver gets stuck, the core gives up on the operation after its timeout (10 s by default), then kills the worker (2 s grace). Diagnostics (requests, timeouts, CRC errors, exceptions, session state…) appear in `/api/v1/connections` under `details`.
+
+## Siemens S7 (`driver: s7`) — experimental
+
+```yaml
+schema: openscada/connection/v1
+name: s7
+driver: s7
+options: { host: 192.168.0.10, rack: 0, slot: 1 }
+```
+
+| Option           | Default | Meaning                                                                   |
+| ---------------- | ------- | ------------------------------------------------------------------------- |
+| `host`, `port`   | – / 102 | PLC (ISO-on-TCP)                                                          |
+| `rack`, `slot`   | 0 / 1   | CPU location (S7-300: slot 2; S7-1200/1500: rack 0, slot 1)               |
+| `connectionType` | `PG`    | `PG`, `OP` or `basic`                                                     |
+| `timeoutMs`      | 2000    | Per-request timeout (the socket is dropped on timeout)                    |
+| `pduSize`        | 480     | Requested PDU size (240–960); the PLC may negotiate less                  |
+| `maxGap`         | 8       | Unused bytes tolerated between two items of one area merged into one read |
+
+**Addresses**: `DB1.DBX0.3` (bit), `DB1.DBB4`, `DB1.DBW6`, `DB1.DBD8`; merkers `M0.0`, `MB1`, `MW2`, `MD4`; inputs `I…` and outputs `Q…` the same way; a string: `DB1.DBB10:string[20]` (S7 STRING, Latin-1). **Types**: `bool`, `int16`/`uint16`, `int32`/`uint32`, `float32`, `int64`/`float64` (8 bytes), `string`; big-endian. `int64` beyond ±2^53 is `uncertain`.
+
+**PLC requirements**: S7-1200/1500 need _PUT/GET communication allowed_ and the data block set to **non-optimized** (standard) access. The driver speaks classic S7comm (the "PUT/GET" interface); **S7CommPlus and TLS-secured S7 connections are not supported**. Neighbouring items are merged into blocks and packed within the negotiated PDU; a refused block is retried item by item so one bad address only marks that tag `config_error`.
+
+## Rockwell / Allen-Bradley Logix (`driver: ethernet-ip`) — experimental
+
+```yaml
+schema: openscada/connection/v1
+name: logix
+driver: ethernet-ip
+options: { host: 192.168.0.20, slot: 0 } # route: false for Micro800
+```
+
+| Option         | Default   | Meaning                                                                   |
+| -------------- | --------- | ------------------------------------------------------------------------- |
+| `host`, `port` | – / 44818 | Controller or Ethernet module                                             |
+| `slot`         | 0         | CPU slot in the chassis (routed through Unconnected Send)                 |
+| `route`        | `true`    | `false` talks to the device directly (Micro800, some CompactLogix setups) |
+| `timeoutMs`    | 2000      | Per-request timeout                                                       |
+| `maxBatch`     | 10        | Most tags in one Multiple Service Packet                                  |
+
+**Addresses**: symbolic tag names as in the PLC: `Line_Speed`, `Counts[3]`, `Prog:Main.Pump.Run`, `Recipe.Steps[2].Time`; the bit of an integer tag: `Status.5` (**read-only**). **Types**: `bool`, `int16`/`uint16`, `int32`/`uint32`, `float32`, `int64`/`float64` (LINT/LREAL), `string` (Logix STRING). The PLC's own type is used and learned on first access; a value that does not fit the PLC type is refused before it is sent. Tags are read with unconnected explicit messaging (ReadTag/WriteTag), batched into Multiple Service Packets.
+
+**Not supported**: connected messaging / Forward Open, implicit I/O, user-defined structures and UDTs (other than STRING), tag browsing, MicroLogix/SLC/PLC-5 (PCCC).
+
+**Tested** only against software servers — python-snap7 (S7) and cpppo (EtherNet/IP) — plus byte-for-byte frame comparison with python-snap7's request builder; **no real Siemens or Rockwell hardware**. See [milestone 11](../milestones/11-industrial.md).
 
 ## What was tested — and what was not
 

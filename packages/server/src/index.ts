@@ -19,6 +19,8 @@ import opcua from '@openscada/driver-opcua';
 import simulator from '@openscada/driver-simulator';
 import mqtt from '@openscada/driver-mqtt';
 import sparkplug from '@openscada/driver-sparkplug';
+import s7 from '@openscada/driver-s7';
+import ethernetip from '@openscada/driver-ethernetip';
 import influxdb from '@openscada/integration-influxdb';
 import mqttIntegrations from '@openscada/integration-mqtt';
 import type { Logger, Plugin } from '@openscada/plugin-api';
@@ -42,6 +44,8 @@ export const builtinPlugins: Plugin[] = [
   opcua,
   mqtt,
   sparkplug,
+  s7,
+  ethernetip,
   mqttIntegrations,
   influxdb,
 ];

@@ -1,6 +1,6 @@
-# Drivers : Modbus et OPC UA
+# Drivers : Modbus, OPC UA, Siemens S7 et EtherNet/IP
 
-Les deux drivers tournent **dans leur propre worker thread** par défaut (`isolation: worker`) : un plantage ou un driver bloqué ne peut pas faire tomber le serveur. Un modèle de projet commenté est dans [`examples/field-devices`](../../examples/field-devices). Les options sont validées au démarrage (`openscada validate`), avec le fichier, la ligne et l'option en cause.
+Tous les drivers tournent **dans leur propre worker thread** par défaut (`isolation: worker`) : un plantage ou un driver bloqué ne peut pas faire tomber le serveur. Un modèle de projet commenté est dans [`examples/field-devices`](../../examples/field-devices). Les options sont validées au démarrage (`openscada validate`), avec le fichier, la ligne et l'option en cause.
 
 ## Modbus TCP (`driver: modbus-tcp`)
 
@@ -62,6 +62,51 @@ options:
 ## Isolation
 
 `isolation: worker` (défaut) / `inline` se règle par connexion. Un worker est créé à la connexion et détruit à la déconnexion ou à l'échec; si un driver se bloque, le cœur abandonne l'opération après son délai (10 s par défaut), puis tue le worker (2 s de grâce). Les diagnostics (requêtes, délais, erreurs CRC, exceptions, état de session…) sont dans `/api/v1/connections`, sous `details`.
+
+## Siemens S7 (`driver: s7`) — expérimental
+
+```yaml
+schema: openscada/connection/v1
+name: s7
+driver: s7
+options: { host: 192.168.0.10, rack: 0, slot: 1 }
+```
+
+| Option           | Défaut  | Sens                                                                           |
+| ---------------- | ------- | ------------------------------------------------------------------------------ |
+| `host`, `port`   | – / 102 | Automate (ISO-on-TCP)                                                          |
+| `rack`, `slot`   | 0 / 1   | Position de la CPU (S7-300 : slot 2; S7-1200/1500 : rack 0, slot 1)            |
+| `connectionType` | `PG`    | `PG`, `OP` ou `basic`                                                          |
+| `timeoutMs`      | 2000    | Délai par requête (le socket est coupé en cas de délai)                        |
+| `pduSize`        | 480     | Taille de PDU demandée (240–960); l'automate peut négocier moins               |
+| `maxGap`         | 8       | Octets inutilisés tolérés entre deux items d'une zone fusionnés en une lecture |
+
+**Adresses** : `DB1.DBX0.3` (bit), `DB1.DBB4`, `DB1.DBW6`, `DB1.DBD8`; mémentos `M0.0`, `MB1`, `MW2`, `MD4`; entrées `I…` et sorties `Q…` de la même façon; chaîne : `DB1.DBB10:string[20]` (STRING S7, Latin-1). **Types** : `bool`, `int16`/`uint16`, `int32`/`uint32`, `float32`, `int64`/`float64` (8 octets), `string`; gros-boutiste. Un `int64` au-delà de ±2^53 est `uncertain`.
+
+**Exigences côté automate** : S7-1200/1500 → _communication PUT/GET autorisée_ et bloc de données en accès **non optimisé** (standard). Le driver parle le S7comm classique (interface « PUT/GET »); **S7CommPlus et les connexions S7 sécurisées par TLS ne sont pas supportés**. Les items voisins sont fusionnés en blocs et empaquetés dans la PDU négociée; un bloc refusé est relu item par item, donc une mauvaise adresse ne marque que son tag `config_error`.
+
+## Rockwell / Allen-Bradley Logix (`driver: ethernet-ip`) — expérimental
+
+```yaml
+schema: openscada/connection/v1
+name: logix
+driver: ethernet-ip
+options: { host: 192.168.0.20, slot: 0 } # route: false pour un Micro800
+```
+
+| Option         | Défaut    | Sens                                                                     |
+| -------------- | --------- | ------------------------------------------------------------------------ |
+| `host`, `port` | – / 44818 | Contrôleur ou module Ethernet                                            |
+| `slot`         | 0         | Slot de la CPU dans le châssis (routage par Unconnected Send)            |
+| `route`        | `true`    | `false` parle directement à l'appareil (Micro800, certains CompactLogix) |
+| `timeoutMs`    | 2000      | Délai par requête                                                        |
+| `maxBatch`     | 10        | Nombre maximal de tags dans un Multiple Service Packet                   |
+
+**Adresses** : noms symboliques comme dans l'automate : `Line_Speed`, `Counts[3]`, `Prog:Main.Pump.Run`, `Recipe.Steps[2].Time`; un bit d'un tag entier : `Status.5` (**lecture seule**). **Types** : `bool`, `int16`/`uint16`, `int32`/`uint32`, `float32`, `int64`/`float64` (LINT/LREAL), `string` (STRING Logix). Le type réel de l'automate est utilisé et appris au premier accès; une valeur qui ne tient pas dans ce type est refusée avant l'envoi. Lecture/écriture par messagerie explicite non connectée (ReadTag/WriteTag), groupées en Multiple Service Packets.
+
+**Non supporté** : messagerie connectée / Forward Open, E/S implicites, structures et UDT (sauf STRING), navigation des tags, MicroLogix/SLC/PLC-5 (PCCC).
+
+**Testé** uniquement contre des serveurs logiciels — python-snap7 (S7) et cpppo (EtherNet/IP) — et par comparaison octet par octet des trames avec le constructeur de requêtes de python-snap7; **aucun vrai matériel Siemens ou Rockwell**. Voir le [jalon 11](../milestones/11-industrial.md).
 
 ## Ce qui a été testé — et ce qui ne l'a pas été
 

@@ -69,6 +69,28 @@ jobs:
         env:
           OPENSCADA_TEST_MQTT_URL: mqtt://127.0.0.1:1883
 
+  plc-servers:
+    name: S7 and EtherNet/IP against independent software servers
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install python-snap7 cpppo
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - name: Driver tests with the Snap7 and cpppo servers
+        run: pnpm exec vitest run plugins/driver-s7 plugins/driver-ethernetip
+        env:
+          OPENSCADA_TEST_SNAP7_PYTHON: python
+          OPENSCADA_TEST_CPPPO_PYTHON: python
+
   databases:
     name: PostgreSQL, TimescaleDB and InfluxDB (real servers)
     runs-on: ubuntu-latest

@@ -22,6 +22,8 @@
     "@openscada/driver-modbus": "workspace:*",
     "@openscada/driver-mqtt": "workspace:*",
     "@openscada/driver-opcua": "workspace:*",
+    "@openscada/driver-s7": "workspace:*",
+    "@openscada/driver-ethernetip": "workspace:*",
     "@openscada/driver-sparkplug": "workspace:*",
     "@openscada/integration-influxdb": "workspace:*",
     "@openscada/integration-mqtt": "workspace:*",

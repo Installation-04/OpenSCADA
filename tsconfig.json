@@ -29,6 +29,12 @@
       "path": "plugins/driver-sparkplug"
     },
     {
+      "path": "plugins/driver-s7"
+    },
+    {
+      "path": "plugins/driver-ethernetip"
+    },
+    {
       "path": "plugins/integration-mqtt"
     },
     {

@@ -94,6 +94,9 @@ importers:
       '@openscada/core':
         specifier: workspace:*
         version: link:../core
+      '@openscada/driver-ethernetip':
+        specifier: workspace:*
+        version: link:../../plugins/driver-ethernetip
       '@openscada/driver-modbus':
         specifier: workspace:*
         version: link:../../plugins/driver-modbus
@@ -103,6 +106,9 @@ importers:
       '@openscada/driver-opcua':
         specifier: workspace:*
         version: link:../../plugins/driver-opcua
+      '@openscada/driver-s7':
+        specifier: workspace:*
+        version: link:../../plugins/driver-s7
       '@openscada/driver-simulator':
         specifier: workspace:*
         version: link:../../plugins/driver-simulator
@@ -185,6 +191,12 @@ importers:
         specifier: ^7.0.0
         version: 7.3.8(@types/node@26.6.12)(lightningcss@1.33.0)(yaml@2.9.1)
 
+  plugins/driver-ethernetip:
+    dependencies:
+      '@openscada/plugin-api':
+        specifier: workspace:*
+        version: link:../../packages/plugin-api
+
   plugins/driver-modbus:
     dependencies:
       '@openscada/plugin-api':
@@ -227,6 +239,12 @@ importers:
       node-opcua-server:
         specifier: ^2.192.0
         version: 2.192.0
+
+  plugins/driver-s7:
+    dependencies:
+      '@openscada/plugin-api':
+        specifier: workspace:*
+        version: link:../../packages/plugin-api
 
   plugins/driver-simulator:
     dependencies:

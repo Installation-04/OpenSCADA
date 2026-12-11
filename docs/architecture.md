@@ -354,7 +354,7 @@ Un installateur qui pose serveur + client sur le même PC (serveur sur `127.0.0.
 | 8   | Serveur Windows (.exe/service) + client Tauri + station locale                                                                      | installation silencieuse testée en CI                      |
 | 9   | MQTT/Sparkplug B, Home Assistant (**livré** : [guide](fr/mqtt.md), type de plugin « intégration »)                                  | broker en conteneur                                        |
 | 10  | PostgreSQL/Timescale/Influx, outil de migration (**livré** ; MySQL/MSSQL/Oracle non livrés)                                         | migration SQLite → PG vérifiée                             |
-| 11  | EtherNet/IP et S7                                                                                                                   | simulateurs ; étiquetés `experimental`                     |
+| 11  | EtherNet/IP et S7 (**livré**, expérimentaux)                                                                                        | simulateurs ; étiquetés `experimental`                     |
 | 12  | Notifications, identité (LDAP/OIDC), reste des intégrations                                                                         | conteneurs/mocks                                           |
 | 13  | Documentation complète FR/EN, release, signature                                                                                    | version 1.0-rc                                             |
 

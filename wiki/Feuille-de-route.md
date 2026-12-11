@@ -14,7 +14,7 @@ Un jalon = un commit sur le PR (voir les notes de chaque jalon). État : **jalon
 | 8   | Serveur Windows, client Windows, station locale       | **livré** — [détails](../docs/milestones/08-windows.md)         |
 | 9   | MQTT, Sparkplug B et Home Assistant                   | **livré** — [détails](../docs/milestones/09-mqtt.md)            |
 | 10  | PostgreSQL, Timescale, Influx, outil de migration     | **livré** — [détails](../docs/milestones/10-databases.md)       |
-| 11  | EtherNet/IP et S7                                     | à faire                                                         |
+| 11  | EtherNet/IP et S7                                     | **livré** — [détails](../docs/milestones/11-industrial.md)      |
 | 12  | Notifications, identité, autres intégrations          | à faire                                                         |
 | 13  | Documentation, release, signature                     | à faire                                                         |
 
