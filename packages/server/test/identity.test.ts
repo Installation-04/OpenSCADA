@@ -112,7 +112,8 @@ class Client {
 beforeAll(() => idp.start());
 afterAll(async () => {
   await idp.stop();
-  for (const d of dirs) rmSync(d, { recursive: true, force: true });
+  for (const d of dirs)
+    rmSync(d, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
 });
 
 describe.skipIf(!LDAP)('LDAP login through the server (real OpenLDAP)', () => {

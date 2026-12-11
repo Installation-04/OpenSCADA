@@ -19,6 +19,7 @@ openssl x509 -req -in "$certs/ldap.csr" -CA "$certs/ca.crt" -CAkey "$certs/ca.ke
   -days 3 -extfile "$certs/ext.cnf" -out "$certs/ldap.crt" >/dev/null 2>&1
 openssl dhparam -out "$certs/dhparam.pem" 2048 >/dev/null 2>&1
 chmod 644 "$certs"/*
+[ -n "${ca_out:-}" ] && cp "$certs/ca.crt" "$ca_out"
 docker run -d --name "$name" --hostname localhost \
   -v "$certs:/container/service/slapd/assets/certs" \
   -e LDAP_TLS_CRT_FILENAME=ldap.crt -e LDAP_TLS_KEY_FILENAME=ldap.key -e LDAP_TLS_CA_CRT_FILENAME=ca.crt \
@@ -61,6 +62,5 @@ olcAccess: {1}to * by self read by dn.exact="uid=reader,ou=people,dc=plant,dc=te
 LDIF
 docker cp "$here/seed.ldif" "$name:/tmp/seed.ldif"
 docker exec "$name" ldapadd "${admin[@]}" -f /tmp/seed.ldif >/dev/null
-[ -n "$ca_out" ] && cp "$certs/ca.crt" "$ca_out"
-rm -rf "$certs/ca.key"
+rm -f "$certs/ca.key" || true
 echo "OpenLDAP ready: ldap://127.0.0.1:3389  ldaps://localhost:3636"
