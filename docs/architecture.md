@@ -293,7 +293,7 @@ HTTPS (certificat fourni, ou auto-signé généré au premier lancement avec ave
 
 ### 11.1 Docker + WebUI
 
-Image multi-étapes (build → runtime Node slim, utilisateur non-root), **amd64 + arm64** via buildx, publiée sur **GHCR** (et Docker Hub si un compte est fourni). `docker compose` : service `openscada`, volumes `/project` (config) et `/data` (données), healthcheck sur `/healthz`, exemples Nginx et Traefik (WebSocket, en-têtes, TLS). Variables d'environnement pour les secrets.
+Image multi-étapes (build → runtime Node slim, utilisateur non-root), **amd64 + arm64** via buildx, publiée sur **GHCR** (et Docker Hub si un compte est fourni). `docker compose` : service `openscada`, volumes `/project` (config) et `/data` (données), healthcheck (`openscada healthcheck`), exemple Nginx testé et étiquettes Traefik (non testées). `OPENSCADA_DATA_DIR` sépare configuration et données. Variables d'environnement pour les secrets (les références `${secret:NOM}` restent à faire). Voir [guide Docker](fr/docker.md).
 
 ### 11.2 Windows : serveur .exe
 

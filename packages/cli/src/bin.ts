@@ -1,5 +1,7 @@
 #!/usr/bin/env node
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import http from 'node:http';
+import https from 'node:https';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 import {
@@ -12,6 +14,7 @@ import {
   isRole,
   ROLES,
   UserStore,
+  resolveProjectPath,
   tagsToYaml,
   type ImportProfile,
 } from '@openscada/core';
@@ -26,6 +29,7 @@ const USAGE = `OpenSCADA ${SERVER_VERSION}
 Usage:
   openscada validate <projectDir>
   openscada start <projectDir> [--host <addr>] [--port <n>] [--web-root <dir>]
+  openscada healthcheck [--port <n>]
   openscada db info <projectDir>
   openscada db backup <projectDir> <destination.db>
   openscada browse <projectDir> <connection> [<node>]
@@ -42,7 +46,10 @@ user       manages the local users of a project with auth.mode: local (roles: vi
           --password-stdin; they are never accepted as arguments
 db info    shows the size and row counts of the project's SQLite database
 db backup  consistent online copy of the database (safe while the server is running)
-start     runs the server (REST, WebSocket and WebUI); stop with Ctrl+C
+start     runs the server (REST, WebSocket and WebUI); stop with Ctrl+C. Defaults can come from
+          OPENSCADA_HOST, OPENSCADA_PORT and OPENSCADA_WEB_ROOT; OPENSCADA_DATA_DIR moves the
+          data/ folder (database, users file) out of the project directory
+healthcheck  asks the local server for /healthz (exit 0 if healthy); used by the container
 import-tags converts a CSV (generic columns, or a Studio 5000 tag export — experimental)
           to a tags/*.yaml file; warnings list what was skipped
 `;
@@ -64,6 +71,7 @@ async function main(): Promise<number> {
     },
   });
   const [cmd, dir, extra, node] = positionals;
+  if (cmd === 'healthcheck') return healthcheck(values.port ?? process.env['OPENSCADA_PORT']);
   if (values.help || !cmd || !dir) {
     console.log(USAGE);
     return cmd || values.help ? 0 : 1;
@@ -167,7 +175,7 @@ async function main(): Promise<number> {
       console.error('This project has no "storage" section: nothing is persisted.');
       return 1;
     }
-    const file = path.resolve(project, storage.path);
+    const file = resolveProjectPath(project, storage.path);
     if (!existsSync(file)) {
       console.error(`No database yet at ${file} (it is created when the server first starts).`);
       return 1;
@@ -223,12 +231,19 @@ async function main(): Promise<number> {
   }
 
   if (cmd === 'start') {
+    const host0 = values.host ?? process.env['OPENSCADA_HOST'];
+    const port0 = values.port ?? process.env['OPENSCADA_PORT'];
+    const webRoot0 = values['web-root'] ?? process.env['OPENSCADA_WEB_ROOT'];
+    if (port0 !== undefined && !/^\d{1,5}$/.test(port0)) {
+      console.error(`Invalid port "${port0}"`);
+      return 1;
+    }
     const server = await createServer({
       projectDir: dir,
       logger: true,
-      ...(values.host ? { host: values.host } : {}),
-      ...(values.port ? { port: Number(values.port) } : {}),
-      ...(values['web-root'] ? { webRoot: values['web-root'] } : {}),
+      ...(host0 ? { host: host0 } : {}),
+      ...(port0 ? { port: Number(port0) } : {}),
+      ...(webRoot0 ? { webRoot: webRoot0 } : {}),
     });
     const { host, port } = await server.listen();
     console.log(
@@ -241,6 +256,36 @@ async function main(): Promise<number> {
   }
 
   console.error(`Unknown command "${cmd}"\n\n${USAGE}`);
+  return 1;
+}
+
+/** Asks the local server for /healthz over HTTP, then HTTPS (loopback only, certificate not checked). */
+async function healthcheck(portArg: string | undefined): Promise<number> {
+  const port = portArg && /^\d{1,5}$/.test(portArg) ? Number(portArg) : 8080;
+  for (const scheme of ['http', 'https'] as const) {
+    const ok = await new Promise<boolean>((resolve) => {
+      const lib = scheme === 'http' ? http : https;
+      const req = lib.request(
+        {
+          host: '127.0.0.1',
+          port,
+          path: '/healthz',
+          method: 'GET',
+          timeout: 3000,
+          rejectUnauthorized: false,
+        } as https.RequestOptions,
+        (res) => {
+          res.resume();
+          resolve(res.statusCode === 200);
+        },
+      );
+      req.on('timeout', () => req.destroy());
+      req.on('error', () => resolve(false));
+      req.end();
+    });
+    if (ok) return 0;
+  }
+  console.error(`No healthy OpenSCADA server on 127.0.0.1:${port}`);
   return 1;
 }
 
@@ -307,7 +352,7 @@ async function userCommand(
       console.error(
         'note: this project has auth.mode "none"; users are only used with auth.mode: local',
       );
-    usersFile = path.resolve(projectDir, header.auth.usersFile);
+    usersFile = resolveProjectPath(projectDir, header.auth.usersFile);
   } catch (e) {
     console.error(e instanceof ConfigError ? e.message : String(e));
     return 1;

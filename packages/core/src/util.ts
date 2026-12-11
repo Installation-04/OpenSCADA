@@ -1,3 +1,4 @@
+import path from 'node:path';
 import type { Logger } from '@openscada/plugin-api';
 
 const UNIT_MS: Record<string, number> = { ms: 1, s: 1000, m: 60_000, h: 3_600_000, d: 86_400_000 };
@@ -30,4 +31,23 @@ export function consoleLogger(prefix = 'openscada'): Logger {
 export function backoffDelay(attempt: number, baseMs = 500, maxMs = 30_000, rnd = Math.random) {
   const raw = Math.min(maxMs, baseMs * 2 ** Math.min(attempt, 20));
   return Math.round(raw * (0.8 + rnd() * 0.4));
+}
+
+/**
+ * Resolves a path from the project configuration. Relative paths are relative to the project
+ * directory, except that when `OPENSCADA_DATA_DIR` is set a path under `data/` (the default
+ * location of the database and the users file) is relative to that directory instead. This lets
+ * a container keep configuration (`/project`) and data (`/data`) on separate volumes.
+ */
+export function resolveProjectPath(
+  projectDir: string,
+  p: string,
+  env: Record<string, string | undefined> = process.env,
+): string {
+  const dataDir = env['OPENSCADA_DATA_DIR'];
+  if (dataDir && !path.isAbsolute(p)) {
+    const m = /^data[\\/](.*)$/.exec(p);
+    if (m) return path.resolve(dataDir, m[1]!);
+  }
+  return path.resolve(projectDir, p);
 }

@@ -1,4 +1,3 @@
-import path from 'node:path';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import {
   ConfirmationStore,
@@ -8,6 +7,7 @@ import {
   UserStore,
   auditToCsv,
   isRole,
+  resolveProjectPath,
   roleAtLeast,
   type AuditAction,
   type AuditStore,
@@ -76,7 +76,7 @@ export class Auth {
     this.audit = o.runtime.audit;
     this.sessions = new SessionStore(o.config.sessionIdleMs, o.config.sessionMaxMs);
     if (this.mode === 'local') {
-      this.users = new UserStore(path.resolve(o.projectDir, o.config.usersFile));
+      this.users = new UserStore(resolveProjectPath(o.projectDir, o.config.usersFile, o.env));
     }
   }
 

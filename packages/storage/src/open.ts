@@ -1,4 +1,4 @@
-import path from 'node:path';
+import { resolveProjectPath } from '@openscada/core';
 import type { Storage, StorageFactory } from '@openscada/core';
 import { SqliteDatabase } from './sqlite.js';
 import { MIGRATIONS } from './schema.js';
@@ -56,7 +56,8 @@ export async function openSqliteStorage(
 
 /** The factory the server and CLI give to `Runtime.create`. */
 export const openStorage: StorageFactory = async (config, ctx) => {
-  const file = config.path === ':memory:' ? ':memory:' : path.resolve(ctx.projectDir, config.path);
+  const file =
+    config.path === ':memory:' ? ':memory:' : resolveProjectPath(ctx.projectDir, config.path);
   const s = await openSqliteStorage(file);
   ctx.logger.info('storage opened', { driver: 'sqlite', file });
   return s;

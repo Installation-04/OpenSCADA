@@ -1,0 +1,12 @@
+**/node_modules
+**/dist
+**/*.tsbuildinfo
+.git
+.github
+test-results
+e2e
+wiki
+docs
+**/data
+*.md
+!LICENSE

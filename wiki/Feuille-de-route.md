@@ -1,6 +1,6 @@
 # Feuille de route
 
-Un jalon = un commit sur le PR (voir les notes de chaque jalon). État : **jalons 1 à 6 livrés (alpha)**.
+Un jalon = un commit sur le PR (voir les notes de chaque jalon). État : **jalons 1 à 7 livrés (alpha)**.
 
 | #   | Contenu                                               | État                                                            |
 | --- | ----------------------------------------------------- | --------------------------------------------------------------- |
@@ -10,7 +10,7 @@ Un jalon = un commit sur le PR (voir les notes de chaque jalon). État : **jalon
 | 4   | Drivers OPC UA et Modbus                              | **livré** — [détails](../docs/milestones/04-drivers.md)         |
 | 5   | Éditeur d'écrans                                      | **livré** — [détails](../docs/milestones/05-screen-editor.md)   |
 | 6   | Authentification et rôles                             | **livré** — [détails](../docs/milestones/06-security.md)        |
-| 7   | Docker + WebUI                                        | à faire                                                         |
+| 7   | Docker + WebUI                                        | **livré** — [détails](../docs/milestones/07-docker.md)          |
 | 8   | Serveur Windows, client Windows, station locale       | à faire                                                         |
 | 9   | MQTT et Home Assistant                                | à faire                                                         |
 | 10  | PostgreSQL, Timescale, Influx et autres bases         | à faire                                                         |

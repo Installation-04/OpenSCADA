@@ -6,7 +6,7 @@
 
 _Connect a PLC by editing a file. Build your screens without touching code._
 
-![Status](<https://img.shields.io/badge/status-milestone%206%20(alpha)-orange>)
+![Status](<https://img.shields.io/badge/status-milestone%207%20(alpha)-orange>)
 ![CI](https://github.com/Installation-04/OpenSCADA/actions/workflows/ci.yml/badge.svg)
 ![License](https://img.shields.io/badge/license-Apache--2.0-blue)
 ![TypeScript](https://img.shields.io/badge/TypeScript-Node.js%20%2B%20React-3178c6)
@@ -17,7 +17,7 @@ _Connect a PLC by editing a file. Build your screens without touching code._
 
 ---
 
-> ⚠️ **Alpha — milestone 6 of 13.** Working: core, simulator, REST/WebSocket server, WebUI (value, indicator, trend, alarm table), scaled tags with deadband, calculated tags, CSV import, alarms with acknowledgement and CSV journal, **SQLite (WAL) storage: persistent history, alarm journal and alarm state**, **Modbus TCP/RTU and OPC UA drivers (experimental, tested against simulated servers), isolated in worker threads**, **in-browser screen editor** (drag and drop, properties, undo/redo, server-side validation), **login, roles (viewer, operator, engineer, admin), server-side write control with confirmation of critical commands, audit trail and HTTPS**, demo project. **Everything else listed below is still to come** (other protocols, LDAP/OIDC single sign-on, Docker, Windows installers…). No real PLC has been tested. See [milestone 1](docs/milestones/01-skeleton.md), [milestone 2](docs/milestones/02-tags-and-alarms.md), [milestone 3](docs/milestones/03-storage.md) [milestone 4](docs/milestones/04-drivers.md), [milestone 5](docs/milestones/05-screen-editor.md) and [milestone 6](docs/milestones/06-security.md).
+> ⚠️ **Alpha — milestone 7 of 13.** Working: core, simulator, REST/WebSocket server, WebUI (value, indicator, trend, alarm table), scaled tags with deadband, calculated tags, CSV import, alarms with acknowledgement and CSV journal, **SQLite (WAL) storage: persistent history, alarm journal and alarm state**, **Modbus TCP/RTU and OPC UA drivers (experimental, tested against simulated servers), isolated in worker threads**, **in-browser screen editor** (drag and drop, properties, undo/redo, server-side validation), **login, roles (viewer, operator, engineer, admin), server-side write control with confirmation of critical commands, audit trail and HTTPS**, **Docker image (amd64/arm64) with compose and an Nginx example** ([guide](docs/en/docker.md)), demo project. **Everything else listed below is still to come** (other protocols, LDAP/OIDC single sign-on, Windows installers…). No real PLC has been tested. See [milestone 1](docs/milestones/01-skeleton.md), [milestone 2](docs/milestones/02-tags-and-alarms.md), [milestone 3](docs/milestones/03-storage.md) [milestone 4](docs/milestones/04-drivers.md), [milestone 5](docs/milestones/05-screen-editor.md) [milestone 6](docs/milestones/06-security.md) and [milestone 7](docs/milestones/07-docker.md).
 
 ## ✨ Why OpenSCADA
 
