@@ -18,10 +18,7 @@ import {
   tagsToYaml,
   type ImportProfile,
 } from '@openscada/core';
-import modbus from '@openscada/driver-modbus';
-import opcua from '@openscada/driver-opcua';
-import simulator from '@openscada/driver-simulator';
-import { createServer, SERVER_VERSION } from '@openscada/server';
+import { builtinPlugins, createServer, SERVER_VERSION } from '@openscada/server';
 import { openSqliteStorage } from '@openscada/storage';
 
 const USAGE = `OpenSCADA ${SERVER_VERSION}
@@ -79,16 +76,16 @@ async function main(): Promise<number> {
 
   if (cmd === 'validate') {
     const reg = new PluginRegistry();
-    await reg.add(simulator);
-    await reg.add(modbus);
-    await reg.add(opcua);
+    for (const plugin of builtinPlugins) await reg.add(plugin);
     try {
       const p = loadProject(dir, {
         knownDrivers: reg.driverNames(),
         driverSchemas: reg.driverSchemas(),
+        knownIntegrations: reg.integrationTypes(),
+        integrationSchemas: reg.integrationSchemas(),
       });
       console.log(
-        `OK: project "${p.project.name}" — ${p.connections.length} connection(s), ${p.tags.length} tag(s) (${p.tags.filter((t) => t.history).length} historized), ${p.alarms.length} alarm(s), ${p.screens.length} screen(s), storage: ${p.project.storage ? p.project.storage.driver : 'memory'}`,
+        `OK: project "${p.project.name}" — ${p.connections.length} connection(s), ${p.tags.length} tag(s) (${p.tags.filter((t) => t.history).length} historized), ${p.alarms.length} alarm(s), ${p.integrations.length} integration(s), ${p.screens.length} screen(s), storage: ${p.project.storage ? p.project.storage.driver : 'memory'}`,
       );
       const au = p.project.auth;
       const host = p.project.server.host;
@@ -128,12 +125,12 @@ async function main(): Promise<number> {
       return 1;
     }
     const reg = new PluginRegistry();
-    await reg.add(simulator);
-    await reg.add(modbus);
-    await reg.add(opcua);
+    for (const plugin of builtinPlugins) await reg.add(plugin);
     const p = loadProject(dir, {
       knownDrivers: reg.driverNames(),
       driverSchemas: reg.driverSchemas(),
+      knownIntegrations: reg.integrationTypes(),
+      integrationSchemas: reg.integrationSchemas(),
     });
     const def = p.connections.find((c) => c.name === extra);
     if (!def) {

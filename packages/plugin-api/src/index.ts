@@ -136,6 +136,65 @@ export interface DriverFactory {
   create(context: DriverContext, options: Record<string, unknown>): Driver;
 }
 
+/** Description of one tag, as an integration sees it. */
+export interface IntegrationTag {
+  name: string;
+  type: TagType;
+  unit?: string;
+  description?: string;
+  access: 'read' | 'readwrite';
+  min?: number;
+  max?: number;
+  groups: string[];
+}
+
+/** Current value of a tag. */
+export interface IntegrationTagState {
+  name: string;
+  value: TagValue;
+  quality: Quality;
+  /** ms since epoch */
+  timestamp: number;
+}
+
+/** What the server lets an integration do with tags. */
+export interface IntegrationTags {
+  list(): IntegrationTag[];
+  state(name: string): IntegrationTagState | undefined;
+  /** Called on every published change of any tag; returns the function that unsubscribes. */
+  onChange(callback: (state: IntegrationTagState) => void): () => void;
+  /**
+   * Writes a tag through the server's write pipeline (type and range checks, driver write) and
+   * records it in the audit trail as `integration:<name>`. The server refuses read-only tags,
+   * tags that need a confirmation (`confirm`) and tags that need a role above `operator`.
+   */
+  write(name: string, value: TagValue): Promise<WriteResult>;
+}
+
+export interface IntegrationContext {
+  /** Integration name from the project configuration. */
+  name: string;
+  logger: Logger;
+  tags: IntegrationTags;
+  now(): number;
+}
+
+/** A running integration (publishes data to, or takes commands from, an external system). */
+export interface Integration {
+  /** Connects; must not throw for a broker that is merely unreachable (retry internally). */
+  start(): Promise<void>;
+  stop(): Promise<void>;
+  diagnostics(): DriverDiagnostics & { state?: 'connected' | 'connecting' | 'error' };
+}
+
+export interface IntegrationFactory {
+  /** Identifier used in the `type` field of an integration file, e.g. `mqtt-publish`. */
+  type: string;
+  /** JSON Schema of the integration's `options` object; the configuration is validated against it. */
+  optionsSchema: Record<string, unknown>;
+  create(context: IntegrationContext, options: Record<string, unknown>): Integration;
+}
+
 /** Function usable in expressions (calculated tags, alarm conditions): `name(arg, …)`. */
 export type CalcFunction = (...args: Array<TagValue>) => TagValue;
 
@@ -144,6 +203,8 @@ export interface PluginHost {
   registerDriver(factory: DriverFactory): void;
   /** Adds a function to the expression language. Names are case-sensitive and must be unique. */
   registerFunction(name: string, fn: CalcFunction): void;
+  /** Adds an integration type (files under `integrations/` select it with `type`). */
+  registerIntegration(factory: IntegrationFactory): void;
 }
 
 export interface Plugin {

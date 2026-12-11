@@ -1,0 +1,26 @@
+{
+  "name": "@openscada/driver-mqtt",
+  "version": "0.1.0",
+  "description": "Generic MQTT driver for OpenSCADA: topics as tags, JSON path extraction, publish on write",
+  "license": "Apache-2.0",
+  "type": "module",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "openscada-plugin.json"
+  ],
+  "dependencies": {
+    "@openscada/plugin-api": "workspace:*",
+    "mqtt": "^5.17.0"
+  },
+  "devDependencies": {
+    "aedes": "^2.1.0"
+  }
+}

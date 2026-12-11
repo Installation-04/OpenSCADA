@@ -7,6 +7,7 @@ import { loadProject, loadProjectHeader } from './config/load.js';
 import { ConnectionRunner, type ConnectionOptions } from './connection.js';
 import { EventBus } from './events.js';
 import { HistoryRecorder } from './history.js';
+import { IntegrationManager, type IntegrationStatus } from './integrations.js';
 import { PluginError, PluginRegistry } from './plugins.js';
 import { WorkerDriver } from './worker/worker-driver.js';
 import { TagRegistry } from './registry.js';
@@ -42,6 +43,8 @@ export class Runtime {
   readonly calc: CalcEngine;
   readonly alarms: AlarmEngine;
   readonly recorder: HistoryRecorder | undefined;
+  /** Integrations declared in `integrations/` (MQTT publishing, Home Assistant, …). */
+  readonly integrations: IntegrationManager;
   /** Undefined when nothing is persisted (no `storage` section). */
   readonly storage: Storage | undefined;
   private pruneTimer: NodeJS.Timeout | undefined;
@@ -78,6 +81,14 @@ export class Runtime {
       },
       project.alarms,
     );
+    this.integrations = new IntegrationManager(project.integrations, {
+      plugins: pluginRegistry,
+      registry: this.registry,
+      bus: this.bus,
+      audit: this.audit,
+      logger,
+      write: (tag, value, actor) => this.write(tag, value, actor),
+    });
     if (storage) {
       this.recorder = new HistoryRecorder({
         registry: this.registry,
@@ -104,6 +115,8 @@ export class Runtime {
       knownDrivers: plugins.driverNames(),
       driverSchemas: plugins.driverSchemas(),
       knownFunctions: plugins.functions,
+      knownIntegrations: plugins.integrationTypes(),
+      integrationSchemas: plugins.integrationSchemas(),
     });
     const storageCfg = opts.storageConfig ?? project.project.storage;
     const storage =
@@ -162,6 +175,7 @@ export class Runtime {
     this.alarms.start();
     if (this.storage) this.startPersistence(this.storage);
     for (const r of this.runners.values()) r.start();
+    void this.integrations.start();
     this.staleTimer = setInterval(
       () => this.registry.checkStale((d) => Math.max(3 * d.scanMs, 2000)),
       this.opts.staleCheckMs ?? 500,
@@ -179,6 +193,7 @@ export class Runtime {
     clearInterval(this.staleTimer);
     this.alarms.stop();
     this.calc.stop();
+    await this.integrations.stop();
     await Promise.all([...this.runners.values()].map((r) => r.stop()));
     clearInterval(this.pruneTimer);
     this.offAlarmState?.();
@@ -239,6 +254,10 @@ export class Runtime {
       ...base,
       ...(err ? { lastError: err } : {}),
     };
+  }
+
+  integrationStatus(): IntegrationStatus[] {
+    return this.integrations.status();
   }
 
   connections(): ConnectionStatus[] {

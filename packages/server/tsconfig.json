@@ -9,6 +9,9 @@
     { "path": "../storage" },
     { "path": "../../plugins/driver-simulator" },
     { "path": "../../plugins/driver-modbus" },
-    { "path": "../../plugins/driver-opcua" }
+    { "path": "../../plugins/driver-opcua" },
+    { "path": "../../plugins/driver-mqtt" },
+    { "path": "../../plugins/driver-sparkplug" },
+    { "path": "../../plugins/integration-mqtt" }
   ]
 }

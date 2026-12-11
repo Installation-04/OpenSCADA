@@ -15,6 +15,7 @@ import {
   type AlarmDef,
   type ConfigIssue,
   type ConnectionDef,
+  type IntegrationDef,
   type LoadedProject,
   type ProjectDef,
   type TagDef,
@@ -32,7 +33,11 @@ const schemaDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..
 const readSchema = (f: string) => JSON.parse(readFileSync(path.join(schemaDir, f), 'utf8'));
 
 let validators:
-  Record<'project' | 'connection' | 'tags' | 'alarms' | 'screen', ValidateFunction> | undefined;
+  | Record<
+      'project' | 'connection' | 'integration' | 'tags' | 'alarms' | 'screen',
+      ValidateFunction
+    >
+  | undefined;
 
 function getValidators() {
   if (validators) return validators;
@@ -43,6 +48,7 @@ function getValidators() {
   validators = {
     project: compile('project.schema.json'),
     connection: compile('connection.schema.json'),
+    integration: compile('integration.schema.json'),
     tags: compile('tags.schema.json'),
     alarms: compile('alarms.schema.json'),
     screen: compile('screen.schema.json'),
@@ -266,6 +272,10 @@ export function loadProject(
     driverSchemas?: ReadonlyMap<string, object>;
     /** Names of functions added by plugins, usable in expressions. */
     knownFunctions?: ReadonlyMap<string, CalcFunction>;
+    /** Integration types known to the server; enables checking `type` of `integrations/*.yaml`. */
+    knownIntegrations?: Iterable<string>;
+    /** JSON Schemas of integrations' `options`, by type. */
+    integrationSchemas?: ReadonlyMap<string, object>;
   } = {},
 ): LoadedProject {
   const root = path.resolve(dir);
@@ -347,6 +357,65 @@ export function loadProject(
       enabled: d.enabled ?? true,
       ...(d.description ? { description: d.description } : {}),
       ...(d.isolation ? { isolation: d.isolation } : {}),
+      options: d.options ?? {},
+    });
+  }
+
+  // Integrations
+  const integrations: IntegrationDef[] = [];
+  const integFile = new Map<string, string>();
+  for (const f of listFiles(path.join(root, 'integrations'), ['.yaml', '.yml', '.json'])) {
+    const p = parseFile(f, rel(f), issues);
+    if (!p || !validate('integration', p, rel(f), issues)) continue;
+    const d = p.data as {
+      name: string;
+      type: string;
+      enabled?: boolean;
+      description?: string;
+      options?: Record<string, unknown>;
+    };
+    if (integFile.has(d.name)) {
+      issues.push({
+        file: rel(f),
+        line: lineOf(p.doc, p.lc, '/name'),
+        path: '/name',
+        message: `duplicate integration "${d.name}" (also in ${integFile.get(d.name)})`,
+      });
+      continue;
+    }
+    integFile.set(d.name, rel(f));
+    if (opts.knownIntegrations && ![...opts.knownIntegrations].includes(d.type)) {
+      issues.push({
+        file: rel(f),
+        line: lineOf(p.doc, p.lc, '/type'),
+        path: '/type',
+        message: `unknown integration type "${d.type}" (available: ${[...opts.knownIntegrations].join(', ') || 'none'})`,
+      });
+    }
+    const optSchema = opts.integrationSchemas?.get(d.type);
+    if (optSchema) {
+      const check = optionsValidator(optSchema);
+      if (!check(d.options ?? {})) {
+        for (const e of check.errors ?? []) {
+          const at = `/options${e.instancePath}`;
+          issues.push({
+            file: rel(f),
+            line: lineOf(p.doc, p.lc, at),
+            path: at,
+            message: `${e.message ?? 'invalid'}${
+              e.params && 'additionalProperty' in e.params
+                ? ` ("${String(e.params.additionalProperty)}")`
+                : ''
+            }`,
+          });
+        }
+      }
+    }
+    integrations.push({
+      name: d.name,
+      type: d.type,
+      enabled: d.enabled ?? true,
+      ...(d.description ? { description: d.description } : {}),
       options: d.options ?? {},
     });
   }
@@ -640,5 +709,5 @@ export function loadProject(
   }
 
   if (issues.length || !project) throw new ConfigError(issues);
-  return { dir: root, project, connections, tags, alarms, screens, screenFiles };
+  return { dir: root, project, connections, integrations, tags, alarms, screens, screenFiles };
 }

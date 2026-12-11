@@ -352,7 +352,7 @@ Un installateur qui pose serveur + client sur le même PC (serveur sur `127.0.0.
 | 6   | Authentification, rôles, pipeline d'écriture, audit                                                                                 | tests de sécurité des écritures                            |
 | 7   | Docker + WebUI, compose, HTTPS, reverse proxy                                                                                       | image amd64/arm64 publiée                                  |
 | 8   | Serveur Windows (.exe/service) + client Tauri + station locale                                                                      | installation silencieuse testée en CI                      |
-| 9   | MQTT/Sparkplug B, Home Assistant                                                                                                    | broker en conteneur                                        |
+| 9   | MQTT/Sparkplug B, Home Assistant (**livré** : [guide](fr/mqtt.md), type de plugin « intégration »)                                  | broker en conteneur                                        |
 | 10  | PostgreSQL/Timescale/Influx + autres bases, outil de migration                                                                      | migration SQLite → PG vérifiée                             |
 | 11  | EtherNet/IP et S7                                                                                                                   | simulateurs ; étiquetés `experimental`                     |
 | 12  | Notifications, identité (LDAP/OIDC), reste des intégrations                                                                         | conteneurs/mocks                                           |

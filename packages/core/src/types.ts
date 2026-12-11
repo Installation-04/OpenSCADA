@@ -82,6 +82,14 @@ export interface ConnectionDef {
   options: Record<string, unknown>;
 }
 
+export interface IntegrationDef {
+  name: string;
+  type: string;
+  enabled: boolean;
+  description?: string;
+  options: Record<string, unknown>;
+}
+
 export interface ProjectDef {
   name: string;
   description?: string;
@@ -130,6 +138,7 @@ export interface LoadedProject {
   dir: string;
   project: ProjectDef;
   connections: ConnectionDef[];
+  integrations: IntegrationDef[];
   tags: TagDef[];
   alarms: AlarmDef[];
   screens: Screen[];

@@ -12,7 +12,7 @@ Un jalon = un commit sur le PR (voir les notes de chaque jalon). État : **jalon
 | 6   | Authentification et rôles                             | **livré** — [détails](../docs/milestones/06-security.md)        |
 | 7   | Docker + WebUI                                        | **livré** — [détails](../docs/milestones/07-docker.md)          |
 | 8   | Serveur Windows, client Windows, station locale       | **livré** — [détails](../docs/milestones/08-windows.md)         |
-| 9   | MQTT et Home Assistant                                | à faire                                                         |
+| 9   | MQTT, Sparkplug B et Home Assistant                   | **livré** — [détails](../docs/milestones/09-mqtt.md)            |
 | 10  | PostgreSQL, Timescale, Influx et autres bases         | à faire                                                         |
 | 11  | EtherNet/IP et S7                                     | à faire                                                         |
 | 12  | Notifications, identité, autres intégrations          | à faire                                                         |

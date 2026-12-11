@@ -8,6 +8,7 @@
 - [Éditeur d'écrans](Editeur-decrans)
 - [Docker](Docker)
 - [Windows](Windows)
+- [MQTT et Home Assistant](MQTT)
 - [Architecture](Architecture)
 - [Sécurité](Securite)
 - [Contribuer](Contribuer)

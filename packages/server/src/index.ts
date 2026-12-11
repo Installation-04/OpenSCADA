@@ -17,6 +17,9 @@ import {
 import modbus from '@openscada/driver-modbus';
 import opcua from '@openscada/driver-opcua';
 import simulator from '@openscada/driver-simulator';
+import mqtt from '@openscada/driver-mqtt';
+import sparkplug from '@openscada/driver-sparkplug';
+import mqttIntegrations from '@openscada/integration-mqtt';
 import type { Logger, Plugin } from '@openscada/plugin-api';
 import { openStorage } from '@openscada/storage';
 import {
@@ -31,6 +34,16 @@ import {
 } from '@openscada/protocol';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
+/** Plugins that ship with OpenSCADA (drivers and integrations). */
+export const builtinPlugins: Plugin[] = [
+  simulator,
+  modbus,
+  opcua,
+  mqtt,
+  sparkplug,
+  mqttIntegrations,
+];
+
 export const SERVER_VERSION: string = JSON.parse(
   readFileSync(path.join(here, '../package.json'), 'utf8'),
 ).version;
@@ -108,7 +121,7 @@ export async function createServer(opts: ServerOptions): Promise<OpenScadaServer
 
   const runtime = await Runtime.create({
     projectDir: opts.projectDir,
-    plugins: [simulator, modbus, opcua, ...(opts.plugins ?? [])],
+    plugins: [...builtinPlugins, ...(opts.plugins ?? [])],
     storage: openStorage,
     logger: opts.logger ? logger : { ...logger, debug() {}, info() {} },
     ...opts.runtime,
@@ -204,6 +217,7 @@ export async function createServer(opts: ServerOptions): Promise<OpenScadaServer
     return snap ?? reply.code(404).send({ error: 'Unknown tag' });
   });
   app.get('/api/v1/connections', async () => runtime.connections());
+  app.get('/api/v1/integrations', async () => runtime.integrationStatus());
 
   // Storage and history
   app.get('/api/v1/storage', async (req, reply) =>

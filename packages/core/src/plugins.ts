@@ -6,6 +6,7 @@ import {
   PLUGIN_KINDS,
   type CalcFunction,
   type DriverFactory,
+  type IntegrationFactory,
   type Plugin,
   type PluginHost,
   type PluginManifest,
@@ -41,6 +42,7 @@ export function validateManifest(raw: unknown, where = 'manifest'): PluginManife
 export class PluginRegistry implements PluginHost {
   private drivers = new Map<string, DriverFactory>();
   private fns = new Map<string, CalcFunction>();
+  private integrations = new Map<string, IntegrationFactory>();
   readonly loaded: PluginManifest[] = [];
 
   registerDriver(factory: DriverFactory): void {
@@ -48,6 +50,25 @@ export class PluginRegistry implements PluginHost {
       throw new PluginError(`Driver "${factory.protocol}" is already registered`);
     }
     this.drivers.set(factory.protocol, factory);
+  }
+
+  registerIntegration(factory: IntegrationFactory): void {
+    if (this.integrations.has(factory.type)) {
+      throw new PluginError(`Integration "${factory.type}" is already registered`);
+    }
+    this.integrations.set(factory.type, factory);
+  }
+
+  integration(type: string): IntegrationFactory | undefined {
+    return this.integrations.get(type);
+  }
+
+  integrationSchemas(): Map<string, object> {
+    return new Map([...this.integrations].map(([k, f]) => [k, f.optionsSchema]));
+  }
+
+  integrationTypes(): string[] {
+    return [...this.integrations.keys()].sort();
   }
 
   registerFunction(name: string, fn: CalcFunction): void {

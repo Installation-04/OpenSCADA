@@ -1,0 +1,10 @@
+# yaml-language-server: $schema=../../packages/core/schemas/project.schema.json
+schema: openscada/project/v1
+name: MQTT example — Mosquitto, Sparkplug B and Home Assistant
+description: >
+  A simulated process published to MQTT (and announced to Home Assistant), plus tags read from
+  plain MQTT topics and from a Sparkplug B edge node. Start the broker with `docker compose up`
+  in this folder. Simulated data only, no hardware.
+server:
+  host: 127.0.0.1
+  port: 8080

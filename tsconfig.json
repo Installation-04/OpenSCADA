@@ -1,14 +1,41 @@
 {
   "files": [],
   "references": [
-    { "path": "packages/plugin-api" },
-    { "path": "packages/protocol" },
-    { "path": "packages/core" },
-    { "path": "packages/storage" },
-    { "path": "plugins/driver-simulator" },
-    { "path": "plugins/driver-modbus" },
-    { "path": "plugins/driver-opcua" },
-    { "path": "packages/server" },
-    { "path": "packages/cli" }
+    {
+      "path": "packages/plugin-api"
+    },
+    {
+      "path": "packages/protocol"
+    },
+    {
+      "path": "packages/core"
+    },
+    {
+      "path": "packages/storage"
+    },
+    {
+      "path": "plugins/driver-simulator"
+    },
+    {
+      "path": "plugins/driver-modbus"
+    },
+    {
+      "path": "plugins/driver-opcua"
+    },
+    {
+      "path": "plugins/driver-mqtt"
+    },
+    {
+      "path": "plugins/driver-sparkplug"
+    },
+    {
+      "path": "plugins/integration-mqtt"
+    },
+    {
+      "path": "packages/server"
+    },
+    {
+      "path": "packages/cli"
+    }
   ]
 }

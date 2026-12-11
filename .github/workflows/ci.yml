@@ -44,3 +44,27 @@ jobs:
       - run: pnpm build
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm e2e
+
+  mqtt-broker:
+    name: MQTT against a real Mosquitto broker
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - name: Start Mosquitto
+        run: |
+          docker run -d --name mosquitto -p 127.0.0.1:1883:1883 \
+            -v "$PWD/examples/mqtt/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro" \
+            eclipse-mosquitto:2
+          for i in $(seq 1 30); do (echo > /dev/tcp/127.0.0.1/1883) 2>/dev/null && exit 0; sleep 1; done
+          docker logs mosquitto; exit 1
+      - name: Broker tests
+        run: pnpm exec vitest run real-broker
+        env:
+          OPENSCADA_TEST_MQTT_URL: mqtt://127.0.0.1:1883

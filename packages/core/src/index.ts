@@ -6,6 +6,7 @@ export * from './connection.js';
 export * from './write.js';
 export * from './plugins.js';
 export * from './runtime.js';
+export * from './integrations.js';
 export * from './util.js';
 export { loadProject, loadProjectHeader, validateScreen, SCHEMA_DIR } from './config/load.js';
 export type { ScreenCheck } from './config/load.js';
