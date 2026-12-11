@@ -14,3 +14,6 @@ playwright-report/
 # screens created by the editor E2E test
 e2e/fixture/screens/zz-*.json
 docker/tls/
+apps/desktop/src-tauri/target/
+apps/desktop/src-tauri/gen/
+dist-win/

@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>OpenSCADA</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <main>
+      <h1>OpenSCADA</h1>
+      <p id="lead">Choose a server.</p>
+      <ul id="servers" aria-label="Saved servers"></ul>
+      <p id="status" role="status"></p>
+      <form id="add" autocomplete="off">
+        <h2 id="add-title">Add a server</h2>
+        <label><span id="l-name">Name</span><input id="name" required maxlength="60" /></label>
+        <label
+          ><span id="l-url">Address</span
+          ><input id="url" required placeholder="https://scada.example.com" inputmode="url"
+        /></label>
+        <button type="submit" id="add-btn">Save</button>
+      </form>
+      <p class="hint" id="hint"></p>
+    </main>
+    <script src="app.js"></script>
+  </body>
+</html>

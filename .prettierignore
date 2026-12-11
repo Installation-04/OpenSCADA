@@ -3,3 +3,7 @@ dist
 pnpm-lock.yaml
 LICENSE
 *.tsbuildinfo
+apps/desktop/src-tauri/target
+apps/desktop/src-tauri/gen
+dist-win
+*.xml.in
