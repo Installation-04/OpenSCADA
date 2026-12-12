@@ -29,6 +29,16 @@ auth:
         engineer: [scada-engineers]
         operator: [scada-operators]
         viewer: [scada-viewers]
+    # RADIUS (PAP over UDP, trusted network only): groups come from the Filter-Id reply attribute.
+    - name: radius
+      type: radius
+      options:
+        host: radius.example.com
+        secretEnv: RADIUS_SECRET # the shared secret, from the environment
+        groupAttribute: Filter-Id
+      roleMap:
+        admin: [scada-admins]
+        operator: [scada-operators]
     # Single sign-on: the browser goes to the provider, the password never reaches OpenSCADA.
     - name: sso
       type: oidc

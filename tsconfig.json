@@ -43,6 +43,7 @@
     },
     { "path": "plugins/auth-ldap" },
     { "path": "plugins/auth-oidc" },
+    { "path": "plugins/auth-radius" },
     { "path": "plugins/integration-notify" },
     {
       "path": "plugins/integration-mqtt"

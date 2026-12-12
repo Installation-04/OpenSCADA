@@ -97,6 +97,9 @@ importers:
       '@openscada/auth-oidc':
         specifier: workspace:*
         version: link:../../plugins/auth-oidc
+      '@openscada/auth-radius':
+        specifier: workspace:*
+        version: link:../../plugins/auth-radius
       '@openscada/core':
         specifier: workspace:*
         version: link:../core
@@ -245,6 +248,16 @@ importers:
       jose:
         specifier: ^6.3.1
         version: 6.3.1
+    devDependencies:
+      '@openscada/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+
+  plugins/auth-radius:
+    dependencies:
+      '@openscada/plugin-api':
+        specifier: workspace:*
+        version: link:../../packages/plugin-api
     devDependencies:
       '@openscada/core':
         specifier: workspace:*

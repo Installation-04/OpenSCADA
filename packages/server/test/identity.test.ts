@@ -9,6 +9,7 @@ import { createServer, type OpenScadaServer } from '../src/index.js';
 import { MockIdp } from '../../../plugins/auth-oidc/test/idp.js';
 
 const fixture = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../e2e/fixture');
+const RADIUS = process.env.OPENSCADA_TEST_RADIUS_HOST; // see plugins/auth-radius/test/radius-up.sh
 const LDAP = process.env.OPENSCADA_TEST_LDAP_URL; // see plugins/auth-ldap/test/ldap-up.sh
 const PW = 'a long enough pass';
 const idp = new MockIdp();
@@ -53,6 +54,7 @@ const env = {
   OPENSCADA_ADMIN_PASSWORD: PW,
   LDAP_PW: 'reader-pw',
   OIDC_SECRET: 'sekret',
+  RADIUS_SECRET: 'test-shared-secret',
 };
 
 async function start(authYaml: string) {
@@ -384,14 +386,58 @@ describe('OpenID Connect login through the server (mock provider)', () => {
   });
 });
 
+describe.skipIf(!RADIUS)('RADIUS login through the server (real FreeRADIUS)', () => {
+  let srv: OpenScadaServer;
+  let base: string;
+  const yaml = (host: string, port: number, secret = 'RADIUS_SECRET') => `  - name: rad
+    type: radius
+    options: { host: ${host}, port: ${port}, secretEnv: ${secret}, timeoutMs: 3000, retries: 0 }
+    roleMap:
+      admin: [scada-admins]
+      operator: [scada-operators]
+      viewer: [scada-viewers]
+`;
+  beforeAll(async () => {
+    ({ srv, base } = await start(
+      `auth:\n  mode: local\n  providers:\n${yaml(RADIUS!, Number(process.env.OPENSCADA_TEST_RADIUS_PORT ?? 18120))}`,
+    ));
+  });
+  afterAll(() => srv.close());
+
+  it('an operator logs in as rad:bob (highest role of the groups) and can write', async () => {
+    const c = new Client(base);
+    const r = await c.login('bob', 'bob-pw');
+    expect(r.status).toBe(200);
+    expect(r.json).toMatchObject({
+      authenticated: true,
+      user: { name: 'rad:bob', role: 'operator' },
+      canWrite: true,
+    });
+    expect((await c.post('/api/v1/write', { tag: 'Test/Level', value: 12 })).status).toBe(200);
+  });
+  it('refuses a wrong password (401) and a user without a matching group (403)', async () => {
+    expect((await new Client(base).login('alice', 'nope')).status).toBe(401);
+    expect((await new Client(base).login('carol', 'carol-pw')).status).toBe(403);
+  });
+  it('a local account is never shadowed, and an outage answers 503 while local users still log in', async () => {
+    const down = await start(`auth:\n  mode: local\n  providers:\n${yaml('127.0.0.1', 1)}`);
+    try {
+      expect((await new Client(down.base).login('alice', 'alice-pw')).status).toBe(503);
+      expect((await new Client(down.base).login('root', PW)).status).toBe(200);
+    } finally {
+      await down.srv.close();
+    }
+  });
+});
+
 describe('configuration checks', () => {
   const tryStart = (auth: string) => start(auth).then((r) => r.srv.close());
   it('names an unknown provider type', async () => {
     await expect(
       tryStart(
-        'auth:\n  mode: local\n  providers:\n    - { name: x, type: radius, defaultRole: viewer }\n',
+        'auth:\n  mode: local\n  providers:\n    - { name: x, type: saml, defaultRole: viewer }\n',
       ),
-    ).rejects.toThrow(/unknown identity provider type "radius".*ldap, oidc/s);
+    ).rejects.toThrow(/unknown identity provider type "saml".*ldap, oidc, radius/s);
   });
   it('names a wrong option of a provider', async () => {
     await expect(

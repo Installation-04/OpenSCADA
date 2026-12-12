@@ -59,7 +59,8 @@ OpenSCADA 1.0.0-rc.1 is a **release candidate**. This page is the one place that
 | LDAP / LDAPS / StartTLS                  | OpenLDAP (osixia 1.5.0)                         | Real service   |
 | OpenID Connect                           | Keycloak 26, plus a mock provider for forgeries | Real service   |
 | Active Directory, Entra ID, Okta, Google | –                                               | **Not tested** |
-| SAML, RADIUS, two-factor                 | –                                               | **Not built**  |
+| RADIUS (PAP)                             | FreeRADIUS 3.2 (+ scripted forgeries)           | Real service   |
+| SAML, two-factor                         | –                                               | **Not built**  |
 | Penetration test                         | –                                               | **Not done**   |
 
 ## Packaging and WebUI

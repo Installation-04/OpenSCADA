@@ -100,7 +100,7 @@ jobs:
           OPENSCADA_TEST_NODERED_DIR: ${{ runner.temp }}/nodered
 
   identity:
-    name: LDAP, OpenID Connect, notifications and metrics (real servers)
+    name: LDAP, RADIUS, OpenID Connect, notifications and metrics (real servers)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -111,19 +111,22 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
-      - name: Start OpenLDAP and Keycloak
+      - name: Start OpenLDAP, FreeRADIUS and Keycloak
         run: |
+          plugins/auth-radius/test/radius-up.sh
           plugins/auth-ldap/test/ldap-up.sh "$RUNNER_TEMP/ldap-ca.crt"
           plugins/auth-oidc/test/keycloak-up.sh
       - name: Identity, notification and metrics tests
         run: >
-          pnpm exec vitest run plugins/auth-ldap plugins/auth-oidc plugins/integration-notify
+          pnpm exec vitest run plugins/auth-ldap plugins/auth-oidc plugins/auth-radius plugins/integration-notify
           packages/server/test/identity packages/server/test/notify packages/server/test/metrics packages/server/test/grafana
         env:
           OPENSCADA_TEST_LDAP_URL: ldap://127.0.0.1:3389
           OPENSCADA_TEST_LDAPS_URL: ldaps://localhost:3636
           OPENSCADA_TEST_LDAP_CA: ${{ runner.temp }}/ldap-ca.crt
           OPENSCADA_TEST_KEYCLOAK_ISSUER: http://127.0.0.1:8180/realms/plant
+          OPENSCADA_TEST_RADIUS_HOST: 127.0.0.1
+          OPENSCADA_TEST_RADIUS_PORT: '18120'
           OPENSCADA_TEST_PROMTOOL: '1'
 
   databases:

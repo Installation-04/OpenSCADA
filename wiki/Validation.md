@@ -13,6 +13,6 @@ Version **1.0.0-rc.1**. Aucun driver n'a été validé sur du vrai matériel : i
 | Image Docker, installateurs Windows                         | construits et démarrés en CI (arm64 : construit seulement) |
 | Signature de code, publication GHCR et GitHub Release       | **jamais exécutées**                                       |
 
-**Pas construit** : Kafka, intégrations propres aux nuages; SQL Server, Oracle; SAML, RADIUS; mises à jour automatiques.
+**Pas construit** : Kafka, intégrations propres aux nuages; SQL Server, Oracle; SAML; mises à jour automatiques.
 
 Détail complet, tableau par tableau : [`docs/fr/validation.md`](../docs/fr/validation.md).

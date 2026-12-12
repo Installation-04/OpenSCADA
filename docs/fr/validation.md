@@ -53,14 +53,15 @@ OpenSCADA 1.0.0-rc.1 est une **version candidate**. Cette page est le seul endro
 
 ## Identité et sécurité
 
-| Partie                                         | Testé contre                                                  | Niveau            |
-| ---------------------------------------------- | ------------------------------------------------------------- | ----------------- |
-| Comptes locaux, rôles, audit                   | chaque rôle contre chaque point d'accès; Chromium             | Simulé / unitaire |
-| LDAP / LDAPS / StartTLS                        | OpenLDAP (osixia 1.5.0)                                       | Vrai service      |
-| OpenID Connect                                 | Keycloak 26, plus un faux fournisseur pour les falsifications | Vrai service      |
-| Active Directory, Entra ID, Okta, Google       | –                                                             | **Pas testé**     |
-| SAML, RADIUS, authentification à deux facteurs | –                                                             | **Pas construit** |
-| Test d'intrusion                               | –                                                             | **Pas fait**      |
+| Partie                                   | Testé contre                                                  | Niveau            |
+| ---------------------------------------- | ------------------------------------------------------------- | ----------------- |
+| Comptes locaux, rôles, audit             | chaque rôle contre chaque point d'accès; Chromium             | Simulé / unitaire |
+| LDAP / LDAPS / StartTLS                  | OpenLDAP (osixia 1.5.0)                                       | Vrai service      |
+| OpenID Connect                           | Keycloak 26, plus un faux fournisseur pour les falsifications | Vrai service      |
+| Active Directory, Entra ID, Okta, Google | –                                                             | **Pas testé**     |
+| RADIUS (PAP)                             | FreeRADIUS 3.2 (+ falsifications scénarisées)                 | Vrai service      |
+| SAML, authentification à deux facteurs   | –                                                             | **Pas construit** |
+| Test d'intrusion                         | –                                                             | **Pas fait**      |
 
 ## Paquets et WebUI
 

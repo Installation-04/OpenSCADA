@@ -40,10 +40,10 @@ _Branche un automate en changeant un fichier. Construis ton écran sans toucher 
 | **Alarmes**      | États, acquittement, first-out, journal CSV, escalade, notifications (webhook, courriel, Telegram)                                                 | testé                                         |
 | **Stockage**     | SQLite, PostgreSQL, TimescaleDB, MariaDB, export InfluxDB 2, `migrate-data`, sauvegarde en ligne                                                   | testé contre de vrais serveurs                |
 | **Intégrations** | Publication MQTT, Home Assistant (découverte MQTT), métriques Prometheus, webhook HTTP (Node-RED), exemple Grafana                                 | MQTT et Prometheus réels                      |
-| **Identité**     | Comptes locaux et rôles, LDAP/LDAPS, OpenID Connect                                                                                                | OpenLDAP et Keycloak réels                    |
+| **Identité**     | Comptes locaux et rôles, LDAP/LDAPS, RADIUS, OpenID Connect                                                                                        | OpenLDAP, FreeRADIUS et Keycloak réels        |
 | **Déploiement**  | Image Docker (amd64/arm64), installateurs Windows (serveur, station, client Tauri 2)                                                               | construits en CI; non signés                  |
 
-**Pas livré** : Kafka et intégrations propres aux nuages; SQL Server, Oracle; SAML, RADIUS; mises à jour automatiques. Voir la [validation](docs/fr/validation.md).
+**Pas livré** : Kafka et intégrations propres aux nuages; SQL Server, Oracle; SAML; mises à jour automatiques. Voir la [validation](docs/fr/validation.md).
 
 ## 🚀 Démarrage rapide
 
@@ -73,7 +73,7 @@ Ouvre <http://127.0.0.1:8080> : réservoir, pompe et convoyeur simulés. Ou avec
 
 ## 🧪 Honnêteté sur les tests
 
-Le dépôt a une suite de tests automatisés (cœur, serveur, WebUI, bout en bout avec Chromium) et des tâches de CI contre de **vrais services** : Mosquitto, PostgreSQL, TimescaleDB, InfluxDB, OpenLDAP, Keycloak, `promtool`, et des serveurs S7 et EtherNet/IP indépendants. Ce qu'aucun test ne couvre est dit dans [validation](docs/fr/validation.md) : surtout le matériel réel, les liaisons série, les grosses charges et les longues durées.
+Le dépôt a une suite de tests automatisés (cœur, serveur, WebUI, bout en bout avec Chromium) et des tâches de CI contre de **vrais services** : Mosquitto, PostgreSQL, TimescaleDB, MariaDB, InfluxDB, FreeRADIUS, Node-RED, OpenLDAP, Keycloak, `promtool`, et des serveurs S7 et EtherNet/IP indépendants. Ce qu'aucun test ne couvre est dit dans [validation](docs/fr/validation.md) : surtout le matériel réel, les liaisons série, les grosses charges et les longues durées.
 
 ## 🛡️ Sécurité
 

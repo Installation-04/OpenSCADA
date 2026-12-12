@@ -76,8 +76,29 @@ The ID token is verified: signature (provider keys from its JWKS; asymmetric alg
 
 Outbound calls use the system trust store: for a provider with a private CA, set `NODE_EXTRA_CA_CERTS`.
 
+## RADIUS (`type: radius`) — experimental
+
+Password login against a RADIUS server (FreeRADIUS, Windows NPS, a network appliance): **PAP over UDP**, RFC 2865, with a Message-Authenticator on every request (RFC 3579). Access-Accept = valid; the **groups** come from a reply attribute (one value per group), mapped to roles by `roleMap` like LDAP.
+
+```yaml
+- name: radius
+  type: radius
+  options: { host: radius.example.com, secretEnv: RADIUS_SECRET, groupAttribute: Filter-Id }
+  roleMap: { admin: [scada-admins], operator: [scada-operators] }
+```
+
+| Option                 | Default                 | Meaning                                                                                                 |
+| ---------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------- |
+| `host`, `port`         | – / 1812                | The server (one server; no failover)                                                                    |
+| `secretEnv`            | –                       | Environment variable holding the **shared secret** (never in a file)                                    |
+| `groupAttribute`       | `Filter-Id`             | `Filter-Id`, `Class` or `Reply-Message`; the server must send one value per group                       |
+| `timeoutMs`, `retries` | 3000 / 2                | Wait per attempt and extra attempts. Keep `timeoutMs` above the server's reject delay (FreeRADIUS: 1 s) |
+| `nasIdentifier`        | `openscada-<host name>` | Sent as NAS-Identifier                                                                                  |
+
+Responses are authenticated (Response Authenticator, and the Message-Authenticator when present): a datagram that fails the check is **ignored**, so a forger cannot end a login with a fake Reject or Accept. A server that does not answer is an outage (`503`, local users still log in), not a wrong password. **Security**: PAP hides the password only with the shared secret (MD5-based, weak by today's standards): use it on a trusted network or through a VPN/IPsec/RadSec tunnel (RadSec/TLS is not supported); a warning is logged. **Not supported**: Access-Challenge (two-factor prompts, EAP, MS-CHAP), RADIUS accounting, vendor-specific group attributes, several servers.
+
 ## Tested, and not tested
 
-Tested automatically: **a real OpenLDAP** (osixia/openldap 1.5.0, with the memberOf overlay and restrictive ACLs): login, groups by `memberOf` and by search, wrong/empty passwords, filter-injection attempts, ambiguous filters, anonymous-search failure, a wrong service account, `ldaps://` and StartTLS with a private CA (trusted, untrusted, wrong host name); **a real Keycloak 26** (browser login through its HTML form, groups mapper, userinfo, wrong password, PKCE mismatch, wrong client secret, unregistered redirect URI); a mock OpenID provider for the attack cases (wrong nonce, audience, issuer, expiry, foreign key, HS256 and `alg: none` forgeries, replay); and the whole thing through the server (roles, audit, shadowing, throttling, outage, login CSRF, replay, no-access).
+Tested automatically: **a real FreeRADIUS 3.2** (login, groups from Filter-Id and Class, wrong password, unknown user, wrong shared secret = outage, through the whole server with roles and a 503 on outage) plus a scripted server for forged Reject/Accept, stray packets, Challenge and retries, and the PAP password encoding against an independent Python computation; **a real OpenLDAP** (osixia/openldap 1.5.0, with the memberOf overlay and restrictive ACLs): login, groups by `memberOf` and by search, wrong/empty passwords, filter-injection attempts, ambiguous filters, anonymous-search failure, a wrong service account, `ldaps://` and StartTLS with a private CA (trusted, untrusted, wrong host name); **a real Keycloak 26** (browser login through its HTML form, groups mapper, userinfo, wrong password, PKCE mismatch, wrong client secret, unregistered redirect URI); a mock OpenID provider for the attack cases (wrong nonce, audience, issuer, expiry, foreign key, HS256 and `alg: none` forgeries, replay); and the whole thing through the server (roles, audit, shadowing, throttling, outage, login CSRF, replay, no-access).
 
-**Not tested**: Active Directory itself (only OpenLDAP: `sAMAccountName`/nested groups/referrals untested), Microsoft Entra ID, Okta, Google and other OpenID providers, LDAP with client certificates, several LDAP servers or failover, SAML, RADIUS, refresh tokens or provider-side session end, a directory with thousands of groups, the login button in a real browser (the page logic is built and type-checked; the E2E suite does not log in through a provider).
+**Not tested**: Active Directory itself (only OpenLDAP: `sAMAccountName`/nested groups/referrals untested), Microsoft Entra ID, Okta, Google and other OpenID providers, LDAP with client certificates, several LDAP servers or failover, SAML, RADIUS accounting/EAP/RadSec, refresh tokens or provider-side session end, a directory with thousands of groups, the login button in a real browser (the page logic is built and type-checked; the E2E suite does not log in through a provider).

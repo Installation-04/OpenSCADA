@@ -29,6 +29,7 @@ import dnp3 from '@openscada/driver-dnp3';
 import iec104 from '@openscada/driver-iec104';
 import ldap from '@openscada/auth-ldap';
 import oidc from '@openscada/auth-oidc';
+import radius from '@openscada/auth-radius';
 import notify from '@openscada/integration-notify';
 import influxdb from '@openscada/integration-influxdb';
 import webhook from '@openscada/integration-webhook';
@@ -63,6 +64,7 @@ export const builtinPlugins: Plugin[] = [
   iec104,
   ldap,
   oidc,
+  radius,
   notify,
   mqttIntegrations,
   influxdb,

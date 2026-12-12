@@ -76,8 +76,29 @@ Le jeton d'identité est vérifié : signature (clés du fournisseur par JWKS; a
 
 Les appels sortants utilisent le magasin de certificats du système : pour une AC privée, définis `NODE_EXTRA_CA_CERTS`.
 
+## RADIUS (`type: radius`) — expérimental
+
+Connexion par mot de passe contre un serveur RADIUS (FreeRADIUS, Windows NPS, un équipement réseau) : **PAP sur UDP**, RFC 2865, avec un Message-Authenticator dans chaque requête (RFC 3579). Access-Accept = valide; les **groupes** viennent d'un attribut de réponse (une valeur par groupe) et sont associés aux rôles par `roleMap`, comme pour LDAP.
+
+```yaml
+- name: radius
+  type: radius
+  options: { host: radius.example.com, secretEnv: RADIUS_SECRET, groupAttribute: Filter-Id }
+  roleMap: { admin: [scada-admins], operator: [scada-operators] }
+```
+
+| Option                 | Défaut                   | Signification                                                                                                             |
+| ---------------------- | ------------------------ | ------------------------------------------------------------------------------------------------------------------------- |
+| `host`, `port`         | – / 1812                 | Le serveur (un seul; pas de bascule)                                                                                      |
+| `secretEnv`            | –                        | Variable d'environnement contenant le **secret partagé** (jamais dans un fichier)                                         |
+| `groupAttribute`       | `Filter-Id`              | `Filter-Id`, `Class` ou `Reply-Message`; le serveur doit envoyer une valeur par groupe                                    |
+| `timeoutMs`, `retries` | 3000 / 2                 | Attente par essai et essais supplémentaires. Gardez `timeoutMs` au-dessus du délai de rejet du serveur (FreeRADIUS : 1 s) |
+| `nasIdentifier`        | `openscada-<nom d'hôte>` | Envoyé comme NAS-Identifier                                                                                               |
+
+Les réponses sont authentifiées (Response Authenticator, et Message-Authenticator quand il est présent) : un datagramme qui échoue à la vérification est **ignoré**, donc un faussaire ne peut pas terminer une connexion avec un faux Reject ou Accept. Un serveur qui ne répond pas est une panne (`503`, les comptes locaux fonctionnent toujours), pas un mauvais mot de passe. **Sécurité** : PAP ne cache le mot de passe qu'avec le secret partagé (basé sur MD5, faible aujourd'hui) : à utiliser sur un réseau de confiance ou dans un tunnel VPN/IPsec/RadSec (RadSec/TLS n'est pas supporté); un avertissement est journalisé. **Non supporté** : Access-Challenge (invites à deux facteurs, EAP, MS-CHAP), comptabilité RADIUS, attributs de groupe propres à un fabricant, plusieurs serveurs.
+
 ## Ce qui a été testé — et ce qui ne l'a pas été
 
-Testé automatiquement : **un vrai OpenLDAP** (osixia/openldap 1.5.0, avec le overlay memberOf et des ACL restrictives) : connexion, groupes par `memberOf` et par recherche, mots de passe faux ou vides, tentatives d'injection de filtre, filtres ambigus, échec de recherche anonyme, mauvais compte de service, `ldaps://` et StartTLS avec une AC privée (de confiance, inconnue, mauvais nom d'hôte); **un vrai Keycloak 26** (connexion dans le navigateur par son formulaire HTML, mapper de groupes, userinfo, mauvais mot de passe, PKCE qui ne correspond pas, mauvais secret client, URI de redirection non enregistrée); un fournisseur OpenID simulé pour les cas d'attaque (mauvais nonce, audience, émetteur, expiration, clé étrangère, faux jetons HS256 et `alg: none`, rejeu); et l'ensemble à travers le serveur (rôles, audit, masquage, limitation, panne, CSRF de connexion, rejeu, sans accès).
+Testé automatiquement : **un vrai FreeRADIUS 3.2** (connexion, groupes depuis Filter-Id et Class, mauvais mot de passe, utilisateur inconnu, mauvais secret partagé = panne, à travers tout le serveur avec les rôles et un 503 en cas de panne), plus un faux serveur scénarisé pour les Reject/Accept falsifiés, les paquets parasites, le Challenge et les reprises, et l'encodage du mot de passe PAP contre un calcul indépendant en Python; **un vrai OpenLDAP** (osixia/openldap 1.5.0, avec le overlay memberOf et des ACL restrictives) : connexion, groupes par `memberOf` et par recherche, mots de passe faux ou vides, tentatives d'injection de filtre, filtres ambigus, échec de recherche anonyme, mauvais compte de service, `ldaps://` et StartTLS avec une AC privée (de confiance, inconnue, mauvais nom d'hôte); **un vrai Keycloak 26** (connexion dans le navigateur par son formulaire HTML, mapper de groupes, userinfo, mauvais mot de passe, PKCE qui ne correspond pas, mauvais secret client, URI de redirection non enregistrée); un fournisseur OpenID simulé pour les cas d'attaque (mauvais nonce, audience, émetteur, expiration, clé étrangère, faux jetons HS256 et `alg: none`, rejeu); et l'ensemble à travers le serveur (rôles, audit, masquage, limitation, panne, CSRF de connexion, rejeu, sans accès).
 
-**Non testé** : Active Directory lui-même (seulement OpenLDAP : `sAMAccountName`, groupes imbriqués et références non testés), Microsoft Entra ID, Okta, Google et autres fournisseurs OpenID, LDAP avec certificats clients, plusieurs serveurs LDAP ou bascule, SAML, RADIUS, jetons de rafraîchissement ou fin de session côté fournisseur, un annuaire avec des milliers de groupes, le bouton de connexion dans un vrai navigateur (la logique de la page est construite et typée; la suite E2E ne passe pas par un fournisseur).
+**Non testé** : Active Directory lui-même (seulement OpenLDAP : `sAMAccountName`, groupes imbriqués et références non testés), Microsoft Entra ID, Okta, Google et autres fournisseurs OpenID, LDAP avec certificats clients, plusieurs serveurs LDAP ou bascule, SAML, RADIUS (comptabilité, EAP, RadSec), jetons de rafraîchissement ou fin de session côté fournisseur, un annuaire avec des milliers de groupes, le bouton de connexion dans un vrai navigateur (la logique de la page est construite et typée; la suite E2E ne passe pas par un fournisseur).
