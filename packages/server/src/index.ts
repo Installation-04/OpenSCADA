@@ -25,6 +25,7 @@ import ethernetip from '@openscada/driver-ethernetip';
 import mitsubishi from '@openscada/driver-mitsubishi';
 import omron from '@openscada/driver-omron';
 import bacnet from '@openscada/driver-bacnet';
+import dnp3 from '@openscada/driver-dnp3';
 import iec104 from '@openscada/driver-iec104';
 import ldap from '@openscada/auth-ldap';
 import oidc from '@openscada/auth-oidc';
@@ -57,6 +58,7 @@ export const builtinPlugins: Plugin[] = [
   mitsubishi,
   omron,
   bacnet,
+  dnp3,
   iec104,
   ldap,
   oidc,

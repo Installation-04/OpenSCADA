@@ -108,6 +108,32 @@ options: { host: 192.168.0.20, slot: 0 } # route: false pour un Micro800
 
 **Testé** uniquement contre des serveurs logiciels — python-snap7 (S7) et cpppo (EtherNet/IP) — et par comparaison octet par octet des trames avec le constructeur de requêtes de python-snap7; **aucun vrai matériel Siemens ou Rockwell**. Voir le [jalon 11](../milestones/11-industrial.md).
 
+## Maître DNP3 (`driver: dnp3`) — expérimental
+
+```yaml
+schema: openscada/connection/v1
+name: rtu
+driver: dnp3
+options: { host: 192.168.1.50, masterAddress: 1, outstationAddress: 10 }
+```
+
+| Option                | Défaut    | Signification                                                                                                                              |
+| --------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `host`, `port`        | – / 20000 | La station distante (outstation), en TCP                                                                                                   |
+| `masterAddress`       | 1         | Notre adresse de couche liaison                                                                                                            |
+| `outstationAddress`   | 10        | Adresse de couche liaison de l'appareil                                                                                                    |
+| `eventPollMs`         | 1000      | Scrutation des événements (classes 1, 2, 3); 0 = off                                                                                       |
+| `integrityPeriodS`    | 60        | Scrutation d'intégrité (classes 1, 2, 3, 0); 0 = à la connexion seulement                                                                  |
+| `disableUnsolicited`  | true      | Arrête les rapports non sollicités à la connexion (on scrute); les réponses non sollicitées reçues sont quand même acceptées et confirmées |
+| `selectBeforeOperate` | false     | Select puis operate au lieu de direct operate                                                                                              |
+| `timeoutMs`           | 5000      | Délai de réponse                                                                                                                           |
+
+**Adresses** : `BI3` (entrée binaire), `DBI2` (entrée double bit), `BO4` (état de sortie binaire), `AI5` (entrée analogique), `AO1` (état de sortie analogique), `CT0` (compteur), `FCT0` (compteur figé). **Lecture** servie depuis un cache alimenté par les scrutations d'intégrité et d'événements : lire un tag ne coûte aucun trafic et les horodatages d'événements sont conservés. **Écriture** : `BO` → CROB latch on/off; `AO` → bloc de sortie analogique (int16/uint16 → 16 bits, int32/uint32 → 32 bits, float32, float64); le statut de commande de l'appareil (non supporté, mode local, non autorisé…) est retourné comme erreur. **Qualité** tirée des drapeaux du point : _comm lost_ → `bad/comm_failure`, hors ligne → `bad/sensor_fail`, _restart_ → `stale`, valeur forcée → `uncertain`, hors plage → `uncertain/out_of_range`. Le bit IIN DEVICE_RESTART est effacé automatiquement; un débordement du tampon d'événements déclenche une scrutation d'intégrité. Les réponses multi-fragments sont réassemblées.
+
+**Non supporté** : transports série et UDP, **authentification sécurisée (SA v5 / v6)**, TLS, transfert de fichiers, synchronisation de l'heure, commandes de gel, redémarrage à froid/à chaud, objets data-set et de configuration, rôle outstation. Un appareil qui exige SA ou TLS ne peut pas être utilisé.
+
+**Testé** uniquement contre la station distante en mémoire du driver : CRC-16/DNP (valeur de contrôle publiée), disposition IEEE 1815 d'une trame d'intégrité recoupée avec les trames de la pile indépendante `opendnp3`, codecs liaison/transport/application, scrutations, événements, réponses non sollicitées, réponses multi-fragments, commandes direct et select-before-operate, erreurs de statut de commande, perte de lien et reprise. **Aucune station DNP3 indépendante n'a pu tourner** (le binding Python `opendnp3` se bloque sur son API de pipe dans cet environnement) et **aucun vrai appareil** : les particularités des fabricants (variations d'objets, classes d'événements, IIN) ne sont pas vérifiées. C'est la preuve la plus faible de tous les drivers.
+
 ## BACnet/IP (`driver: bacnet-ip`) — expérimental
 
 ```yaml

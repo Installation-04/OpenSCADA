@@ -30,6 +30,7 @@
     "@openscada/driver-mitsubishi": "workspace:*",
     "@openscada/driver-omron": "workspace:*",
     "@openscada/driver-bacnet": "workspace:*",
+    "@openscada/driver-dnp3": "workspace:*",
     "@openscada/driver-iec104": "workspace:*",
     "@openscada/driver-sparkplug": "workspace:*",
     "@openscada/integration-influxdb": "workspace:*",

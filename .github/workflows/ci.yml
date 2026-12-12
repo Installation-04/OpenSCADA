@@ -87,7 +87,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
       - name: Driver tests with the Snap7, cpppo and lib60870 (c104) servers
-        run: pnpm exec vitest run plugins/driver-s7 plugins/driver-ethernetip plugins/driver-iec104 plugins/driver-mitsubishi plugins/driver-omron plugins/driver-bacnet packages/server/test/iec104.test.ts packages/server/test/bacnet.test.ts
+        run: pnpm exec vitest run plugins/driver-s7 plugins/driver-ethernetip plugins/driver-iec104 plugins/driver-mitsubishi plugins/driver-omron plugins/driver-bacnet plugins/driver-dnp3 packages/server/test/iec104.test.ts packages/server/test/bacnet.test.ts packages/server/test/dnp3.test.ts
         env:
           OPENSCADA_TEST_PYMC_PYTHON: python
           OPENSCADA_TEST_FINS_PYTHON: python

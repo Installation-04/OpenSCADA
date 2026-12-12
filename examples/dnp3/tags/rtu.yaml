@@ -1,0 +1,25 @@
+# yaml-language-server: $schema=../../../packages/core/schemas/tags.schema.json
+schema: openscada/tags/v1
+tags:
+  # address: BI3 (binary input), DBI2 (double-bit), BO4 (binary output status), AI5 (analog input),
+  # AO1 (analog output status), CT0 (counter), FCT0 (frozen counter) — see docs/en/drivers.md
+  - { name: Feeder1/Breaker, connection: rtu, address: BI0, type: bool }
+  - { name: Feeder1/Current, connection: rtu, address: AI1, type: float32, unit: A }
+  - { name: Feeder1/Energy, connection: rtu, address: CT0, type: uint32, unit: kWh }
+  - {
+      name: Feeder1/Close,
+      connection: rtu,
+      address: BO1,
+      type: bool,
+      access: readwrite,
+      confirm: true,
+      writeRole: engineer,
+    }
+  - {
+      name: Feeder1/CurrentLimit,
+      connection: rtu,
+      address: AO0,
+      type: float32,
+      access: readwrite,
+      writeRole: engineer,
+    }

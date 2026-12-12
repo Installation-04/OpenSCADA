@@ -108,6 +108,32 @@ options: { host: 192.168.0.20, slot: 0 } # route: false for Micro800
 
 **Tested** only against software servers — python-snap7 (S7) and cpppo (EtherNet/IP) — plus byte-for-byte frame comparison with python-snap7's request builder; **no real Siemens or Rockwell hardware**. See [milestone 11](../milestones/11-industrial.md).
 
+## DNP3 master (`driver: dnp3`) — experimental
+
+```yaml
+schema: openscada/connection/v1
+name: rtu
+driver: dnp3
+options: { host: 192.168.1.50, masterAddress: 1, outstationAddress: 10 }
+```
+
+| Option                | Default   | Meaning                                                                                                               |
+| --------------------- | --------- | --------------------------------------------------------------------------------------------------------------------- |
+| `host`, `port`        | – / 20000 | The outstation, over TCP                                                                                              |
+| `masterAddress`       | 1         | Our link-layer address                                                                                                |
+| `outstationAddress`   | 10        | The device's link-layer address                                                                                       |
+| `eventPollMs`         | 1000      | Event poll (classes 1, 2, 3); 0 = off                                                                                 |
+| `integrityPeriodS`    | 60        | Integrity poll (classes 1, 2, 3, 0); 0 = at connect only                                                              |
+| `disableUnsolicited`  | true      | Stop unsolicited reports at connect (polling is used instead); unsolicited responses are still accepted and confirmed |
+| `selectBeforeOperate` | false     | Select then operate instead of direct operate                                                                         |
+| `timeoutMs`           | 5000      | Response timeout                                                                                                      |
+
+**Addresses**: `BI3` (binary input), `DBI2` (double-bit input), `BO4` (binary output status), `AI5` (analog input), `AO1` (analog output status), `CT0` (counter), `FCT0` (frozen counter). **Reads** are served from a cache fed by the integrity and event polls, so a tag read costs no traffic and event timestamps are kept. **Writes**: `BO` → CROB latch on/off; `AO` → analog output block (int16/uint16 → 16-bit, int32/uint32 → 32-bit, float32, float64); the outstation's command status (not supported, local mode, not authorised…) is returned as the error. **Quality** comes from the point flags: _comm lost_ → `bad/comm_failure`, not online → `bad/sensor_fail`, _restart_ → `stale`, forced values → `uncertain`, over-range → `uncertain/out_of_range`. The DEVICE_RESTART IIN bit is cleared automatically; an event-buffer overflow triggers an integrity poll. Multi-fragment responses are reassembled.
+
+**Not supported**: serial and UDP transports, **secure authentication (SA v5 / v6)**, TLS, file transfer, time synchronisation, freeze commands, cold/warm restart, data-set and configuration objects, outstation role, link-layer confirmed frames from the master. A device that requires SA or TLS cannot be used.
+
+**Tested** against the driver's own in-process outstation only: CRC-16/DNP (published check value), IEEE 1815 frame layout for an integrity poll cross-checked with the independent `opendnp3` stack's frames, link/transport/application codecs, polls, events, unsolicited responses, multi-fragment responses, direct and select-before-operate commands, command-status errors, link loss and recovery. **No independent DNP3 outstation could be run** (the Python `opendnp3` binding blocks on its pipe API in this environment) and **no real device**: vendor quirks (object variations, event classes, IIN handling) are unverified. This is the weakest evidence among the drivers.
+
 ## BACnet/IP (`driver: bacnet-ip`) — experimental
 
 ```yaml

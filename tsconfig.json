@@ -37,6 +37,7 @@
     { "path": "plugins/driver-mitsubishi" },
     { "path": "plugins/driver-omron" },
     { "path": "plugins/driver-bacnet" },
+    { "path": "plugins/driver-dnp3" },
     {
       "path": "plugins/driver-iec104"
     },

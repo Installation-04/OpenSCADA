@@ -27,4 +27,4 @@ Goal: a release candidate a stranger can install, understand and judge honestly.
 
 ## Not delivered (carried over from earlier milestones)
 
-DNP3 driver; Node-RED, Kafka, cloud and Grafana integrations; MySQL/MariaDB, SQL Server and Oracle storage; SAML and RADIUS; automatic updates; validation on real hardware. See [validation](../en/validation.md).
+Node-RED, Kafka, cloud and Grafana integrations; MySQL/MariaDB, SQL Server and Oracle storage; SAML and RADIUS; automatic updates; validation on real hardware. See [validation](../en/validation.md).

@@ -103,6 +103,9 @@ importers:
       '@openscada/driver-bacnet':
         specifier: workspace:*
         version: link:../../plugins/driver-bacnet
+      '@openscada/driver-dnp3':
+        specifier: workspace:*
+        version: link:../../plugins/driver-dnp3
       '@openscada/driver-ethernetip':
         specifier: workspace:*
         version: link:../../plugins/driver-ethernetip
@@ -239,6 +242,12 @@ importers:
         version: link:../../packages/core
 
   plugins/driver-bacnet:
+    dependencies:
+      '@openscada/plugin-api':
+        specifier: workspace:*
+        version: link:../../packages/plugin-api
+
+  plugins/driver-dnp3:
     dependencies:
       '@openscada/plugin-api':
         specifier: workspace:*
