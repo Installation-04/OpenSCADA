@@ -122,7 +122,7 @@ describe('webhook exporter', () => {
     expect(d.dropped).toBeGreaterThanOrEqual(150);
   });
   it('refuses to start when a secret variable is missing', async () => {
-    const {} = setup('http://127.0.0.1:1/hook', { tokenEnv: 'NOPE' });
+    setup('http://127.0.0.1:1/hook', { tokenEnv: 'NOPE' });
     await expect(exporter!.start()).rejects.toThrow(/NOPE/);
   });
 });
