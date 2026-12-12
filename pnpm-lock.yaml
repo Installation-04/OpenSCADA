@@ -100,6 +100,9 @@ importers:
       '@openscada/core':
         specifier: workspace:*
         version: link:../core
+      '@openscada/driver-bacnet':
+        specifier: workspace:*
+        version: link:../../plugins/driver-bacnet
       '@openscada/driver-ethernetip':
         specifier: workspace:*
         version: link:../../plugins/driver-ethernetip
@@ -234,6 +237,12 @@ importers:
       '@openscada/core':
         specifier: workspace:*
         version: link:../../packages/core
+
+  plugins/driver-bacnet:
+    dependencies:
+      '@openscada/plugin-api':
+        specifier: workspace:*
+        version: link:../../packages/plugin-api
 
   plugins/driver-ethernetip:
     dependencies:

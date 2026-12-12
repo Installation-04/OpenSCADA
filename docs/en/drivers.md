@@ -1,4 +1,4 @@
-# Drivers: Modbus, OPC UA, Siemens S7, EtherNet/IP, IEC 104, Mitsubishi MC and Omron FINS
+# Drivers: Modbus, OPC UA, Siemens S7, EtherNet/IP, IEC 104, BACnet/IP, Mitsubishi MC and Omron FINS
 
 All drivers run **in their own worker thread** by default (`isolation: worker`), so a crash or a blocked driver cannot take the server down. A project template with commented examples is in [`examples/field-devices`](../../examples/field-devices). Options are validated at start-up (`openscada validate`) with the file, line and option named.
 
@@ -107,6 +107,31 @@ options: { host: 192.168.0.20, slot: 0 } # route: false for Micro800
 **Not supported**: connected messaging / Forward Open, implicit I/O, user-defined structures and UDTs (other than STRING), tag browsing, MicroLogix/SLC/PLC-5 (PCCC).
 
 **Tested** only against software servers — python-snap7 (S7) and cpppo (EtherNet/IP) — plus byte-for-byte frame comparison with python-snap7's request builder; **no real Siemens or Rockwell hardware**. See [milestone 11](../milestones/11-industrial.md).
+
+## BACnet/IP (`driver: bacnet-ip`) — experimental
+
+```yaml
+schema: openscada/connection/v1
+name: bms
+driver: bacnet-ip
+options: { host: 192.168.1.50, deviceInstance: 1234 }
+```
+
+| Option                 | Default   | Meaning                                                                                                  |
+| ---------------------- | --------- | -------------------------------------------------------------------------------------------------------- |
+| `host`, `port`         | – / 47808 | The device (one connection = one device, addressed by IP)                                                |
+| `deviceInstance`       | –         | Expected device instance, checked on connect (a mismatch is a connection error)                          |
+| `localPort`            | 0         | Local UDP port; set 47808 for devices that only answer to that port                                      |
+| `timeoutMs`, `retries` | 3000 / 1  | APDU timeout and retries                                                                                 |
+| `maxObjects`           | 20        | Most objects in one ReadPropertyMultiple request                                                         |
+| `readMultiple`         | `auto`    | `auto` falls back to ReadProperty if the device rejects ReadPropertyMultiple; `never`; `always`          |
+| `writePriority`        | –         | Priority (1–16) sent with writes; without it the device applies its default (16 for commandable objects) |
+
+**Addresses**: `AV2`, `BV3`, `MSV4`, or the long form `analog-input,1`; a property other than `present-value` after a dot (`AV2.description`, `AI1.units`, `AV2.p117` by number); a write priority after `@` (`AO5@10`). **Objects**: AI, AO, AV, BI, BO, BV, MSI, MSO, MSV, accumulator, pulse converter, integer, positive integer, large analog, character string, device. **Writes**: AI/AO/AV/LAV → REAL (DOUBLE for LAV), binary → 0/1 or boolean, multistate/positive integer → unsigned (≥ 1), integer → signed, text properties → string. **Quality**: the object's `status-flags` are read with the value: _fault_ → `bad/sensor_fail`, _out of service_ or _overridden_ → `uncertain`; an object or property the device does not have → `bad/config_error`. Neighbouring objects are read with ReadPropertyMultiple (the request is halved when the device aborts for size).
+
+**Not supported**: segmentation (responses larger than one APDU), **COV subscriptions** (values are polled), Who-Is/I-Am discovery and routing through BACnet routers, BBMD/foreign devices, BACnet/SC and MS/TP, alarms and events (acknowledgement, event notification), trend logs, schedules, priority-array reads and relinquish (writing null), constructed values (date-time, arrays) other than as a placeholder. A device that is not on the same IP network must be reachable by unicast.
+
+**Tested** against **bacpypes3** (an independent BACnet stack) playing a device with analog, binary, multistate, integer and text objects: ReadPropertyMultiple, ReadProperty, WriteProperty, status flags, unknown objects and properties, 60 objects in a few requests, device loss and recovery — plus unit tests on the encoding (tags, requests and acknowledgements) and scripted peers for abort, reject, stray datagrams and retries. **No real BACnet controller**: vendor quirks (the wildcard device instance, ReadPropertyMultiple limits, segmentation, write-priority behaviour) are unverified.
 
 ## Omron FINS (`driver: omron-fins`) — experimental
 

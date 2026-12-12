@@ -28,9 +28,10 @@ OpenSCADA 1.0.0-rc.1 is a **release candidate**. This page is the one place that
 | Siemens S7               | python-snap7 server                                              | Independent sim | [drivers](drivers.md)       |
 | EtherNet/IP (Logix)      | cpppo server                                                     | Independent sim | [drivers](drivers.md)       |
 | IEC 60870-5-104          | lib60870-C server (via c104)                                     | Independent sim | [drivers](drivers.md)       |
+| BACnet/IP                | bacpypes3 device (independent BACnet stack)                      | Independent sim | [drivers](drivers.md)       |
 | Mitsubishi MC / SLMP     | Own responder; frames identical to `pymcprotocol`                | Own sim / unit  | [drivers](drivers.md)       |
 | Omron FINS               | Own responder (UDP + TCP); frames identical to the `fins` client | Own sim / unit  | [drivers](drivers.md)       |
-| BACnet/IP, DNP3          | –                                                                | **Not built**   | –                           |
+| DNP3                     | –                                                                | **Not built**   | –                           |
 
 ## Storage and integrations
 

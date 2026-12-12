@@ -19,6 +19,7 @@
     { "path": "../../plugins/driver-ethernetip" },
     { "path": "../../plugins/driver-mitsubishi" },
     { "path": "../../plugins/driver-omron" },
+    { "path": "../../plugins/driver-bacnet" },
     { "path": "../../plugins/driver-iec104" },
     { "path": "../../plugins/integration-mqtt" },
     { "path": "../../plugins/integration-influxdb" }

@@ -33,17 +33,17 @@ _Connect a PLC by editing a file. Build your screens without touching code._
 
 ## 📦 What is included
 
-| Area             | Content                                                                                                                          | Level                                     |
-| ---------------- | -------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------- |
-| **Drivers**      | Simulator, Modbus TCP/RTU, OPC UA, MQTT, Sparkplug B (host), Siemens S7, EtherNet/IP (Logix), IEC 104, Mitsubishi MC, Omron FINS | `experimental`, tested against simulators |
-| **Tags**         | Types, units, scaling, dead band, ranges, groups, calculated tags, CSV import (incl. Studio 5000, experimental)                  | tested                                    |
-| **Alarms**       | States, acknowledgement, first-out, CSV journal, escalation, notifications (webhook, e-mail, Telegram)                           | tested                                    |
-| **Storage**      | SQLite, PostgreSQL, TimescaleDB, InfluxDB 2 export, `migrate-data`, online backup                                                | tested against real servers               |
-| **Integrations** | MQTT publishing, Home Assistant (MQTT discovery), Prometheus metrics                                                             | real MQTT and Prometheus tooling          |
-| **Identity**     | Local accounts and roles, LDAP/LDAPS, OpenID Connect                                                                             | real OpenLDAP and Keycloak                |
-| **Deployment**   | Docker image (amd64/arm64), Windows installers (server, station, Tauri 2 client)                                                 | built in CI; unsigned                     |
+| Area             | Content                                                                                                                                     | Level                                     |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------- |
+| **Drivers**      | Simulator, Modbus TCP/RTU, OPC UA, MQTT, Sparkplug B (host), Siemens S7, EtherNet/IP (Logix), IEC 104, BACnet/IP, Mitsubishi MC, Omron FINS | `experimental`, tested against simulators |
+| **Tags**         | Types, units, scaling, dead band, ranges, groups, calculated tags, CSV import (incl. Studio 5000, experimental)                             | tested                                    |
+| **Alarms**       | States, acknowledgement, first-out, CSV journal, escalation, notifications (webhook, e-mail, Telegram)                                      | tested                                    |
+| **Storage**      | SQLite, PostgreSQL, TimescaleDB, InfluxDB 2 export, `migrate-data`, online backup                                                           | tested against real servers               |
+| **Integrations** | MQTT publishing, Home Assistant (MQTT discovery), Prometheus metrics                                                                        | real MQTT and Prometheus tooling          |
+| **Identity**     | Local accounts and roles, LDAP/LDAPS, OpenID Connect                                                                                        | real OpenLDAP and Keycloak                |
+| **Deployment**   | Docker image (amd64/arm64), Windows installers (server, station, Tauri 2 client)                                                            | built in CI; unsigned                     |
 
-**Not included**: BACnet/IP and DNP3 drivers; Node-RED, Kafka, cloud and Grafana integrations; MySQL/MariaDB, SQL Server, Oracle; SAML, RADIUS; automatic updates. See [validation](docs/en/validation.md).
+**Not included**: DNP3 driver; Node-RED, Kafka, cloud and Grafana integrations; MySQL/MariaDB, SQL Server, Oracle; SAML, RADIUS; automatic updates. See [validation](docs/en/validation.md).
 
 ## 🚀 Quick start
 

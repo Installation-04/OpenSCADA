@@ -1,4 +1,4 @@
-# Drivers : Modbus, OPC UA, Siemens S7, EtherNet/IP, IEC 104, Mitsubishi MC et Omron FINS
+# Drivers : Modbus, OPC UA, Siemens S7, EtherNet/IP, IEC 104, BACnet/IP, Mitsubishi MC et Omron FINS
 
 Tous les drivers tournent **dans leur propre worker thread** par défaut (`isolation: worker`) : un plantage ou un driver bloqué ne peut pas faire tomber le serveur. Un modèle de projet commenté est dans [`examples/field-devices`](../../examples/field-devices). Les options sont validées au démarrage (`openscada validate`), avec le fichier, la ligne et l'option en cause.
 
@@ -107,6 +107,31 @@ options: { host: 192.168.0.20, slot: 0 } # route: false pour un Micro800
 **Non supporté** : messagerie connectée / Forward Open, E/S implicites, structures et UDT (sauf STRING), navigation des tags, MicroLogix/SLC/PLC-5 (PCCC).
 
 **Testé** uniquement contre des serveurs logiciels — python-snap7 (S7) et cpppo (EtherNet/IP) — et par comparaison octet par octet des trames avec le constructeur de requêtes de python-snap7; **aucun vrai matériel Siemens ou Rockwell**. Voir le [jalon 11](../milestones/11-industrial.md).
+
+## BACnet/IP (`driver: bacnet-ip`) — expérimental
+
+```yaml
+schema: openscada/connection/v1
+name: bms
+driver: bacnet-ip
+options: { host: 192.168.1.50, deviceInstance: 1234 }
+```
+
+| Option                 | Défaut    | Rôle                                                                                                                  |
+| ---------------------- | --------- | --------------------------------------------------------------------------------------------------------------------- |
+| `host`, `port`         | – / 47808 | L'appareil (une connexion = un appareil, adressé par IP)                                                              |
+| `deviceInstance`       | –         | Instance attendue de l'appareil, vérifiée à la connexion (un écart est une erreur de connexion)                       |
+| `localPort`            | 0         | Port UDP local; mettre 47808 pour les appareils qui ne répondent qu'à ce port                                         |
+| `timeoutMs`, `retries` | 3000 / 1  | Délai d'APDU et reprises                                                                                              |
+| `maxObjects`           | 20        | Nombre maximal d'objets par requête ReadPropertyMultiple                                                              |
+| `readMultiple`         | `auto`    | `auto` retombe sur ReadProperty si l'appareil rejette ReadPropertyMultiple; `never`; `always`                         |
+| `writePriority`        | –         | Priorité (1–16) envoyée avec les écritures; sans elle l'appareil applique la sienne (16 pour les objets commandables) |
+
+**Adresses** : `AV2`, `BV3`, `MSV4`, ou la forme longue `analog-input,1`; une propriété autre que `present-value` après un point (`AV2.description`, `AI1.units`, `AV2.p117` par numéro); une priorité d'écriture après `@` (`AO5@10`). **Objets** : AI, AO, AV, BI, BO, BV, MSI, MSO, MSV, accumulateur, convertisseur d'impulsions, entier, entier positif, grand analogique, chaîne de caractères, appareil. **Écritures** : AI/AO/AV/LAV → REAL (DOUBLE pour LAV), binaire → 0/1 ou booléen, multi-états/entier positif → non signé (≥ 1), entier → signé, propriétés texte → chaîne. **Qualité** : les `status-flags` de l'objet sont lus avec la valeur : _fault_ → `bad/sensor_fail`, _out of service_ ou _overridden_ → `uncertain`; un objet ou une propriété que l'appareil n'a pas → `bad/config_error`. Les objets voisins sont lus avec ReadPropertyMultiple (la requête est coupée en deux quand l'appareil abandonne pour cause de taille).
+
+**Non supporté** : la segmentation (réponses plus grandes qu'une APDU), les **abonnements COV** (les valeurs sont interrogées), la découverte Who-Is/I-Am et le routage par des routeurs BACnet, BBMD/appareils étrangers, BACnet/SC et MS/TP, alarmes et événements (acquittement, notification d'événement), journaux de tendances, horaires, lecture du tableau de priorités et relâchement (écriture de null), valeurs construites (date-heure, tableaux) autrement qu'en repère. Un appareil hors du réseau IP local doit être joignable en unicast.
+
+**Testé** contre **bacpypes3** (une pile BACnet indépendante) qui joue un appareil avec des objets analogiques, binaires, multi-états, entiers et texte : ReadPropertyMultiple, ReadProperty, WriteProperty, drapeaux d'état, objets et propriétés inconnus, 60 objets en quelques requêtes, perte et reprise de l'appareil — plus des tests unitaires de l'encodage (balises, requêtes et accusés) et des pairs scriptés pour abandon, rejet, datagrammes parasites et reprises. **Aucun contrôleur BACnet réel** : les particularités des fabricants (instance d'appareil joker, limites de ReadPropertyMultiple, segmentation, comportement de la priorité d'écriture) ne sont pas vérifiées.
 
 ## Omron FINS (`driver: omron-fins`) — expérimental
 
