@@ -1,4 +1,4 @@
-# Drivers : Modbus, OPC UA, Siemens S7, EtherNet/IP et IEC 104
+# Drivers : Modbus, OPC UA, Siemens S7, EtherNet/IP, IEC 104 et Mitsubishi MC
 
 Tous les drivers tournent **dans leur propre worker thread** par défaut (`isolation: worker`) : un plantage ou un driver bloqué ne peut pas faire tomber le serveur. Un modèle de projet commenté est dans [`examples/field-devices`](../../examples/field-devices). Les options sont validées au démarrage (`openscada validate`), avec le fichier, la ligne et l'option en cause.
 
@@ -107,6 +107,31 @@ options: { host: 192.168.0.20, slot: 0 } # route: false pour un Micro800
 **Non supporté** : messagerie connectée / Forward Open, E/S implicites, structures et UDT (sauf STRING), navigation des tags, MicroLogix/SLC/PLC-5 (PCCC).
 
 **Testé** uniquement contre des serveurs logiciels — python-snap7 (S7) et cpppo (EtherNet/IP) — et par comparaison octet par octet des trames avec le constructeur de requêtes de python-snap7; **aucun vrai matériel Siemens ou Rockwell**. Voir le [jalon 11](../milestones/11-industrial.md).
+
+## Mitsubishi MELSEC — protocole MC / SLMP (`driver: mitsubishi-mc`) — expérimental
+
+```yaml
+schema: openscada/connection/v1
+name: plc
+driver: mitsubishi-mc
+options: { host: 192.168.0.10, port: 5007, series: q }
+```
+
+| Option                      | Défaut    | Rôle                                                                              |
+| --------------------------- | --------- | --------------------------------------------------------------------------------- |
+| `host`, `port`              | – / 5007  | Le port est celui choisi dans les « réglages d'ouverture » Ethernet de l'automate |
+| `series`                    | `q`       | `q` : style Q/L/iQ-F (numéros de 3 octets); `iqr` : iQ-R (4 octets)               |
+| `networkNo`, `pcNo`         | 0 / 255   | Numéros de réseau et de PC de l'en-tête 3E (0 / 0xFF = automate local)            |
+| `moduleIo`, `moduleStation` | 0x3FF / 0 | E/S et station du module destinataire                                             |
+| `monitoringTimer`           | 4         | Délai côté automate, par unités de 250 ms                                         |
+| `timeoutMs`                 | 2000      | Délai par requête de notre côté                                                   |
+| `maxGap`                    | 8         | Mots laissés inutilisés entre deux tags lus quand même en une requête             |
+
+**Adresses** : `D100`, `M10`, `Y0`; les dispositifs numérotés en hexadécimal s'écrivent en hexa (`X1F`, `W1A0`, `B20`, `ZR10`); le bit d'un mot, **en lecture seule** : `D100.3` (0–F); une chaîne : `D200:s20` (20 caractères dans 10 mots). **Dispositifs** : SM, SD, X, Y, M, L, F, V, B, D, W, TS/TC/TN, SS/SC/SN, CS/CC/CN, SB, SW, DX, DY, R, ZR. **Types** : `bool`, `int16`/`uint16`, `int32`/`uint32`, `float32`, `int64`/`float64`, `string`; les valeurs de plusieurs mots sont en petit-boutiste, mot de poids faible d'abord, comme dans l'automate. Les tags voisins sont regroupés en une lecture par blocs (960 mots ou 3584 bits au plus par requête); si un bloc échoue à cause d'une seule mauvaise adresse, les tags sont relus un à un et seul le fautif passe en `config_error`.
+
+**Non supporté** : trames ASCII, UDP, trame 4E, lecture/écriture aléatoire, enregistrement de surveillance, mémoire tampon et modules intelligents, marche/arrêt à distance, accès par étiquettes (symboles), trames 1E/compatibles QnA. Côté automate, le port Ethernet (ou le module) doit être configuré pour le **protocole MC, code binaire, TCP**, avec les écritures permises au besoin.
+
+**Testé** uniquement contre **notre propre** répondeur MC — il n'existe pas de serveur MC open source indépendant — plus une **comparaison octet par octet de chaque trame de requête (Q et iQ-R) avec le client indépendant `pymcprotocol`**, et ce même client qui parle à notre répondeur. **Aucun automate MELSEC réel** : les plages de dispositifs, les codes de fin propres à chaque CPU et le comportement d'un module Ethernet donné ne sont pas vérifiés.
 
 ## IEC 60870-5-104 (`driver: iec104`) — expérimental
 

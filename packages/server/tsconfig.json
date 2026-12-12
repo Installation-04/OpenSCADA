@@ -17,6 +17,7 @@
     { "path": "../../plugins/auth-oidc" },
     { "path": "../../plugins/integration-notify" },
     { "path": "../../plugins/driver-ethernetip" },
+    { "path": "../../plugins/driver-mitsubishi" },
     { "path": "../../plugins/driver-iec104" },
     { "path": "../../plugins/integration-mqtt" },
     { "path": "../../plugins/integration-influxdb" }

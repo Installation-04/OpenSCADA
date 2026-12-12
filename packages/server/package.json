@@ -27,6 +27,7 @@
     "@openscada/integration-notify": "workspace:*",
     "@openscada/driver-s7": "workspace:*",
     "@openscada/driver-ethernetip": "workspace:*",
+    "@openscada/driver-mitsubishi": "workspace:*",
     "@openscada/driver-iec104": "workspace:*",
     "@openscada/driver-sparkplug": "workspace:*",
     "@openscada/integration-influxdb": "workspace:*",

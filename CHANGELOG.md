@@ -5,6 +5,7 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 ## [1.0.0-rc.1] - 2026-12-11
 
 - IEC 60870-5-104 driver (experimental), tested against lib60870-C.
+- Mitsubishi MC protocol / SLMP driver (3E binary frame, experimental), tested against our own responder and frame-checked against `pymcprotocol`.
 
 First release candidate. Everything below is new. **No driver has been validated on real hardware**; see [docs/en/validation.md](docs/en/validation.md) for what was tested, against what, and what was not built.
 
@@ -42,6 +43,6 @@ First release candidate. Everything below is new. **No driver has been validated
 
 ### Not included
 
-Drivers for Mitsubishi MC/SLMP, Omron FINS, BACnet/IP and DNP3; Node-RED, Kafka, cloud and Grafana integrations; MySQL/MariaDB, SQL Server and Oracle storage; SAML and RADIUS; automatic updates. See [docs/en/validation.md](docs/en/validation.md).
+Drivers for Omron FINS, BACnet/IP and DNP3; Node-RED, Kafka, cloud and Grafana integrations; MySQL/MariaDB, SQL Server and Oracle storage; SAML and RADIUS; automatic updates. See [docs/en/validation.md](docs/en/validation.md).
 
 [1.0.0-rc.1]: https://github.com/Installation-04/OpenSCADA/releases/tag/v1.0.0-rc.1

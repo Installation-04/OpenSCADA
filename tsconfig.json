@@ -34,6 +34,7 @@
     {
       "path": "plugins/driver-ethernetip"
     },
+    { "path": "plugins/driver-mitsubishi" },
     {
       "path": "plugins/driver-iec104"
     },

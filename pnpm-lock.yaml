@@ -106,6 +106,9 @@ importers:
       '@openscada/driver-iec104':
         specifier: workspace:*
         version: link:../../plugins/driver-iec104
+      '@openscada/driver-mitsubishi':
+        specifier: workspace:*
+        version: link:../../plugins/driver-mitsubishi
       '@openscada/driver-modbus':
         specifier: workspace:*
         version: link:../../plugins/driver-modbus
@@ -236,6 +239,12 @@ importers:
         version: link:../../packages/plugin-api
 
   plugins/driver-iec104:
+    dependencies:
+      '@openscada/plugin-api':
+        specifier: workspace:*
+        version: link:../../packages/plugin-api
+
+  plugins/driver-mitsubishi:
     dependencies:
       '@openscada/plugin-api':
         specifier: workspace:*

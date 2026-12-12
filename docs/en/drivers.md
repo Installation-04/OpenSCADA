@@ -1,4 +1,4 @@
-# Drivers: Modbus, OPC UA, Siemens S7, EtherNet/IP and IEC 104
+# Drivers: Modbus, OPC UA, Siemens S7, EtherNet/IP, IEC 104 and Mitsubishi MC
 
 All drivers run **in their own worker thread** by default (`isolation: worker`), so a crash or a blocked driver cannot take the server down. A project template with commented examples is in [`examples/field-devices`](../../examples/field-devices). Options are validated at start-up (`openscada validate`) with the file, line and option named.
 
@@ -107,6 +107,31 @@ options: { host: 192.168.0.20, slot: 0 } # route: false for Micro800
 **Not supported**: connected messaging / Forward Open, implicit I/O, user-defined structures and UDTs (other than STRING), tag browsing, MicroLogix/SLC/PLC-5 (PCCC).
 
 **Tested** only against software servers — python-snap7 (S7) and cpppo (EtherNet/IP) — plus byte-for-byte frame comparison with python-snap7's request builder; **no real Siemens or Rockwell hardware**. See [milestone 11](../milestones/11-industrial.md).
+
+## Mitsubishi MELSEC — MC protocol / SLMP (`driver: mitsubishi-mc`) — experimental
+
+```yaml
+schema: openscada/connection/v1
+name: plc
+driver: mitsubishi-mc
+options: { host: 192.168.0.10, port: 5007, series: q }
+```
+
+| Option                      | Default   | Meaning                                                           |
+| --------------------------- | --------- | ----------------------------------------------------------------- |
+| `host`, `port`              | – / 5007  | The port is the one chosen in the PLC's Ethernet "open settings"  |
+| `series`                    | `q`       | `q`: Q/L/iQ-F style (3-byte device numbers); `iqr`: iQ-R (4-byte) |
+| `networkNo`, `pcNo`         | 0 / 255   | Network and PC number of the 3E header (0 / 0xFF = the local PLC) |
+| `moduleIo`, `moduleStation` | 0x3FF / 0 | Destination module I/O number and station                         |
+| `monitoringTimer`           | 4         | PLC-side timeout, units of 250 ms                                 |
+| `timeoutMs`                 | 2000      | Per-request timeout on our side                                   |
+| `maxGap`                    | 8         | Words left unused between two tags still read in one request      |
+
+**Addresses**: `D100`, `M10`, `Y0`; devices numbered in hexadecimal are written in hex (`X1F`, `W1A0`, `B20`, `ZR10`); the bit of a word, **read-only**: `D100.3` (0–F); a string: `D200:s20` (20 characters in 10 words). **Devices**: SM, SD, X, Y, M, L, F, V, B, D, W, TS/TC/TN, SS/SC/SN, CS/CC/CN, SB, SW, DX, DY, R, ZR. **Types**: `bool`, `int16`/`uint16`, `int32`/`uint32`, `float32`, `int64`/`float64`, `string`; multi-word values are little-endian, low word first, as the PLC stores them. Neighbouring tags are merged into one batch read (at most 960 words or 3584 bits per request); when a batch fails because of one wrong address, the tags are retried one by one so only the bad one is `config_error`.
+
+**Not supported**: ASCII frames, UDP, the 4E frame, random read/write, monitoring registration, buffer memory and intelligent module access, remote run/stop, label (symbolic) access, 1E/QnA-compatible frames, iQ-F devices' special `series`. On the PLC side the Ethernet port (or module) must be configured for **MC protocol, binary code, TCP**, with writes allowed if you need them.
+
+**Tested** against **our own** MC responder only — there is no independent open source MC server to test against — plus a **byte-for-byte comparison of every request frame (Q and iQ-R) with the independent `pymcprotocol` client**, and the same client talking to our responder. **No real MELSEC PLC**: device ranges, CPU-specific end codes and the behaviour of a given Ethernet module are unverified.
 
 ## IEC 60870-5-104 (`driver: iec104`) — experimental
 

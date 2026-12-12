@@ -1,0 +1,30 @@
+# yaml-language-server: $schema=../../../packages/core/schemas/tags.schema.json
+schema: openscada/tags/v1
+tags:
+  # address: D100, M10, X1F (hex for X Y B W SB SW ZR), D100.3 (bit of a word), D200:s20 (string)
+  - { name: Tank1/Level, connection: plc, address: D100, type: float32, unit: '%' }
+  - {
+      name: Tank1/Temperature,
+      connection: plc,
+      address: D102,
+      type: int16,
+      unit: °C,
+      scaling: { rawMin: 0, rawMax: 1000, engMin: 0, engMax: 100 },
+    }
+  - { name: Pump1/Running, connection: plc, address: M10, type: bool }
+  - {
+      name: Pump1/Command,
+      connection: plc,
+      address: M11,
+      type: bool,
+      access: readwrite,
+      confirm: true,
+    }
+  - {
+      name: Tank1/Setpoint,
+      connection: plc,
+      address: D110,
+      type: int16,
+      access: readwrite,
+      writeRole: engineer,
+    }
