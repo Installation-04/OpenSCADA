@@ -35,21 +35,22 @@ OpenSCADA 1.0.0-rc.1 is a **release candidate**. This page is the one place that
 
 ## Storage and integrations
 
-| Part                                              | Tested against                                                             | Level           |
-| ------------------------------------------------- | -------------------------------------------------------------------------- | --------------- |
-| SQLite (WAL)                                      | the full storage contract, restarts, backup                                | Real service    |
-| PostgreSQL 16, TimescaleDB                        | the same contract, concurrent migration, killed connections                | Real service    |
-| `migrate-data`                                    | SQLite ↔ PostgreSQL, both ways, resume                                     | Real service    |
-| InfluxDB 2 export                                 | writes read back with Flux                                                 | Real service    |
-| MQTT publishing                                   | Mosquitto                                                                  | Real service    |
-| Home Assistant discovery                          | field names checked in its documentation only                              | Own sim / unit  |
-| Webhook, Telegram                                 | a local HTTP server and a mock Bot API                                     | Own sim / unit  |
-| E-mail (SMTP)                                     | `smtp-server`, an independent SMTP implementation                          | Independent sim |
-| Prometheus `/metrics`                             | `promtool check metrics` (Prometheus itself)                               | Real service    |
-| HTTP webhook export                               | local HTTP server and a real Node-RED (HTTP in)                            | Independent sim |
-| Grafana/Prometheus example                        | dashboard and rules checked against `/metrics`; `promtool check rules`     | Own sim / unit  |
-| MariaDB 11 (`driver: mysql`)                      | the same contract, concurrent migration, killed connection, `migrate-data` | Real service    |
-| SQL Server, Oracle, Kafka, cloud-specific plugins | –                                                                          | **Not built**   |
+| Part                                       | Tested against                                                             | Level           |
+| ------------------------------------------ | -------------------------------------------------------------------------- | --------------- |
+| SQLite (WAL)                               | the full storage contract, restarts, backup                                | Real service    |
+| PostgreSQL 16, TimescaleDB                 | the same contract, concurrent migration, killed connections                | Real service    |
+| `migrate-data`                             | SQLite ↔ PostgreSQL, both ways, resume                                     | Real service    |
+| InfluxDB 2 export                          | writes read back with Flux                                                 | Real service    |
+| MQTT publishing                            | Mosquitto                                                                  | Real service    |
+| Home Assistant discovery                   | field names checked in its documentation only                              | Own sim / unit  |
+| Webhook, Telegram                          | a local HTTP server and a mock Bot API                                     | Own sim / unit  |
+| E-mail (SMTP)                              | `smtp-server`, an independent SMTP implementation                          | Independent sim |
+| Prometheus `/metrics`                      | `promtool check metrics` (Prometheus itself)                               | Real service    |
+| HTTP webhook export                        | local HTTP server and a real Node-RED (HTTP in)                            | Independent sim |
+| Grafana/Prometheus example                 | dashboard and rules checked against `/metrics`; `promtool check rules`     | Own sim / unit  |
+| MariaDB 11 (`driver: mysql`)               | the same contract, concurrent migration, killed connection, `migrate-data` | Real service    |
+| Kafka export                               | Apache Kafka 3.9 (consumer read-back, broker restart)                      | Real service    |
+| SQL Server, Oracle, cloud-specific plugins | –                                                                          | **Not built**   |
 
 ## Identity and security
 

@@ -142,6 +142,9 @@ importers:
       '@openscada/integration-influxdb':
         specifier: workspace:*
         version: link:../../plugins/integration-influxdb
+      '@openscada/integration-kafka':
+        specifier: workspace:*
+        version: link:../../plugins/integration-kafka
       '@openscada/integration-mqtt':
         specifier: workspace:*
         version: link:../../plugins/integration-mqtt
@@ -375,6 +378,19 @@ importers:
       '@openscada/plugin-api':
         specifier: workspace:*
         version: link:../../packages/plugin-api
+    devDependencies:
+      '@openscada/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+
+  plugins/integration-kafka:
+    dependencies:
+      '@openscada/plugin-api':
+        specifier: workspace:*
+        version: link:../../packages/plugin-api
+      kafkajs:
+        specifier: ^2.2.4
+        version: 2.2.4
     devDependencies:
       '@openscada/core':
         specifier: workspace:*
@@ -1889,6 +1905,10 @@ packages:
     resolution: {integrity: sha512-XmOWe7eyHYH14cLdVPoyg+GOH3rYX++KpzrylJwSW98t3Nk+U8XOl8FWKOgwtzdb8lXGf6zYwDUzeHMWfxasyg==}
     engines: {node: '>=6'}
     hasBin: true
+
+  kafkajs@2.2.4:
+    resolution: {integrity: sha512-j/YeapB1vfPT2iOIUn/vxdyKEuhuY2PxMBvf5JWux6iSaukAccrMtXEY/Lb7OvavDhOWME589bpLrEdnVHjfjA==}
+    engines: {node: '>=14.0.0'}
 
   keyv@5.6.0:
     resolution: {integrity: sha512-CYDD3SOtsHtyXeEORYRx2qBtpDJFjRTGXUtmNEMGyzYOKj1TE3tycdlho7kA1Ufx9OYWZzg52QFBGALTirzDSw==}
@@ -4402,6 +4422,8 @@ snapshots:
   json-stable-stringify-without-jsonify@1.0.1: {}
 
   json5@2.2.3: {}
+
+  kafkajs@2.2.4: {}
 
   keyv@5.6.0:
     dependencies:

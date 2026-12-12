@@ -2,7 +2,7 @@
 
 > **Ce n'est pas un système de sécurité.** Les exports sont au mieux et en différé : un réseau, un broker ou un service infonuagique peut être en panne. Ne vous y fiez jamais pour protéger des personnes ou des équipements.
 
-Deux projets d'exemple à adapter : [`examples/nodered`](../../examples/nodered) (webhook vers Node-RED) et [`examples/grafana`](../../examples/grafana) (Prometheus + Grafana). Kafka et les services IoT infonuagiques sont traités à la fin.
+Deux projets d'exemple à adapter : [`examples/nodered`](../../examples/nodered) (webhook vers Node-RED) et [`examples/grafana`](../../examples/grafana) (Prometheus + Grafana). Kafka et les services IoT infonuagiques sont traités à la fin ([`examples/kafka`](../../examples/kafka) pour Kafka).
 
 ## Export webhook HTTP (`type: webhook`) — expérimental
 
@@ -39,9 +39,27 @@ Corps : `{ "source": "<nom de l'intégration>", "sent": <ms>, "items": [ … ] }
 
 Activez `server.metrics` ([notifications](notifications.md)); [`examples/grafana`](../../examples/grafana) contient une configuration de scrutation Prometheus (jeton dans un fichier), des règles d'alerte (connexion tombée, alarme critique non acquittée, intégration tombée), une source de données Grafana provisionnée et un tableau de bord (connexions, latence, erreurs, qualité des tags, alarmes, écritures, intégrations, disponibilité, mémoire). Pour les **données de procédé** (valeurs de tags dans le temps), utilisez l'export InfluxDB ou le stockage PostgreSQL/TimescaleDB comme sources Grafana ([stockage](stockage.md)).
 
-## Kafka
+## Kafka (`type: kafka`) — expérimental
 
-**Pas construit.** Pour alimenter Kafka aujourd'hui, pointez le webhook vers un proxy REST Kafka, ou le publieur MQTT ([mqtt](mqtt.md)) vers un broker avec pont Kafka (EMQX, HiveMQ, Confluent MQTT proxy).
+Une **intégration** qui publie les changements de tags (et, au choix, les événements d'alarme) vers Apache Kafka, en messages JSON. La **clé** du message est le nom du tag (ou de l'alarme) : tous les changements d'un même tag restent **dans l'ordre** au sein d'une partition.
+
+```yaml
+# integrations/kafka.yaml
+schema: openscada/integration/v1
+name: kafka
+type: kafka
+options:
+  brokers: ['broker1:9092', 'broker2:9092']
+  topic: openscada.tags # changements de tags
+  alarmTopic: openscada.alarms # à omettre pour ne pas envoyer les alarmes
+  include: ['Tank1/*', 'group:Pumps']
+  ssl: true
+  sasl: { mechanism: scram-sha-512, username: openscada, passwordEnv: KAFKA_PASSWORD }
+```
+
+Message de tag : `{ "name", "value", "quality", "timestamp", "unit"? }`; message d'alarme : l'événement du journal d'alarmes (`alarm`, `event`, `priority`, `time`, …). Autres options : `clientId`, `tags: false` (alarmes seulement), `caFile`/`rejectUnauthorized` (TLS), `acks` (`-1` : tous les réplicas synchronisés, par défaut), `flushIntervalMs`, `batchSize`, `maxQueue` (les plus anciens sont perdus au-delà), `timeoutMs`, `retryMs`. La livraison est **au moins une fois** : un lot en échec reste en file, le producteur se reconnecte à l'essai suivant, et des doublons sont possibles après une panne. La file est en mémoire (perdue au redémarrage). Le broker peut être arrêté au démarrage : l'intégration démarre et affiche `error` dans Diagnostics jusqu'à pouvoir envoyer. Les sujets sont créés par la création automatique du broker si elle est activée; créez-les vous-même (partitions, rétention) en production. Le mot de passe vient uniquement d'une variable d'environnement. La bibliothèque cliente est **kafkajs** (JavaScript pur, stable mais peu maintenue).
+
+**Testé** contre un vrai **Apache Kafka 3.9** (KRaft, Docker) : clés et valeurs JSON relues par un vrai consommateur, sujet d'alarmes, 50 changements d'un tag dans l'ordre avec de petits lots, **un arrêt et redémarrage du broker** avec livraison de ce qui s'est accumulé entre-temps, un broker injoignable (démarre, signale l'erreur, file bornée), une variable de mot de passe SASL manquante. **Pas testé** : TLS et SASL contre un vrai cluster sécurisé, plusieurs brokers/partitions/réplication, Confluent Cloud, Amazon MSK, Redpanda, Azure Event Hubs, registres de schémas et Avro/Protobuf, sémantique exactement-une-fois, débits élevés.
 
 ## Services IoT infonuagiques
 
@@ -49,6 +67,6 @@ Il n'y a pas de plugiciel propre à un nuage. Deux voies génériques : le **pub
 
 ## Testé, et pas testé
 
-Testé automatiquement : le webhook contre un serveur HTTP local (lots, sélection, jeton et en-tête personnalisé, signature HMAC, alarmes, reprise dans l'ordre, refus définitif, file bornée, secrets manquants, aucun secret dans les diagnostics) et **contre un vrai Node-RED** (HTTP in → lecture JSON → fichier, et le flux d'exemple qui se charge et répond 200; la CI installe `node-red` avec npm); le tableau de bord Grafana et les règles d'alerte n'interrogent que des séries réellement exposées par `/metrics`, et `promtool check rules` accepte les règles.
+Testé automatiquement : Kafka (ci-dessus) et le webhook contre un serveur HTTP local (lots, sélection, jeton et en-tête personnalisé, signature HMAC, alarmes, reprise dans l'ordre, refus définitif, file bornée, secrets manquants, aucun secret dans les diagnostics) et **contre un vrai Node-RED** (HTTP in → lecture JSON → fichier, et le flux d'exemple qui se charge et répond 200; la CI installe `node-red` avec npm); le tableau de bord Grafana et les règles d'alerte n'interrogent que des séries réellement exposées par `/metrics`, et `promtool check rules` accepte les règles.
 
 **Pas testé** : un vrai Grafana qui charge le tableau de bord et le provisionnement (le JSON et le YAML suivent les schémas documentés mais n'ont pas été ouverts dans Grafana), un Prometheus qui scrute la configuration d'exemple, de vrais points d'accès infonuagiques et leur authentification, les garanties de livraison à travers un redémarrage du serveur, TLS vers un point avec une AC privée, les débits élevés.

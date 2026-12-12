@@ -33,6 +33,7 @@ import radius from '@openscada/auth-radius';
 import notify from '@openscada/integration-notify';
 import influxdb from '@openscada/integration-influxdb';
 import webhook from '@openscada/integration-webhook';
+import kafka from '@openscada/integration-kafka';
 import mqttIntegrations from '@openscada/integration-mqtt';
 import type { Logger, Plugin } from '@openscada/plugin-api';
 import { openStorage } from '@openscada/storage';
@@ -69,6 +70,7 @@ export const builtinPlugins: Plugin[] = [
   mqttIntegrations,
   influxdb,
   webhook,
+  kafka,
 ];
 
 export const SERVER_VERSION: string = JSON.parse(

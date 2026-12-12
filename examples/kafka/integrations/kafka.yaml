@@ -1,0 +1,13 @@
+# yaml-language-server: $schema=../../../packages/core/schemas/integration.schema.json
+schema: openscada/integration/v1
+name: kafka
+type: kafka
+description: Publishes tag changes (and alarm events) to Apache Kafka
+options:
+  brokers: ['127.0.0.1:9092']
+  topic: openscada.tags
+  alarmTopic: openscada.alarms # omit to send no alarm events
+  include: ['Tank1/*']
+  # ssl: true
+  # caFile: certs/kafka-ca.pem
+  # sasl: { mechanism: scram-sha-512, username: openscada, passwordEnv: KAFKA_PASSWORD }

@@ -25,6 +25,7 @@
     { "path": "../../plugins/driver-iec104" },
     { "path": "../../plugins/integration-mqtt" },
     { "path": "../../plugins/integration-influxdb" },
-    { "path": "../../plugins/integration-webhook" }
+    { "path": "../../plugins/integration-webhook" },
+    { "path": "../../plugins/integration-kafka" }
   ]
 }

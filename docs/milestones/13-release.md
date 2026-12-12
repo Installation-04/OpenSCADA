@@ -27,4 +27,4 @@ Goal: a release candidate a stranger can install, understand and judge honestly.
 
 ## Not delivered (carried over from earlier milestones)
 
-Kafka and cloud-specific integrations; SQL Server and Oracle storage; SAML; automatic updates; validation on real hardware. See [validation](../en/validation.md).
+cloud-specific integrations; SQL Server and Oracle storage; SAML; automatic updates; validation on real hardware. See [validation](../en/validation.md).

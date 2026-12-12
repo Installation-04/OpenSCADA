@@ -52,6 +52,7 @@
       "path": "plugins/integration-influxdb"
     },
     { "path": "plugins/integration-webhook" },
+    { "path": "plugins/integration-kafka" },
     {
       "path": "packages/server"
     },

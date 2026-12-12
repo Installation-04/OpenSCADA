@@ -38,6 +38,7 @@
     "@openscada/integration-mqtt": "workspace:*",
     "@openscada/integration-notify": "workspace:*",
     "@openscada/integration-webhook": "workspace:*",
+    "@openscada/integration-kafka": "workspace:*",
     "@openscada/plugin-api": "workspace:*",
     "@openscada/protocol": "workspace:*",
     "@openscada/storage": "workspace:*",

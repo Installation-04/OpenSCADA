@@ -39,11 +39,11 @@ _Connect a PLC by editing a file. Build your screens without touching code._
 | **Tags**         | Types, units, scaling, dead band, ranges, groups, calculated tags, CSV import (incl. Studio 5000, experimental)                                   | tested                                    |
 | **Alarms**       | States, acknowledgement, first-out, CSV journal, escalation, notifications (webhook, e-mail, Telegram)                                            | tested                                    |
 | **Storage**      | SQLite, PostgreSQL, TimescaleDB, MariaDB, InfluxDB 2 export, `migrate-data`, online backup                                                        | tested against real servers               |
-| **Integrations** | MQTT publishing, Home Assistant (MQTT discovery), Prometheus metrics, HTTP webhook (Node-RED), Grafana example                                    | real MQTT and Prometheus tooling          |
+| **Integrations** | MQTT publishing, Home Assistant (MQTT discovery), Prometheus metrics, HTTP webhook (Node-RED), Kafka, Grafana example                             | real MQTT and Prometheus tooling          |
 | **Identity**     | Local accounts and roles, LDAP/LDAPS, RADIUS, OpenID Connect                                                                                      | real OpenLDAP, FreeRADIUS and Keycloak    |
 | **Deployment**   | Docker image (amd64/arm64), Windows installers (server, station, Tauri 2 client)                                                                  | built in CI; unsigned                     |
 
-**Not included**: Kafka and cloud-specific integrations; SQL Server, Oracle; SAML; automatic updates. See [validation](docs/en/validation.md).
+**Not included**: cloud-specific integrations; SQL Server, Oracle; SAML; automatic updates. See [validation](docs/en/validation.md).
 
 ## 🚀 Quick start
 
@@ -73,7 +73,7 @@ Open <http://127.0.0.1:8080>: a simulated tank, pump and conveyor. Or with Docke
 
 ## 🧪 Honesty about testing
 
-The repository has an automated test suite (core, server, WebUI, end to end with Chromium) and CI jobs against **real services**: Mosquitto, PostgreSQL, TimescaleDB, MariaDB, InfluxDB, FreeRADIUS, Node-RED, OpenLDAP, Keycloak, `promtool`, and independent S7 and EtherNet/IP servers. What no test covers is stated in [validation](docs/en/validation.md): mostly real hardware, serial lines, heavy loads and long runs.
+The repository has an automated test suite (core, server, WebUI, end to end with Chromium) and CI jobs against **real services**: Mosquitto, PostgreSQL, TimescaleDB, MariaDB, InfluxDB, Kafka, FreeRADIUS, Node-RED, OpenLDAP, Keycloak, `promtool`, and independent S7 and EtherNet/IP servers. What no test covers is stated in [validation](docs/en/validation.md): mostly real hardware, serial lines, heavy loads and long runs.
 
 ## 🛡️ Security
 

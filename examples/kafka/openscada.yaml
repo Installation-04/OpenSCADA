@@ -1,0 +1,9 @@
+# yaml-language-server: $schema=../../packages/core/schemas/project.schema.json
+schema: openscada/project/v1
+name: Kafka example
+description: >
+  Streams tag changes and alarm events to Apache Kafka as JSON messages (key = tag or alarm name).
+  Simulated data, so it runs anywhere. Not a safety system.
+server:
+  host: 127.0.0.1
+  port: 8080

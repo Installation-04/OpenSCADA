@@ -6,6 +6,7 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 - IEC 60870-5-104 driver (experimental), tested against lib60870-C.
 - Mitsubishi MC protocol / SLMP driver (3E binary frame, experimental), tested against our own responder and frame-checked against `pymcprotocol`.
+- Kafka export integration (`type: kafka`: tag changes and alarm events as JSON, keyed by tag name; experimental), tested against Apache Kafka 3.9 including a broker restart.
 - RADIUS login provider (`type: radius`: PAP over UDP, groups from Filter-Id/Class/Reply-Message; experimental), tested against FreeRADIUS 3.2.
 - MariaDB storage backend (`storage.driver: mysql`; experimental): same tables and REST API, `migrate-data` both ways, migration under a named lock; tested against MariaDB 11. MySQL itself untested.
 - HTTP webhook integration (tag changes and alarm events as JSON; token, HMAC signature), tested against a real Node-RED; Node-RED flow and Grafana/Prometheus example (dashboard, alert rules) in `examples/`. See docs/en/integrations.md.
@@ -49,6 +50,6 @@ First release candidate. Everything below is new. **No driver has been validated
 
 ### Not included
 
-Kafka and cloud-specific integrations; SQL Server and Oracle storage; SAML; automatic updates. See [docs/en/validation.md](docs/en/validation.md).
+cloud-specific integrations; SQL Server and Oracle storage; SAML; automatic updates. See [docs/en/validation.md](docs/en/validation.md).
 
 [1.0.0-rc.1]: https://github.com/Installation-04/OpenSCADA/releases/tag/v1.0.0-rc.1
