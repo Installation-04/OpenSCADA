@@ -50,6 +50,7 @@
     {
       "path": "plugins/integration-influxdb"
     },
+    { "path": "plugins/integration-webhook" },
     {
       "path": "packages/server"
     },

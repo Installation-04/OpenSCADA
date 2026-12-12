@@ -1,0 +1,21 @@
+groups:
+  - name: openscada
+    rules:
+      - alert: OpenSCADAConnectionDown
+        expr: openscada_connection_up == 0
+        for: 1m
+        labels: { severity: warning }
+        annotations:
+          summary: 'Connection {{ $labels.connection }} is down'
+      - alert: OpenSCADACriticalAlarmUnacknowledged
+        expr: openscada_alarms_unacknowledged{priority="critical"} > 0
+        for: 5m
+        labels: { severity: critical }
+        annotations:
+          summary: 'A critical alarm has waited for acknowledgement for 5 minutes'
+      - alert: OpenSCADAIntegrationDown
+        expr: openscada_integration_up == 0
+        for: 5m
+        labels: { severity: warning }
+        annotations:
+          summary: 'Integration {{ $labels.integration }} is down'

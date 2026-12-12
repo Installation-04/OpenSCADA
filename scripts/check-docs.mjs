@@ -97,6 +97,7 @@ const PAIRS = {
   'docker.md': 'docker.md',
   'drivers.md': 'drivers.md',
   'identity.md': 'identite.md',
+  'integrations.md': 'integrations.md',
   'mqtt.md': 'mqtt.md',
   'notifications.md': 'notifications.md',
   'operations.md': 'exploitation.md',

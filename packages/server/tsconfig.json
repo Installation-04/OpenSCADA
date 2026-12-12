@@ -23,6 +23,7 @@
     { "path": "../../plugins/driver-dnp3" },
     { "path": "../../plugins/driver-iec104" },
     { "path": "../../plugins/integration-mqtt" },
-    { "path": "../../plugins/integration-influxdb" }
+    { "path": "../../plugins/integration-influxdb" },
+    { "path": "../../plugins/integration-webhook" }
   ]
 }

@@ -86,8 +86,10 @@ jobs:
       - run: pip install python-snap7 cpppo c104 bacpypes3==0.1.1 pymcprotocol fins==1.0.5
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
+      - name: Install Node-RED (independent HTTP endpoint for the webhook test)
+        run: npm install --prefix "$RUNNER_TEMP/nodered" node-red --no-audit --no-fund
       - name: Driver tests with the Snap7, cpppo and lib60870 (c104) servers
-        run: pnpm exec vitest run plugins/driver-s7 plugins/driver-ethernetip plugins/driver-iec104 plugins/driver-mitsubishi plugins/driver-omron plugins/driver-bacnet plugins/driver-dnp3 packages/server/test/iec104.test.ts packages/server/test/bacnet.test.ts packages/server/test/dnp3.test.ts
+        run: pnpm exec vitest run plugins/driver-s7 plugins/driver-ethernetip plugins/driver-iec104 plugins/driver-mitsubishi plugins/driver-omron plugins/driver-bacnet plugins/driver-dnp3 plugins/integration-webhook packages/server/test/iec104.test.ts packages/server/test/bacnet.test.ts packages/server/test/dnp3.test.ts
         env:
           OPENSCADA_TEST_PYMC_PYTHON: python
           OPENSCADA_TEST_FINS_PYTHON: python
@@ -95,6 +97,7 @@ jobs:
           OPENSCADA_TEST_SNAP7_PYTHON: python
           OPENSCADA_TEST_CPPPO_PYTHON: python
           OPENSCADA_TEST_C104_PYTHON: python
+          OPENSCADA_TEST_NODERED_DIR: ${{ runner.temp }}/nodered
 
   identity:
     name: LDAP, OpenID Connect, notifications and metrics (real servers)
@@ -115,7 +118,7 @@ jobs:
       - name: Identity, notification and metrics tests
         run: >
           pnpm exec vitest run plugins/auth-ldap plugins/auth-oidc plugins/integration-notify
-          packages/server/test/identity packages/server/test/notify packages/server/test/metrics
+          packages/server/test/identity packages/server/test/notify packages/server/test/metrics packages/server/test/grafana
         env:
           OPENSCADA_TEST_LDAP_URL: ldap://127.0.0.1:3389
           OPENSCADA_TEST_LDAPS_URL: ldaps://localhost:3636

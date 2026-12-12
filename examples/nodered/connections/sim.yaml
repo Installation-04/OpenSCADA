@@ -1,0 +1,9 @@
+# yaml-language-server: $schema=../../../packages/core/schemas/connection.schema.json
+schema: openscada/connection/v1
+name: sim
+driver: simulator
+description: Built-in process simulator
+options:
+  seed: 1
+  signals:
+    tank1.level: { kind: sine, amplitude: 40, offset: 50, period: 60s }

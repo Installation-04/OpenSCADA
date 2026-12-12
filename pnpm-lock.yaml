@@ -145,6 +145,9 @@ importers:
       '@openscada/integration-notify':
         specifier: workspace:*
         version: link:../../plugins/integration-notify
+      '@openscada/integration-webhook':
+        specifier: workspace:*
+        version: link:../../plugins/integration-webhook
       '@openscada/plugin-api':
         specifier: workspace:*
         version: link:../plugin-api
@@ -167,6 +170,9 @@ importers:
       ws:
         specifier: ^8.18.0
         version: 8.23.2
+      yaml:
+        specifier: 2.8.1
+        version: 2.8.1
 
   packages/storage:
     dependencies:
@@ -389,6 +395,16 @@ importers:
       smtp-server:
         specifier: ^3.21.11
         version: 3.21.11
+
+  plugins/integration-webhook:
+    dependencies:
+      '@openscada/plugin-api':
+        specifier: workspace:*
+        version: link:../../packages/plugin-api
+    devDependencies:
+      '@openscada/core':
+        specifier: workspace:*
+        version: link:../../packages/core
 
 packages:
 
@@ -2884,6 +2900,11 @@ packages:
 
   yallist@3.1.1:
     resolution: {integrity: sha512-a4UGQaWPH59mOXUYnAG2ewncQS4i4F43Tv3JoAM+s2VDAmS9NsK8GpDMLrCHPksFT7h3K6TOoUNn2pb7RoXx4g==}
+
+  yaml@2.8.1:
+    resolution: {integrity: sha512-lcYcMxX2PO9XMGvAJkJ3OsNMw+/7FKes7/hgerGUYWIoWu5j/+YQqcZr5JnPZWzOsEBgMbSbiSTn/dv/69Mkpw==}
+    engines: {node: '>= 14.6'}
+    hasBin: true
 
   yaml@2.9.1:
     resolution: {integrity: sha512-3NxN8+78OdzbT7C/WjGsyfPAtJaN3FNDsWxv7Y7mcDsT/oOmgW8BpyQQFFBnvZE3j9Y2Sdz1ULFLezL7Eb2yFw==}
@@ -5724,6 +5745,8 @@ snapshots:
   xtend@4.0.2: {}
 
   yallist@3.1.1: {}
+
+  yaml@2.8.1: {}
 
   yaml@2.9.1: {}
 

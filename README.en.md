@@ -39,11 +39,11 @@ _Connect a PLC by editing a file. Build your screens without touching code._
 | **Tags**         | Types, units, scaling, dead band, ranges, groups, calculated tags, CSV import (incl. Studio 5000, experimental)                                   | tested                                    |
 | **Alarms**       | States, acknowledgement, first-out, CSV journal, escalation, notifications (webhook, e-mail, Telegram)                                            | tested                                    |
 | **Storage**      | SQLite, PostgreSQL, TimescaleDB, InfluxDB 2 export, `migrate-data`, online backup                                                                 | tested against real servers               |
-| **Integrations** | MQTT publishing, Home Assistant (MQTT discovery), Prometheus metrics                                                                              | real MQTT and Prometheus tooling          |
+| **Integrations** | MQTT publishing, Home Assistant (MQTT discovery), Prometheus metrics, HTTP webhook (Node-RED), Grafana example                                    | real MQTT and Prometheus tooling          |
 | **Identity**     | Local accounts and roles, LDAP/LDAPS, OpenID Connect                                                                                              | real OpenLDAP and Keycloak                |
 | **Deployment**   | Docker image (amd64/arm64), Windows installers (server, station, Tauri 2 client)                                                                  | built in CI; unsigned                     |
 
-**Not included**: Node-RED, Kafka, cloud and Grafana integrations; MySQL/MariaDB, SQL Server, Oracle; SAML, RADIUS; automatic updates. See [validation](docs/en/validation.md).
+**Not included**: Kafka and cloud-specific integrations; MySQL/MariaDB, SQL Server, Oracle; SAML, RADIUS; automatic updates. See [validation](docs/en/validation.md).
 
 ## 🚀 Quick start
 

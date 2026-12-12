@@ -31,6 +31,7 @@ import ldap from '@openscada/auth-ldap';
 import oidc from '@openscada/auth-oidc';
 import notify from '@openscada/integration-notify';
 import influxdb from '@openscada/integration-influxdb';
+import webhook from '@openscada/integration-webhook';
 import mqttIntegrations from '@openscada/integration-mqtt';
 import type { Logger, Plugin } from '@openscada/plugin-api';
 import { openStorage } from '@openscada/storage';
@@ -65,6 +66,7 @@ export const builtinPlugins: Plugin[] = [
   notify,
   mqttIntegrations,
   influxdb,
+  webhook,
 ];
 
 export const SERVER_VERSION: string = JSON.parse(

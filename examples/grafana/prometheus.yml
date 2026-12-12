@@ -1,0 +1,13 @@
+# Scrapes OpenSCADA's /metrics (enable `server.metrics` with a tokenEnv in the project file).
+global:
+  scrape_interval: 15s
+rule_files:
+  - alerts.yml
+scrape_configs:
+  - job_name: openscada
+    metrics_path: /metrics
+    authorization:
+      type: Bearer
+      credentials_file: /etc/prometheus/openscada.token # a file holding the token, not in the repository
+    static_configs:
+      - targets: ['host.docker.internal:8080']
