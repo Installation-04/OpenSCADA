@@ -3,6 +3,7 @@ import { afterAll, describe, expect, it } from 'vitest';
 import {
   MIGRATIONS,
   PostgresDatabase,
+  MysqlDatabase,
   SqliteDatabase,
   copyData,
   migrate,
@@ -142,4 +143,26 @@ describe.skipIf(!PG_URL)('postgres', () => {
   };
   suite('sqlite → postgres', pg);
   suite('postgres → sqlite', sqlite, pg);
+});
+
+const MY_URL = process.env['OPENSCADA_TEST_MYSQL_URL'];
+describe.skipIf(!MY_URL)('mysql (MariaDB)', () => {
+  const dbs: string[] = [];
+  afterAll(async () => {
+    const admin = await MysqlDatabase.open({ url: MY_URL! });
+    for (const n of dbs) await admin.run(`DROP DATABASE IF EXISTS ${n}`);
+    await admin.close();
+  });
+  const my = async (): Promise<SqlDatabase> => {
+    const name = `c_${randomUUID().replace(/-/g, '').slice(0, 12)}`;
+    const admin = await MysqlDatabase.open({ url: MY_URL! });
+    await admin.run(`CREATE DATABASE ${name} CHARACTER SET utf8mb4`);
+    await admin.close();
+    dbs.push(name);
+    const db = await MysqlDatabase.open({ url: `${MY_URL!.replace(/\/$/, '')}/${name}` });
+    await migrate(db, MIGRATIONS);
+    return db;
+  };
+  suite('sqlite → mysql', my);
+  suite('mysql → sqlite', sqlite, my);
 });

@@ -1,6 +1,13 @@
 import { readFileSync } from 'node:fs';
 import { resolveProjectPath } from '@openscada/core';
-import type { PostgresConfig, Storage, StorageConfig, StorageFactory } from '@openscada/core';
+import type {
+  MysqlConfig,
+  PostgresConfig,
+  Storage,
+  StorageConfig,
+  StorageFactory,
+} from '@openscada/core';
+import { MysqlDatabase } from './mysql.js';
 import { PostgresDatabase } from './postgres.js';
 import { SqliteDatabase } from './sqlite.js';
 import { MIGRATIONS } from './schema.js';
@@ -155,6 +162,82 @@ export async function openPostgresStorage(
   };
 }
 
+export interface OpenedMysql extends Storage {
+  readonly db: MysqlDatabase;
+}
+
+/** Connection settings of a project's MariaDB/MySQL storage; the password comes from the environment. */
+export function mysqlOptionsFromConfig(
+  cfg: MysqlConfig,
+  projectDir: string,
+  env: Record<string, string | undefined> = process.env,
+  onError?: (e: Error) => void,
+) {
+  const need = (name: string, what: string) => {
+    const v = env[name];
+    if (v === undefined || v === '')
+      throw new Error(`environment variable ${name} (${what}) is not set`);
+    return v;
+  };
+  return {
+    ...(cfg.urlEnv
+      ? { url: need(cfg.urlEnv, 'urlEnv') }
+      : {
+          host: cfg.host,
+          port: cfg.port,
+          database: cfg.database,
+          ...(cfg.user ? { user: cfg.user } : {}),
+          ...(cfg.passwordEnv ? { password: need(cfg.passwordEnv, 'passwordEnv') } : {}),
+        }),
+    ssl: cfg.ssl,
+    ...(cfg.caFile ? { ca: readFileSync(resolveProjectPath(projectDir, cfg.caFile), 'utf8') } : {}),
+    poolSize: cfg.poolSize,
+    ...(onError ? { onError } : {}),
+  };
+}
+
+/** Opens (and migrates) a MariaDB/MySQL storage. */
+export async function openMysqlStorage(
+  opts: Parameters<typeof MysqlDatabase.open>[0],
+): Promise<OpenedMysql> {
+  const db = await MysqlDatabase.open(opts);
+  try {
+    await db.withLock('openscada_migrate', () => migrate(db, MIGRATIONS));
+  } catch (err) {
+    await db.close();
+    throw err;
+  }
+  const journal = new SqlAlarmJournal(db);
+  const historian = new SqlHistorian(db);
+  const alarmState = new SqlAlarmStateStore(db);
+  const audit = new SqlAudit(db);
+  return {
+    db,
+    driver: 'mysql',
+    location: db.description,
+    journal,
+    historian,
+    alarmState,
+    audit,
+    async status() {
+      return {
+        sizeBytes: await db.sizeBytes(),
+        historyRows: await historian.count(),
+        journalRows: await journal.count(),
+      };
+    },
+    async prune(retention) {
+      const now = Date.now();
+      return {
+        history: retention.historyMs > 0 ? await historian.prune(now - retention.historyMs) : 0,
+        journal: retention.journalMs > 0 ? await journal.prune(now - retention.journalMs) : 0,
+        audit: retention.auditMs > 0 ? await audit.prune(now - retention.auditMs) : 0,
+      };
+    },
+    close: () => db.close(),
+  };
+}
+
 /** The factory the server and CLI give to `Runtime.create`. */
 export const openStorage: StorageFactory = async (config, ctx) => {
   if (config.driver === 'postgres') {
@@ -164,6 +247,16 @@ export const openStorage: StorageFactory = async (config, ctx) => {
         ctx.logger.warn('postgres connection error', { error: e.message }),
       ),
       { timescale: config.postgres.timescale },
+    );
+    ctx.logger.info('storage opened', { driver: s.driver, location: s.location });
+    return s;
+  }
+  if (config.driver === 'mysql') {
+    if (!config.mysql) throw new Error('storage.mysql is required for driver "mysql"');
+    const s = await openMysqlStorage(
+      mysqlOptionsFromConfig(config.mysql, ctx.projectDir, process.env, (e) =>
+        ctx.logger.warn('mysql connection error', { error: e.message }),
+      ),
     );
     ctx.logger.info('storage opened', { driver: s.driver, location: s.location });
     return s;
@@ -179,7 +272,11 @@ export const openStorage: StorageFactory = async (config, ctx) => {
 export async function openConfiguredStorage(
   config: StorageConfig,
   projectDir: string,
-): Promise<OpenedSqlite | OpenedPostgres> {
+): Promise<OpenedSqlite | OpenedPostgres | OpenedMysql> {
+  if (config.driver === 'mysql') {
+    if (!config.mysql) throw new Error('storage.mysql is required for driver "mysql"');
+    return openMysqlStorage(mysqlOptionsFromConfig(config.mysql, projectDir));
+  }
   if (config.driver === 'postgres') {
     if (!config.postgres) throw new Error('storage.postgres is required for driver "postgres"');
     return openPostgresStorage(postgresOptionsFromConfig(config.postgres, projectDir), {

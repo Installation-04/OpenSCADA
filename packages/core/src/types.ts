@@ -160,12 +160,31 @@ export interface PostgresConfig {
   timescale: boolean;
 }
 
+/** Connection settings of the MariaDB / MySQL storage (secrets only through environment variables). */
+export interface MysqlConfig {
+  host: string;
+  port: number;
+  /** The database must exist; the tables are created in it. */
+  database: string;
+  user?: string;
+  /** Name of the environment variable that holds the password. */
+  passwordEnv?: string;
+  /** Name of an environment variable holding a full `mysql://` URL (replaces host/port/database/user/password). */
+  urlEnv?: string;
+  ssl: 'disable' | 'require' | 'verify-full';
+  /** CA bundle (PEM) for `ssl: verify-full`, relative to the project directory unless absolute. */
+  caFile?: string;
+  poolSize: number;
+}
+
 export interface StorageConfig {
-  driver: 'sqlite' | 'postgres';
+  driver: 'sqlite' | 'postgres' | 'mysql';
   /** SQLite database file, relative to the project directory unless absolute. */
   path: string;
   /** Present when `driver` is `postgres`. */
   postgres?: PostgresConfig;
+  /** Present when `driver` is `mysql` (MariaDB or MySQL). */
+  mysql?: MysqlConfig;
   retention: {
     /** ms; 0 = keep forever */
     historyMs: number;

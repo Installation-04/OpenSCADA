@@ -1,0 +1,14 @@
+# yaml-language-server: $schema=../../../packages/core/schemas/tags.schema.json
+schema: openscada/tags/v1
+tags:
+  - {
+      name: Tank1/Level,
+      connection: sim,
+      address: tank1.level,
+      type: float32,
+      unit: '%',
+      scan: 1s,
+      range: { min: 0, max: 100 },
+      history: { mode: interval, every: 2s },
+    }
+  - { name: Pump1/Run, connection: sim, address: pump1.run, type: bool, scan: 1s, history: true }

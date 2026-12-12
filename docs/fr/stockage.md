@@ -82,6 +82,29 @@ openscada migrate-data <projetSource> <projetCible> [--dry-run] [--batch 5000]
 
 Les deux dossiers doivent contenir un `openscada.yaml` avec une section `storage` (la cible peut être un dossier qui ne contient que ce fichier). La commande ouvre les deux bases (en créant et migrant le schéma cible), copie l'état, le journal d'alarmes, l'audit et l'historique par lots, puis vérifie les comptes (et le premier/dernier horodatage de l'historique) et affiche un tableau ; elle sort en erreur s'il y a un écart. Elle fonctionne dans tous les sens (SQLite → PostgreSQL, retour, PostgreSQL → PostgreSQL). **Arrêtez le serveur d'abord.** Une copie interrompue reprend en relançant la commande (journal et audit repartent après le plus grand identifiant copié ; l'historique repart du plus récent horodatage présent, qui est recopié). Ensuite, modifiez la section `storage` du vrai projet et démarrez le serveur. Les mots de passe viennent de variables d'environnement, comme pour le serveur.
 
+## MariaDB (`driver: mysql`) — expérimental
+
+Un troisième moteur, avec les mêmes tables, le même comportement et la même API REST. Testé sur **MariaDB 11**; MySQL parle le même protocole et devrait fonctionner, mais n'a **pas été testé**.
+
+```yaml
+storage:
+  driver: mysql
+  mysql:
+    host: db.example.org
+    port: 3306
+    database: openscada # doit exister; les tables y sont créées
+    user: openscada
+    passwordEnv: OPENSCADA_DB_PASSWORD # le nom d'une variable d'environnement, jamais le mot de passe
+    ssl: verify-full # disable (défaut) | require (chiffré, certificat non vérifié) | verify-full
+    caFile: certs/db-ca.pem
+    poolSize: 4
+  retention: { history: 365d }
+```
+
+`urlEnv: DATABASE_URL` remplace host/port/database/user/password par une URL `mysql://…` lue dans cette variable d'environnement. Il n'y a **pas** de champ `password`. Différences avec PostgreSQL : la base n'est pas créée pour vous, il n'y a pas d'option de type TimescaleDB, et le DDL valide implicitement sur MariaDB : une migration interrompue à mi-chemin n'est pas annulée (les instructions de migration sont écrites pour pouvoir être rejouées sans risque). Les noms et textes sont comparés exactement, en respectant la casse, comme dans les autres moteurs (collation binaire sur les colonnes clés, clés limitées à 255 caractères). La migration s'exécute sous un verrou nommé (`GET_LOCK`) : plusieurs serveurs qui démarrent ensemble ne se gênent pas. Sauvegarde avec `mariadb-dump`; `openscada db info` et `migrate-data` (dans les deux sens) fonctionnent. Un projet prêt à adapter, avec une MariaDB jetable, est dans [`examples/mariadb`](../../examples/mariadb).
+
+**Testé** contre une vraie MariaDB 11 (Docker) : le contrat de stockage complet (journal, état, audit, historien dont les requêtes par tranches, purge, statut), quatre serveurs qui migrent en même temps, guillemets/barres obliques inverses/émojis et noms sensibles à la casse, une connexion tuée avec un bassin d'une seule connexion, un serveur injoignable (aucun mot de passe dans l'erreur), `migrate-data` SQLite → MariaDB → SQLite avec le mot de passe pris dans l'environnement, et un vrai serveur qui y écrit son historique. **Pas testé** : MySQL 8/9, autres versions de MariaDB, TLS vers un serveur, Galera/réplication/bascule, gros volumes et débit, services gérés (RDS, Azure Database).
+
 ## Export InfluxDB (`type: influxdb`)
 
 C'est une **intégration**, pas un moteur de stockage : elle envoie les changements de tags à InfluxDB 2 (protocole en lignes sur HTTP) pour des analyses de type Grafana, tandis que les requêtes d'historique, les tendances et la rétention restent sur le stockage principal.
@@ -107,7 +130,7 @@ Chaque changement devient `openscada,tag=<nom>[,unit=<unité>] value=<flottant>,
 
 **Non testé** : très gros volumes et débit d'écriture sur PostgreSQL, TLS (`require`/`verify-full`) vers un serveur, PostgreSQL géré/infonuagique, PgBouncer, réplication/bascule, versions de PostgreSQL autres que 16, compression et agrégats continus Timescale, InfluxDB 1.x/3, InfluxDB avec TLS, `migrate-data` sur des historiques de plusieurs millions de lignes (la copie est par lots mais n'a pas été chronométrée).
 
-**Non construit** (prévu, pas fait) : adaptateurs MySQL/MariaDB, SQL Server et Oracle (la couche SQL est prête, aucun n'est livré), ClickHouse/QuestDB, lecture de l'historique depuis InfluxDB.
+**Non construit** (prévu, pas fait) : adaptateurs SQL Server et Oracle (la couche SQL est prête, aucun n'est livré), ClickHouse/QuestDB, lecture de l'historique depuis InfluxDB.
 
 ## Limites à connaître
 

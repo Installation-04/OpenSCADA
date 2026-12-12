@@ -82,6 +82,29 @@ openscada migrate-data <sourceProjectDir> <targetProjectDir> [--dry-run] [--batc
 
 Both directories need an `openscada.yaml` with a `storage` section (the target can be a directory that holds only that file). The command opens both databases (creating and migrating the target schema), copies state, alarm journal, audit trail and history in batches, then checks counts (and the first/last timestamp of the history) and prints a table; it exits non-zero on a mismatch. It works in any direction (SQLite → PostgreSQL, back, PostgreSQL → PostgreSQL). **Stop the server first.** A run that was interrupted is resumed by running it again (journal and audit continue after the highest id already copied; the history restarts from the newest timestamp present, which is copied again). Afterwards change the `storage` section of the real project and start the server. Passwords come from environment variables, as for the server.
 
+## MariaDB (`driver: mysql`) — experimental
+
+A third backend with the same tables, behaviour and REST API. Tested on **MariaDB 11**; MySQL speaks the same protocol and should work but was **not tested**.
+
+```yaml
+storage:
+  driver: mysql
+  mysql:
+    host: db.example.org
+    port: 3306
+    database: openscada # must exist; the tables are created in it
+    user: openscada
+    passwordEnv: OPENSCADA_DB_PASSWORD # the name of an environment variable, never the password
+    ssl: verify-full # disable (default) | require (encrypted, certificate not checked) | verify-full
+    caFile: certs/db-ca.pem
+    poolSize: 4
+  retention: { history: 365d }
+```
+
+`urlEnv: DATABASE_URL` replaces host/port/database/user/password with a `mysql://…` URL read from that environment variable. There is **no** `password` field. Differences from PostgreSQL: the database is not created for you, there is no TimescaleDB-style option, and DDL commits implicitly on MariaDB, so a migration that is interrupted half-way is not rolled back (the migration statements are written to be re-run safely). Names and text are compared exactly, case-sensitively, like the other backends (binary collation on key columns, keys limited to 255 characters). The migration runs under a named lock (`GET_LOCK`), so several servers starting together are safe. Back up with `mariadb-dump`; `openscada db info` and `migrate-data` (both directions) work. A ready-to-adapt project with a throw-away MariaDB is in [`examples/mariadb`](../../examples/mariadb).
+
+**Tested** against a real MariaDB 11 (Docker): the full storage contract (journal, state, audit, historian incl. bucketed queries, prune, status), four servers migrating at once, quotes/backslashes/emoji and case-sensitive names, a killed connection with a one-connection pool, an unreachable server (no password in the error), `migrate-data` SQLite → MariaDB → SQLite with the password from the environment, and a real server writing history to it. **Not tested**: MySQL 8/9, MariaDB other than 11, TLS to a server, Galera/replication/failover, large data sets and throughput, managed services (RDS, Azure Database).
+
 ## InfluxDB export (`type: influxdb`)
 
 An **integration**, not a storage backend: it streams tag changes to InfluxDB 2 (line protocol over HTTP) for Grafana-style analysis while history queries, trends and retention keep using the main storage.
@@ -107,7 +130,7 @@ Each change becomes `openscada,tag=<name>[,unit=<unit>] value=<float>,q=<0..3>i 
 
 **Not tested**: very large data sets and write throughput on PostgreSQL, TLS (`require`/`verify-full`) to a server, managed/cloud PostgreSQL, PgBouncer, replication/failover, PostgreSQL versions other than 16, Timescale compression/continuous aggregates, InfluxDB 1.x/3, InfluxDB with TLS, `migrate-data` on multi-million-row histories (copy is batched but was not timed).
 
-**Not built** (planned, not done): MySQL/MariaDB, SQL Server and Oracle adapters (the SQL layer is ready for them; none is shipped), ClickHouse/QuestDB, query-side use of InfluxDB.
+**Not built** (planned, not done): SQL Server and Oracle adapters (the SQL layer is ready for them; none is shipped), ClickHouse/QuestDB, query-side use of InfluxDB.
 
 ## Limits you should know
 

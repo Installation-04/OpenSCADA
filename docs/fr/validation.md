@@ -35,20 +35,21 @@ OpenSCADA 1.0.0-rc.1 est une **version candidate**. Cette page est le seul endro
 
 ## Stockage et intégrations
 
-| Partie                                                                  | Testé contre                                                                 | Niveau                    |
-| ----------------------------------------------------------------------- | ---------------------------------------------------------------------------- | ------------------------- |
-| SQLite (WAL)                                                            | tout le contrat de stockage, redémarrages, sauvegarde                        | Vrai service              |
-| PostgreSQL 16, TimescaleDB                                              | le même contrat, migration concurrente, connexions coupées                   | Vrai service              |
-| `migrate-data`                                                          | SQLite ↔ PostgreSQL, dans les deux sens, reprise                             | Vrai service              |
-| Export InfluxDB 2                                                       | écritures relues avec Flux                                                   | Vrai service              |
-| Publication MQTT                                                        | Mosquitto                                                                    | Vrai service              |
-| Découverte Home Assistant                                               | noms de champs vérifiés dans sa documentation seulement                      | Simulé / unitaire         |
-| Webhook, Telegram                                                       | un serveur HTTP local et une fausse API Bot                                  | Simulé / unitaire         |
-| Courriel (SMTP)                                                         | `smtp-server`, une implémentation SMTP indépendante                          | Simulateur indép.         |
-| `/metrics` Prometheus                                                   | `promtool check metrics` (Prometheus lui-même)                               | Vrai service              |
-| Export webhook HTTP                                                     | serveur HTTP local et un vrai Node-RED (HTTP in)                             | Simulateur indép.         |
-| Exemple Grafana/Prometheus                                              | tableau de bord et règles vérifiés contre `/metrics`; `promtool check rules` | Simulateur propre / unit. |
-| MySQL/MariaDB, SQL Server, Oracle, Kafka, plugiciels propres aux nuages | –                                                                            | **Pas construit**         |
+| Partie                                                   | Testé contre                                                                 | Niveau                    |
+| -------------------------------------------------------- | ---------------------------------------------------------------------------- | ------------------------- |
+| SQLite (WAL)                                             | tout le contrat de stockage, redémarrages, sauvegarde                        | Vrai service              |
+| PostgreSQL 16, TimescaleDB                               | le même contrat, migration concurrente, connexions coupées                   | Vrai service              |
+| `migrate-data`                                           | SQLite ↔ PostgreSQL, dans les deux sens, reprise                             | Vrai service              |
+| Export InfluxDB 2                                        | écritures relues avec Flux                                                   | Vrai service              |
+| Publication MQTT                                         | Mosquitto                                                                    | Vrai service              |
+| Découverte Home Assistant                                | noms de champs vérifiés dans sa documentation seulement                      | Simulé / unitaire         |
+| Webhook, Telegram                                        | un serveur HTTP local et une fausse API Bot                                  | Simulé / unitaire         |
+| Courriel (SMTP)                                          | `smtp-server`, une implémentation SMTP indépendante                          | Simulateur indép.         |
+| `/metrics` Prometheus                                    | `promtool check metrics` (Prometheus lui-même)                               | Vrai service              |
+| Export webhook HTTP                                      | serveur HTTP local et un vrai Node-RED (HTTP in)                             | Simulateur indép.         |
+| Exemple Grafana/Prometheus                               | tableau de bord et règles vérifiés contre `/metrics`; `promtool check rules` | Simulateur propre / unit. |
+| MariaDB 11 (`driver: mysql`)                             | le même contrat, migration concurrente, connexion tuée, `migrate-data`       | Vrai service              |
+| SQL Server, Oracle, Kafka, plugiciels propres aux nuages | –                                                                            | **Pas construit**         |
 
 ## Identité et sécurité
 

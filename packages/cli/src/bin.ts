@@ -183,10 +183,10 @@ async function main(): Promise<number> {
       console.error('This project has no "storage" section: nothing is persisted.');
       return 1;
     }
-    if (storage.driver === 'postgres') {
+    if (storage.driver === 'postgres' || storage.driver === 'mysql') {
       if (dir === 'backup') {
         console.error(
-          'db backup is for SQLite. For PostgreSQL use pg_dump (or your platform backup) on the database.',
+          `db backup is for SQLite. For ${storage.driver === 'mysql' ? 'MariaDB/MySQL use mariadb-dump / mysqldump' : 'PostgreSQL use pg_dump'} (or your platform backup) on the database.`,
         );
         return 1;
       }
@@ -244,7 +244,9 @@ async function main(): Promise<number> {
       from.driver === to.driver &&
       (from.driver === 'sqlite'
         ? resolveProjectPath(dir, from.path) === resolveProjectPath(target, to.path)
-        : JSON.stringify(from.postgres) === JSON.stringify(to.postgres));
+        : from.driver === 'mysql'
+          ? JSON.stringify(from.mysql) === JSON.stringify(to.mysql)
+          : JSON.stringify(from.postgres) === JSON.stringify(to.postgres));
     if (same) {
       console.error('The source and the target are the same database.');
       return 1;

@@ -1,0 +1,21 @@
+# yaml-language-server: $schema=../../packages/core/schemas/project.schema.json
+schema: openscada/project/v1
+name: MariaDB example
+description: >
+  A simulated process whose history, alarm journal and audit trail live in MariaDB. Start the
+  database with `docker compose up -d` in this folder, then
+  `MARIADB_PASSWORD=... openscada start examples/mariadb`. Simulated data only.
+server:
+  host: 127.0.0.1
+  port: 8080
+
+storage:
+  driver: mysql # MariaDB (tested) or MySQL (same protocol, not tested)
+  mysql:
+    host: 127.0.0.1
+    port: 3306
+    database: openscada # must exist; the tables are created in it
+    user: openscada
+    passwordEnv: MARIADB_PASSWORD # the password never goes in a file
+    # ssl: verify-full          # for a remote server; caFile: certs/db-ca.pem
+  retention: { history: 365d, journal: 730d, audit: 730d }

@@ -189,7 +189,7 @@ export class SqlHistorian implements HistorianStore {
         qv: number | null;
         qa: number;
       }>(
-        `SELECT CAST((time - ?) / ? AS INTEGER) AS b, AVG(value) AS v, MIN(value) AS mn,
+        `SELECT ${this.db.dialect === 'mysql' ? 'CAST(FLOOR((time - ?) / ?) AS SIGNED)' : 'CAST((time - ?) / ? AS INTEGER)'} AS b, AVG(value) AS v, MIN(value) AS mn,
                 MAX(value) AS mx, MIN(CASE WHEN value IS NOT NULL THEN quality END) AS qv,
                 MAX(quality) AS qa
          FROM history WHERE tag = ? AND time >= ? AND time < ?

@@ -11,7 +11,9 @@ import {
   MIGRATIONS,
   SqliteDatabase,
   migrate,
+  openMysqlStorage,
   openPostgresStorage,
+  MysqlDatabase,
   openSqliteStorage,
   PostgresDatabase,
 } from '../src/index.js';
@@ -265,6 +267,95 @@ describe.skipIf(!PG_URL)('postgres', () => {
     schemas.push(schema);
     const st = await openPostgresStorage({ url: PG_URL!, schema });
     return st;
+  });
+});
+
+// MariaDB (OPENSCADA_TEST_MYSQL_URL = mysql://root:pw@host:port, an administrator that may CREATE DATABASE)
+const MY_URL = process.env['OPENSCADA_TEST_MYSQL_URL'];
+const myDatabases: string[] = [];
+async function freshMysqlUrl(): Promise<string> {
+  const name = `t_${randomUUID().replace(/-/g, '').slice(0, 12)}`;
+  const admin = await MysqlDatabase.open({ url: MY_URL! });
+  await admin.run(`CREATE DATABASE ${name} CHARACTER SET utf8mb4`);
+  await admin.close();
+  myDatabases.push(name);
+  return `${MY_URL!.replace(/\/$/, '')}/${name}`;
+}
+describe.skipIf(!MY_URL)('mysql (MariaDB)', () => {
+  afterAll(async () => {
+    const admin = await MysqlDatabase.open({ url: MY_URL! });
+    for (const n of myDatabases) await admin.run(`DROP DATABASE IF EXISTS ${n}`);
+    await admin.close();
+  });
+  contract('mysql', async () => openMysqlStorage({ url: await freshMysqlUrl() }));
+
+  it('serialises concurrent migrations from several servers', async () => {
+    const url = await freshMysqlUrl();
+    const opened = await Promise.all([1, 2, 3, 4].map(() => openMysqlStorage({ url })));
+    const rows = await opened[0]!.db.all<{ id: number }>(
+      'SELECT id FROM schema_migrations ORDER BY id',
+    );
+    expect(rows.map((r) => Number(r.id))).toEqual(MIGRATIONS.map((m) => m.id));
+    await Promise.all(opened.map((o) => o.close()));
+  });
+
+  it('keeps names and text exactly, including quotes, backslashes and emoji', async () => {
+    const st = await openMysqlStorage({ url: await freshMysqlUrl() });
+    const names = ["O'Brien", 'back\\slash', 'Tank/é ☃ 😀', 'a', 'A'];
+    for (const [i, n] of names.entries())
+      await st.journal.append(ev(i + 1, { alarm: n, comment: `c ${n}` }));
+    const got = await st.journal.query({});
+    expect(got.map((e) => e.alarm).sort()).toEqual([...names].sort());
+    expect((await st.journal.query({ alarm: 'a' })).length).toBe(1); // case-sensitive, like SQLite/PostgreSQL
+    expect(got.find((e) => e.alarm === "O'Brien")?.comment).toBe("c O'Brien");
+    await st.close();
+  });
+
+  it('recovers from a killed connection', async () => {
+    const url = await freshMysqlUrl();
+    const st = await openMysqlStorage({ url, poolSize: 1 });
+    await st.journal.append(ev(1));
+    const admin = await MysqlDatabase.open({ url: MY_URL! });
+    const procs = await admin.all<{ ID: number; DB: string }>(
+      'SELECT ID, DB FROM information_schema.processlist',
+    );
+    for (const p of procs)
+      if (myDatabases.includes(p.DB)) await admin.run(`KILL ${p.ID}`).catch(() => 0);
+    await admin.close();
+    await new Promise((r) => setTimeout(r, 200));
+    let ok = false;
+    for (let i = 0; i < 5 && !ok; i++) {
+      try {
+        await st.journal.append(ev(2));
+        ok = true;
+      } catch {
+        /* the pool drops the dead connection; the next call reconnects */
+      }
+    }
+    expect(ok).toBe(true);
+    expect((await st.journal.query({})).length).toBe(2);
+    await st.close();
+  });
+
+  it('reports a clear error when the server is unreachable, without the password', async () => {
+    await expect(
+      MysqlDatabase.open({
+        host: '127.0.0.1',
+        port: 1,
+        database: 'x',
+        password: 'sekret-pw',
+        connectTimeoutMs: 500,
+      }),
+    ).rejects.toThrow(/Cannot connect to MariaDB\/MySQL at 127\.0\.0\.1:1/);
+    await expect(
+      MysqlDatabase.open({
+        host: '127.0.0.1',
+        port: 1,
+        database: 'x',
+        password: 'sekret-pw',
+        connectTimeoutMs: 500,
+      }),
+    ).rejects.not.toThrow(/sekret-pw/);
   });
 });
 

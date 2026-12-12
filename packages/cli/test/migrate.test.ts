@@ -4,10 +4,11 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { openSqliteStorage } from '@openscada/storage';
+import { MysqlDatabase, openSqliteStorage } from '@openscada/storage';
 
 const bin = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../dist/bin.js');
 const PG_URL = process.env['OPENSCADA_TEST_PG_URL'];
+const MY_URL = process.env['OPENSCADA_TEST_MYSQL_URL'];
 let root: string;
 
 function write(dir: string, storage: string) {
@@ -118,5 +119,43 @@ describe.skipIf(!existsSync(bin))('openscada migrate-data (needs `pnpm build`)',
       expect(back.code).toBe(0);
       expect((await run(['db', 'info', c])).out).toContain('history samples: 300');
     },
+  );
+
+  it.skipIf(!MY_URL)(
+    'SQLite → MariaDB (password from the environment) and back',
+    async () => {
+      const u = new URL(MY_URL!);
+      const a = path.join(root, 'a');
+      const m = path.join(root, 'my');
+      await import('node:fs').then((fs) => fs.mkdirSync(m, { recursive: true }));
+      const dbName = `cli_${Date.now()}`;
+      const admin = await MysqlDatabase.open({ url: MY_URL! });
+      await admin.run(`CREATE DATABASE ${dbName} CHARACTER SET utf8mb4`);
+      try {
+        write(
+          m,
+          `  driver: mysql\n  mysql:\n    host: ${u.hostname}\n    port: ${u.port}\n    database: ${dbName}\n    user: ${u.username}\n    passwordEnv: TEST_MY_PASSWORD`,
+        );
+        const env = { TEST_MY_PASSWORD: decodeURIComponent(u.password) };
+        const missing = await run(['migrate-data', a, m]);
+        expect(missing.code).not.toBe(0);
+        expect(missing.err).toContain('TEST_MY_PASSWORD');
+        const r = await run(['migrate-data', a, m], env);
+        expect(r.out + r.err).toContain('OK');
+        expect(r.code).toBe(0);
+        const info = await run(['db', 'info', m], env);
+        expect(info.out).toContain('history samples: 300');
+        const c = path.join(root, 'c2');
+        await import('node:fs').then((fs) => fs.mkdirSync(c, { recursive: true }));
+        write(c, '  driver: sqlite\n  path: data/back2.db');
+        const back = await run(['migrate-data', m, c], env);
+        expect(back.code).toBe(0);
+        expect((await run(['db', 'info', c])).out).toContain('history samples: 300');
+      } finally {
+        await admin.run(`DROP DATABASE IF EXISTS ${dbName}`);
+        await admin.close();
+      }
+    },
+    60000,
   );
 });

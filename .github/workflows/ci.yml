@@ -127,7 +127,7 @@ jobs:
           OPENSCADA_TEST_PROMTOOL: '1'
 
   databases:
-    name: PostgreSQL, TimescaleDB and InfluxDB (real servers)
+    name: PostgreSQL, TimescaleDB, MariaDB and InfluxDB (real servers)
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -148,6 +148,14 @@ jobs:
         options: >-
           --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s
           --health-retries 20
+      mariadb:
+        image: mariadb:11
+        env:
+          MARIADB_ROOT_PASSWORD: ci-only-password
+        ports: ['127.0.0.1:3306:3306']
+        options: >-
+          --health-cmd "healthcheck.sh --connect --innodb_initialized" --health-interval 5s
+          --health-timeout 5s --health-retries 20
       influxdb:
         image: influxdb:2
         env:
@@ -174,5 +182,6 @@ jobs:
         env:
           OPENSCADA_TEST_PG_URL: postgres://postgres:ci-only-password@127.0.0.1:5432/openscada
           OPENSCADA_TEST_TIMESCALE_URL: postgres://postgres:ci-only-password@127.0.0.1:5433/openscada
+          OPENSCADA_TEST_MYSQL_URL: mysql://root:ci-only-password@127.0.0.1:3306
           OPENSCADA_TEST_INFLUX_URL: http://127.0.0.1:8086
           OPENSCADA_TEST_INFLUX_TOKEN: ci-only-token
