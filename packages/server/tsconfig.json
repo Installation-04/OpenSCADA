@@ -1,0 +1,28 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": { "outDir": "dist", "rootDir": "src" },
+  "include": ["src"],
+  "references": [
+    { "path": "../plugin-api" },
+    { "path": "../protocol" },
+    { "path": "../core" },
+    { "path": "../storage" },
+    { "path": "../../plugins/driver-simulator" },
+    { "path": "../../plugins/driver-modbus" },
+    { "path": "../../plugins/driver-opcua" },
+    { "path": "../../plugins/driver-mqtt" },
+    { "path": "../../plugins/driver-sparkplug" },
+    { "path": "../../plugins/driver-s7" },
+    { "path": "../../plugins/auth-ldap" },
+    { "path": "../../plugins/auth-oidc" },
+    { "path": "../../plugins/integration-notify" },
+    { "path": "../../plugins/driver-ethernetip" },
+    { "path": "../../plugins/driver-mitsubishi" },
+    { "path": "../../plugins/driver-omron" },
+    { "path": "../../plugins/driver-bacnet" },
+    { "path": "../../plugins/driver-dnp3" },
+    { "path": "../../plugins/driver-iec104" },
+    { "path": "../../plugins/integration-mqtt" },
+    { "path": "../../plugins/integration-influxdb" }
+  ]
+}

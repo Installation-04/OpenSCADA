@@ -1,0 +1,32 @@
+{
+  "$id": "https://openscada.dev/schemas/screen.json",
+  "title": "OpenSCADA screen (screens/*.json)",
+  "type": "object",
+  "required": ["schema", "name", "width", "height", "widgets"],
+  "additionalProperties": false,
+  "properties": {
+    "schema": { "const": "openscada/screen/v1" },
+    "name": { "$ref": "common.json#/$defs/name" },
+    "title": { "type": "string" },
+    "width": { "type": "integer", "minimum": 100 },
+    "height": { "type": "integer", "minimum": 100 },
+    "widgets": {
+      "type": "array",
+      "maxItems": 1000,
+      "items": {
+        "type": "object",
+        "required": ["id", "type", "x", "y", "w", "h"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "type": { "type": "string", "minLength": 1 },
+          "x": { "type": "number" },
+          "y": { "type": "number" },
+          "w": { "type": "number", "exclusiveMinimum": 0 },
+          "h": { "type": "number", "exclusiveMinimum": 0 },
+          "props": { "type": "object", "default": {} }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,16 @@
+# yaml-language-server: $schema=../../../packages/core/schemas/alarms.schema.json
+schema: openscada/alarms/v1
+alarms:
+  - name: Tank1.HighHigh
+    description: Tank 1 level high-high
+    type: limit
+    tag: Tank1/Level
+    condition: high
+    limit: 82
+    hysteresis: 2
+    priority: critical
+    group: Tank1
+    # still unacknowledged after 2 minutes: the on-call person; after 10 minutes: the manager
+    escalate:
+      - { after: 2m, target: oncall }
+      - { after: 10m, target: manager }

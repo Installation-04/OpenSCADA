@@ -1,0 +1,49 @@
+# OpenSCADA with docker compose.
+#
+#   cp docker/.env.example docker/.env      # then edit: admin password, image tag
+#   docker compose -f docker/compose.yaml up -d                       # direct, http://127.0.0.1:8080
+#   docker compose -f docker/compose.yaml --profile nginx up -d       # behind Nginx, https://localhost:8443
+#
+# /project holds the configuration (YAML/JSON, screens edited in the web editor); /data holds the
+# database and the users file. Back both up. Secrets come from the environment, never from files
+# in the project.
+name: openscada
+
+services:
+  openscada:
+    image: ${OPENSCADA_IMAGE:-ghcr.io/installation-04/openscada:1.0.0-rc.1}
+    restart: unless-stopped
+    environment:
+      OPENSCADA_ADMIN_USER: ${OPENSCADA_ADMIN_USER:-admin}
+      # Only read when the user does not exist yet; remove it afterwards.
+      OPENSCADA_ADMIN_PASSWORD: ${OPENSCADA_ADMIN_PASSWORD:-}
+    volumes:
+      - ${OPENSCADA_PROJECT_DIR:-../examples/docker}:/project
+      - openscada-data:/data
+    # Published on the loopback only: put a TLS reverse proxy in front (profile "nginx" below) or
+    # configure server.tls in the project. Never publish a login page in clear text.
+    ports:
+      - '127.0.0.1:${OPENSCADA_PORT:-8080}:8080'
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+
+  nginx:
+    profiles: [nginx]
+    image: nginx:1.27-alpine
+    restart: unless-stopped
+    depends_on:
+      openscada:
+        condition: service_healthy
+    ports:
+      - '127.0.0.1:${OPENSCADA_TLS_PORT:-8443}:8443'
+    volumes:
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      # tls.crt / tls.key: your certificate and key (see docs). Kept out of git.
+      - ${OPENSCADA_TLS_DIR:-./tls}:/etc/nginx/tls:ro
+
+volumes:
+  openscada-data:

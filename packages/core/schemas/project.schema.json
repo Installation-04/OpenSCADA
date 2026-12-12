@@ -1,0 +1,192 @@
+{
+  "$id": "https://openscada.dev/schemas/project.json",
+  "title": "OpenSCADA project (openscada.yaml)",
+  "type": "object",
+  "required": ["schema", "name"],
+  "additionalProperties": false,
+  "properties": {
+    "schema": { "const": "openscada/project/v1" },
+    "name": { "type": "string", "minLength": 1, "maxLength": 100 },
+    "description": { "type": "string" },
+    "server": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "host": { "type": "string", "default": "127.0.0.1" },
+        "port": { "type": "integer", "minimum": 1, "maximum": 65535, "default": 8080 },
+        "trustProxy": {
+          "description": "Behind a reverse proxy: trust X-Forwarded-For / X-Forwarded-Host from it so that client addresses (audit, login throttling) and the Host check are right. true trusts every hop; a string or list restricts it to those proxy addresses or CIDRs. Leave off when clients connect directly: a client could otherwise forge its address.",
+          "oneOf": [
+            { "type": "boolean" },
+            { "type": "string", "minLength": 1 },
+            { "type": "array", "items": { "type": "string", "minLength": 1 }, "minItems": 1 }
+          ]
+        },
+        "metrics": {
+          "description": "Prometheus metrics at /metrics. Needs a bearer token (tokenEnv) unless authentication is off and the server listens on a loopback address.",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": { "type": "boolean", "default": true },
+            "tokenEnv": {
+              "description": "Environment variable holding the bearer token Prometheus presents (authorization: Bearer …). The token is never written in the project.",
+              "type": "string",
+              "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+            }
+          }
+        },
+        "tls": {
+          "description": "Serve HTTPS/WSS. PEM files, relative to the project directory unless absolute.",
+          "type": "object",
+          "required": ["certFile", "keyFile"],
+          "additionalProperties": false,
+          "properties": {
+            "certFile": { "type": "string", "minLength": 1 },
+            "keyFile": { "type": "string", "minLength": 1 }
+          }
+        }
+      }
+    },
+    "auth": {
+      "description": "Authentication. Without it the server only accepts writes on a loopback address.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "mode": { "enum": ["none", "local"], "default": "none" },
+        "usersFile": {
+          "description": "Local users (password hashes), relative to the project directory unless absolute. Keep it out of git.",
+          "type": "string",
+          "minLength": 1,
+          "default": "data/users.json"
+        },
+        "sessionIdleTimeout": { "$ref": "common.json#/$defs/duration", "default": "8h" },
+        "sessionMaxLifetime": { "$ref": "common.json#/$defs/duration", "default": "24h" },
+        "allowAnonymousRead": { "type": "boolean", "default": false },
+        "secureCookies": { "type": "boolean", "default": false },
+        "allowInsecureHttp": { "type": "boolean", "default": false },
+        "providers": {
+          "description": "External identity providers (LDAP, OpenID Connect…), provided by plugins. Local users keep working next to them. Requires mode: local.",
+          "type": "array",
+          "maxItems": 8,
+          "items": {
+            "type": "object",
+            "required": ["name", "type"],
+            "additionalProperties": false,
+            "anyOf": [{ "required": ["roleMap"] }, { "required": ["defaultRole"] }],
+            "properties": {
+              "name": {
+                "description": "Short identifier; users appear as <name>:<user> in sessions and in the audit trail.",
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_-]{0,23}$"
+              },
+              "type": { "type": "string", "minLength": 1 },
+              "label": {
+                "description": "Text of the login button (redirect providers).",
+                "type": "string",
+                "maxLength": 64
+              },
+              "options": { "type": "object" },
+              "roleMap": {
+                "description": "Groups (as the provider reports them) that grant each role; the highest role wins. A user with no matching group is refused unless defaultRole is set.",
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "viewer": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+                  "operator": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+                  "engineer": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+                  "admin": { "type": "array", "items": { "type": "string", "minLength": 1 } }
+                }
+              },
+              "defaultRole": { "enum": ["viewer", "operator", "engineer", "admin"] }
+            }
+          }
+        }
+      },
+      "dependencies": {
+        "providers": { "required": ["mode"], "properties": { "mode": { "const": "local" } } }
+      }
+    },
+    "storage": {
+      "description": "Where history, the alarm journal and alarm state are persisted. Omit to keep everything in memory.",
+      "type": "object",
+      "required": ["driver"],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": { "properties": { "driver": { "const": "postgres" } } },
+          "then": { "required": ["postgres"] }
+        }
+      ],
+      "properties": {
+        "driver": { "enum": ["sqlite", "postgres"] },
+        "postgres": {
+          "description": "PostgreSQL connection (driver: postgres). The password is never written here: name the environment variable that holds it.",
+          "type": "object",
+          "additionalProperties": false,
+          "anyOf": [{ "required": ["database"] }, { "required": ["urlEnv"] }],
+          "properties": {
+            "host": { "type": "string", "minLength": 1, "default": "localhost" },
+            "port": { "type": "integer", "minimum": 1, "maximum": 65535, "default": 5432 },
+            "database": { "type": "string", "minLength": 1 },
+            "user": { "type": "string", "minLength": 1 },
+            "passwordEnv": {
+              "description": "Name of the environment variable that holds the password.",
+              "type": "string",
+              "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+            },
+            "urlEnv": {
+              "description": "Name of an environment variable holding a postgres:// URL (replaces host, port, database, user and password).",
+              "type": "string",
+              "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+            },
+            "ssl": { "enum": ["disable", "require", "verify-full"], "default": "disable" },
+            "caFile": { "type": "string", "minLength": 1 },
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z_][A-Za-z0-9_]*$",
+              "default": "public"
+            },
+            "poolSize": { "type": "integer", "minimum": 1, "maximum": 50, "default": 4 },
+            "timescale": {
+              "description": "Make the history table a TimescaleDB hypertable (needs the extension).",
+              "type": "boolean",
+              "default": false
+            }
+          }
+        },
+        "path": {
+          "description": "SQLite database file (WAL mode; driver: sqlite), relative to the project directory unless absolute.",
+          "type": "string",
+          "minLength": 1,
+          "default": "data/openscada.db"
+        },
+        "retention": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "history": {
+              "description": "How long history samples are kept (0 = forever).",
+              "oneOf": [{ "const": 0 }, { "$ref": "common.json#/$defs/duration" }],
+              "default": "365d"
+            },
+            "journal": {
+              "description": "How long alarm journal events are kept (0 = forever).",
+              "oneOf": [{ "const": 0 }, { "$ref": "common.json#/$defs/duration" }],
+              "default": "730d"
+            },
+            "audit": {
+              "description": "How long the audit trail is kept (0 = forever).",
+              "oneOf": [{ "const": 0 }, { "$ref": "common.json#/$defs/duration" }],
+              "default": "730d"
+            }
+          }
+        }
+      }
+    },
+    "plugins": {
+      "description": "Extra plugin directories (each containing openscada-plugin.json), relative to the project.",
+      "type": "array",
+      "items": { "type": "string" }
+    }
+  }
+}

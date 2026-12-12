@@ -1,0 +1,10 @@
+# yaml-language-server: $schema=../../packages/core/schemas/project.schema.json
+schema: openscada/project/v1
+name: Mitsubishi MELSEC example (experimental driver)
+description: >
+  Reads and writes a MELSEC PLC through the MC protocol (3E binary frame, also called SLMP). The IP,
+  port and addresses are placeholders: adapt them to your PLC. The driver is experimental and was only
+  tested against software responders. Not a safety system.
+server:
+  host: 127.0.0.1
+  port: 8080

@@ -1,0 +1,175 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Build and test (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm docs:check
+      - run: pnpm build
+      - run: pnpm test
+      - run: pnpm validate:demo
+
+  e2e:
+    name: End-to-end (Playwright, Chromium)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm e2e
+
+  mqtt-broker:
+    name: MQTT against a real Mosquitto broker
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - name: Start Mosquitto
+        run: |
+          docker run -d --name mosquitto -p 127.0.0.1:1883:1883 \
+            -v "$PWD/examples/mqtt/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro" \
+            eclipse-mosquitto:2
+          for i in $(seq 1 30); do (echo > /dev/tcp/127.0.0.1/1883) 2>/dev/null && exit 0; sleep 1; done
+          docker logs mosquitto; exit 1
+      - name: Broker tests
+        run: pnpm exec vitest run real-broker
+        env:
+          OPENSCADA_TEST_MQTT_URL: mqtt://127.0.0.1:1883
+
+  plc-servers:
+    name: S7, EtherNet/IP, IEC 104, BACnet, MC and FINS against independent software
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install python-snap7 cpppo c104 bacpypes3==0.1.1 pymcprotocol fins==1.0.5
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - name: Driver tests with the Snap7, cpppo and lib60870 (c104) servers
+        run: pnpm exec vitest run plugins/driver-s7 plugins/driver-ethernetip plugins/driver-iec104 plugins/driver-mitsubishi plugins/driver-omron plugins/driver-bacnet plugins/driver-dnp3 packages/server/test/iec104.test.ts packages/server/test/bacnet.test.ts packages/server/test/dnp3.test.ts
+        env:
+          OPENSCADA_TEST_PYMC_PYTHON: python
+          OPENSCADA_TEST_FINS_PYTHON: python
+          OPENSCADA_TEST_BACNET_PYTHON: python
+          OPENSCADA_TEST_SNAP7_PYTHON: python
+          OPENSCADA_TEST_CPPPO_PYTHON: python
+          OPENSCADA_TEST_C104_PYTHON: python
+
+  identity:
+    name: LDAP, OpenID Connect, notifications and metrics (real servers)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - name: Start OpenLDAP and Keycloak
+        run: |
+          plugins/auth-ldap/test/ldap-up.sh "$RUNNER_TEMP/ldap-ca.crt"
+          plugins/auth-oidc/test/keycloak-up.sh
+      - name: Identity, notification and metrics tests
+        run: >
+          pnpm exec vitest run plugins/auth-ldap plugins/auth-oidc plugins/integration-notify
+          packages/server/test/identity packages/server/test/notify packages/server/test/metrics
+        env:
+          OPENSCADA_TEST_LDAP_URL: ldap://127.0.0.1:3389
+          OPENSCADA_TEST_LDAPS_URL: ldaps://localhost:3636
+          OPENSCADA_TEST_LDAP_CA: ${{ runner.temp }}/ldap-ca.crt
+          OPENSCADA_TEST_KEYCLOAK_ISSUER: http://127.0.0.1:8180/realms/plant
+          OPENSCADA_TEST_PROMTOOL: '1'
+
+  databases:
+    name: PostgreSQL, TimescaleDB and InfluxDB (real servers)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: ci-only-password
+          POSTGRES_DB: openscada
+        ports: ['127.0.0.1:5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s
+          --health-retries 20
+      timescale:
+        image: timescale/timescaledb:latest-pg16
+        env:
+          POSTGRES_PASSWORD: ci-only-password
+          POSTGRES_DB: openscada
+        ports: ['127.0.0.1:5433:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s
+          --health-retries 20
+      influxdb:
+        image: influxdb:2
+        env:
+          DOCKER_INFLUXDB_INIT_MODE: setup
+          DOCKER_INFLUXDB_INIT_USERNAME: admin
+          DOCKER_INFLUXDB_INIT_PASSWORD: ci-only-password
+          DOCKER_INFLUXDB_INIT_ORG: org
+          DOCKER_INFLUXDB_INIT_BUCKET: bucket
+          DOCKER_INFLUXDB_INIT_ADMIN_TOKEN: ci-only-token
+        ports: ['127.0.0.1:8086:8086']
+        options: >-
+          --health-cmd "influx ping" --health-interval 5s --health-timeout 5s --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - name: Database tests
+        run: pnpm exec vitest run packages/storage packages/cli/test/migrate plugins/integration-influxdb
+        env:
+          OPENSCADA_TEST_PG_URL: postgres://postgres:ci-only-password@127.0.0.1:5432/openscada
+          OPENSCADA_TEST_TIMESCALE_URL: postgres://postgres:ci-only-password@127.0.0.1:5433/openscada
+          OPENSCADA_TEST_INFLUX_URL: http://127.0.0.1:8086
+          OPENSCADA_TEST_INFLUX_TOKEN: ci-only-token

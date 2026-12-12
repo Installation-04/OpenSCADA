@@ -1,0 +1,32 @@
+schema: openscada/alarms/v1
+alarms:
+  - {
+      name: Test.High,
+      description: 'Level high',
+      type: limit,
+      tag: Test/Level,
+      condition: high,
+      limit: 50,
+      hysteresis: 2,
+      priority: high,
+      group: G,
+    }
+  - {
+      name: Test.Critical,
+      description: 'Level critical',
+      type: limit,
+      tag: Test/Level,
+      condition: high,
+      limit: 90,
+      priority: critical,
+      group: G,
+    }
+  - {
+      name: Test.Flag,
+      description: 'Flag set',
+      type: state,
+      tag: Test/Flag,
+      when: true,
+      priority: advisory,
+      ackRequired: false,
+    }

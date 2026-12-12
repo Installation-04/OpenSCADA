@@ -1,0 +1,47 @@
+# yaml-language-server: $schema=../../../packages/core/schemas/alarms.schema.json
+schema: openscada/alarms/v1
+alarms:
+  - name: Tank1.High
+    description: Tank 1 level high
+    type: limit
+    tag: Tank1/Level
+    condition: high
+    limit: 70
+    hysteresis: 2
+    onDelay: 1s
+    priority: high
+    group: Tank1
+  - name: Tank1.HighHigh
+    description: Tank 1 level high-high
+    type: limit
+    tag: Tank1/Level
+    condition: high
+    limit: 82
+    hysteresis: 2
+    priority: critical
+    group: Tank1
+    escalate:
+      - { after: 30s, target: supervisor }
+  - name: Conveyor1.Slow
+    description: Conveyor 1 slow
+    type: limit
+    tag: Conveyor1/Speed
+    condition: low
+    limit: 1.0
+    hysteresis: 0.02
+    priority: medium
+    group: Conveyor1
+  - name: Conveyor1.Stopped
+    description: Conveyor 1 stopped
+    type: state
+    tag: Conveyor1/Running
+    when: false
+    priority: low
+    group: Conveyor1
+  - name: Pump1.Stopped
+    description: Pump P1 stopped (information only)
+    type: state
+    tag: Pump1/Running
+    when: false
+    priority: advisory
+    ackRequired: false

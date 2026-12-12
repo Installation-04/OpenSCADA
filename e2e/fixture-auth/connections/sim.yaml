@@ -1,0 +1,7 @@
+schema: openscada/connection/v1
+name: sim
+driver: simulator
+options:
+  signals:
+    level: { kind: memory, initial: 0 }
+    flag: { kind: memory, initial: false }

@@ -1,0 +1,22 @@
+{
+  "name": "@openscada/driver-mitsubishi",
+  "version": "1.0.0-rc.1",
+  "description": "Mitsubishi MC protocol (3E binary frame) / SLMP driver for OpenSCADA",
+  "license": "Apache-2.0",
+  "type": "module",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "openscada-plugin.json"
+  ],
+  "dependencies": {
+    "@openscada/plugin-api": "workspace:*"
+  }
+}

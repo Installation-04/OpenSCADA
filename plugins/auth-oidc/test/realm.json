@@ -1,0 +1,66 @@
+{
+  "realm": "plant",
+  "enabled": true,
+  "sslRequired": "none",
+  "groups": [{ "name": "scada-admins" }, { "name": "scada-operators" }],
+  "users": [
+    {
+      "username": "alice",
+      "enabled": true,
+      "email": "alice@plant.test",
+      "emailVerified": true,
+      "firstName": "Alice",
+      "lastName": "Admin",
+      "credentials": [{ "type": "password", "value": "alice-pw", "temporary": false }],
+      "groups": ["/scada-admins"]
+    },
+    {
+      "username": "bob",
+      "enabled": true,
+      "email": "bob@plant.test",
+      "emailVerified": true,
+      "firstName": "Bob",
+      "lastName": "Operator",
+      "credentials": [{ "type": "password", "value": "bob-pw", "temporary": false }],
+      "groups": ["/scada-operators"]
+    },
+    {
+      "username": "carol",
+      "enabled": true,
+      "email": "carol@plant.test",
+      "emailVerified": true,
+      "firstName": "Carol",
+      "lastName": "NoGroup",
+      "credentials": [{ "type": "password", "value": "carol-pw", "temporary": false }]
+    }
+  ],
+  "clients": [
+    {
+      "clientId": "openscada",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "secret": "kc-client-secret",
+      "publicClient": false,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "redirectUris": [
+        "http://localhost:8080/api/v1/auth/oidc/kc/callback",
+        "http://localhost:8080/api/v1/auth/oidc/sso/callback"
+      ],
+      "protocolMappers": [
+        {
+          "name": "groups",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-group-membership-mapper",
+          "config": {
+            "claim.name": "groups",
+            "full.path": "false",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true"
+          }
+        }
+      ]
+    }
+  ]
+}

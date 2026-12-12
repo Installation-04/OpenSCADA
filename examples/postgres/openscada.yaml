@@ -1,0 +1,23 @@
+# yaml-language-server: $schema=../../packages/core/schemas/project.schema.json
+schema: openscada/project/v1
+name: PostgreSQL / TimescaleDB example
+description: >
+  A simulated process whose history, alarm journal and audit trail live in PostgreSQL
+  (TimescaleDB). Start the databases with `docker compose up -d` in this folder, then
+  `POSTGRES_PASSWORD=... openscada start examples/postgres`. Simulated data only.
+server:
+  host: 127.0.0.1
+  port: 8080
+
+storage:
+  driver: postgres
+  postgres:
+    host: 127.0.0.1
+    port: 5432
+    database: openscada
+    user: openscada
+    passwordEnv: POSTGRES_PASSWORD # the password never goes in a file
+    # ssl: verify-full          # for a remote server; caFile: certs/db-ca.pem
+    # schema: openscada         # default: public
+    timescale: true # history becomes a hypertable (the compose file uses the TimescaleDB image)
+  retention: { history: 365d, journal: 730d, audit: 730d }

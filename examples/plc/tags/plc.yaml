@@ -1,0 +1,44 @@
+# yaml-language-server: $schema=../../../packages/core/schemas/tags.schema.json
+schema: openscada/tags/v1
+tags:
+  - {
+      name: Siemens/Tank/Level,
+      connection: s7,
+      address: DB1.DBD0,
+      type: float32,
+      unit: '%',
+      scan: 1s,
+    }
+  - {
+      name: Siemens/Pump/Run,
+      connection: s7,
+      address: DB1.DBX4.0,
+      type: bool,
+      access: readwrite,
+      scan: 1s,
+    }
+  - {
+      name: Siemens/Pump/Setpoint,
+      connection: s7,
+      address: DB1.DBW6,
+      type: int16,
+      access: readwrite,
+      scan: 1s,
+    }
+  - {
+      name: Logix/Line/Speed,
+      connection: logix,
+      address: Line_Speed,
+      type: float32,
+      unit: m/min,
+      scan: 1s,
+    }
+  - { name: Logix/Line/Count, connection: logix, address: 'Counts[3]', type: int32, scan: 1s }
+  - {
+      name: Logix/Line/Start,
+      connection: logix,
+      address: Line_Start,
+      type: bool,
+      access: readwrite,
+      scan: 1s,
+    }

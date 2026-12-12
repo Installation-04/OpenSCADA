@@ -1,0 +1,49 @@
+{
+  "name": "@openscada/server",
+  "version": "1.0.0-rc.1",
+  "description": "OpenSCADA server: REST + WebSocket API and static WebUI",
+  "license": "Apache-2.0",
+  "type": "module",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "dependencies": {
+    "@fastify/static": "^8.0.0",
+    "@fastify/websocket": "^11.0.0",
+    "@openscada/core": "workspace:*",
+    "@openscada/driver-modbus": "workspace:*",
+    "@openscada/driver-mqtt": "workspace:*",
+    "@openscada/driver-opcua": "workspace:*",
+    "@openscada/auth-ldap": "workspace:*",
+    "@openscada/auth-oidc": "workspace:*",
+    "@openscada/integration-notify": "workspace:*",
+    "@openscada/driver-s7": "workspace:*",
+    "@openscada/driver-ethernetip": "workspace:*",
+    "@openscada/driver-mitsubishi": "workspace:*",
+    "@openscada/driver-omron": "workspace:*",
+    "@openscada/driver-bacnet": "workspace:*",
+    "@openscada/driver-dnp3": "workspace:*",
+    "@openscada/driver-iec104": "workspace:*",
+    "@openscada/driver-sparkplug": "workspace:*",
+    "@openscada/integration-influxdb": "workspace:*",
+    "@openscada/integration-mqtt": "workspace:*",
+    "@openscada/driver-simulator": "workspace:*",
+    "@openscada/plugin-api": "workspace:*",
+    "@openscada/protocol": "workspace:*",
+    "@openscada/storage": "workspace:*",
+    "fastify": "^5.0.0"
+  },
+  "devDependencies": {
+    "@types/ws": "^8.5.0",
+    "ws": "^8.18.0",
+    "modbus-serial": "^8.0.25"
+  }
+}

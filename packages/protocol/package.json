@@ -1,0 +1,21 @@
+{
+  "name": "@openscada/protocol",
+  "version": "1.0.0-rc.1",
+  "description": "Messages and DTOs shared by the OpenSCADA server and clients",
+  "license": "Apache-2.0",
+  "type": "module",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "dependencies": {
+    "@openscada/plugin-api": "workspace:*"
+  }
+}

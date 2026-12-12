@@ -1,0 +1,5 @@
+schema: openscada/project/v1
+name: E2E and integration fixture
+server: { host: 127.0.0.1, port: 8080 }
+auth: { mode: local }
+storage: { driver: sqlite }

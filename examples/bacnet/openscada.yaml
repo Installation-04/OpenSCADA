@@ -1,0 +1,10 @@
+# yaml-language-server: $schema=../../packages/core/schemas/project.schema.json
+schema: openscada/project/v1
+name: BACnet/IP example (experimental driver)
+description: >
+  Reads and writes a BACnet/IP device (controller, BMS gateway). The IP and object numbers are
+  placeholders: adapt them to your device. The driver is experimental, polls with ReadPropertyMultiple
+  (no COV) and was only tested against a software device. Not a safety system.
+server:
+  host: 127.0.0.1
+  port: 8080

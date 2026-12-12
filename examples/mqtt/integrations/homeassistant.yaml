@@ -1,0 +1,9 @@
+# yaml-language-server: $schema=../../../packages/core/schemas/integration.schema.json
+schema: openscada/integration/v1
+name: ha
+type: homeassistant
+description: MQTT Discovery for Home Assistant (read-only entities)
+options:
+  url: mqtt://127.0.0.1:1883
+  include: ['group:Tank1']
+  deviceName: Tank 1

@@ -1,0 +1,22 @@
+{
+  "name": "@openscada/cli",
+  "version": "1.0.0-rc.1",
+  "description": "OpenSCADA command line: validate and start a project",
+  "license": "Apache-2.0",
+  "type": "module",
+  "bin": {
+    "openscada": "dist/bin.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "dependencies": {
+    "@openscada/core": "workspace:*",
+    "@openscada/driver-modbus": "workspace:*",
+    "@openscada/driver-opcua": "workspace:*",
+    "@openscada/driver-simulator": "workspace:*",
+    "@openscada/plugin-api": "workspace:*",
+    "@openscada/server": "workspace:*",
+    "@openscada/storage": "workspace:*"
+  }
+}

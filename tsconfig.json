@@ -1,0 +1,60 @@
+{
+  "files": [],
+  "references": [
+    {
+      "path": "packages/plugin-api"
+    },
+    {
+      "path": "packages/protocol"
+    },
+    {
+      "path": "packages/core"
+    },
+    {
+      "path": "packages/storage"
+    },
+    {
+      "path": "plugins/driver-simulator"
+    },
+    {
+      "path": "plugins/driver-modbus"
+    },
+    {
+      "path": "plugins/driver-opcua"
+    },
+    {
+      "path": "plugins/driver-mqtt"
+    },
+    {
+      "path": "plugins/driver-sparkplug"
+    },
+    {
+      "path": "plugins/driver-s7"
+    },
+    {
+      "path": "plugins/driver-ethernetip"
+    },
+    { "path": "plugins/driver-mitsubishi" },
+    { "path": "plugins/driver-omron" },
+    { "path": "plugins/driver-bacnet" },
+    { "path": "plugins/driver-dnp3" },
+    {
+      "path": "plugins/driver-iec104"
+    },
+    { "path": "plugins/auth-ldap" },
+    { "path": "plugins/auth-oidc" },
+    { "path": "plugins/integration-notify" },
+    {
+      "path": "plugins/integration-mqtt"
+    },
+    {
+      "path": "plugins/integration-influxdb"
+    },
+    {
+      "path": "packages/server"
+    },
+    {
+      "path": "packages/cli"
+    }
+  ]
+}

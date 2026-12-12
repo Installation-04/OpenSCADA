@@ -1,0 +1,10 @@
+# yaml-language-server: $schema=../../packages/core/schemas/project.schema.json
+schema: openscada/project/v1
+name: DNP3 example (experimental driver)
+description: >
+  Reads and commands a DNP3 outstation (RTU, relay, recloser) over TCP. The IP, link addresses and
+  point indexes are placeholders: adapt them to your device. The driver is experimental and was only
+  tested against a software outstation of our own. Not a safety system.
+server:
+  host: 127.0.0.1
+  port: 8080

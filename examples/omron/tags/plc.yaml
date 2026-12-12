@@ -1,0 +1,23 @@
+# yaml-language-server: $schema=../../../packages/core/schemas/tags.schema.json
+schema: openscada/tags/v1
+tags:
+  # address: D100, CIO10, W5, H1, A100, E0_100, CIO10.05 (bit), D200:s20 (string) — see docs/en/drivers.md
+  - { name: Tank1/Level, connection: plc, address: D100, type: float32, unit: '%' }
+  - { name: Tank1/Temperature, connection: plc, address: D102, type: int16, unit: °C }
+  - { name: Pump1/Running, connection: plc, address: CIO10.00, type: bool }
+  - {
+      name: Pump1/Command,
+      connection: plc,
+      address: W5.00,
+      type: bool,
+      access: readwrite,
+      confirm: true,
+    }
+  - {
+      name: Tank1/Setpoint,
+      connection: plc,
+      address: D110,
+      type: int16,
+      access: readwrite,
+      writeRole: engineer,
+    }
