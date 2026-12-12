@@ -115,6 +115,9 @@ importers:
       '@openscada/driver-mqtt':
         specifier: workspace:*
         version: link:../../plugins/driver-mqtt
+      '@openscada/driver-omron':
+        specifier: workspace:*
+        version: link:../../plugins/driver-omron
       '@openscada/driver-opcua':
         specifier: workspace:*
         version: link:../../plugins/driver-opcua
@@ -276,6 +279,12 @@ importers:
       aedes:
         specifier: ^2.1.0
         version: 2.1.0
+
+  plugins/driver-omron:
+    dependencies:
+      '@openscada/plugin-api':
+        specifier: workspace:*
+        version: link:../../packages/plugin-api
 
   plugins/driver-opcua:
     dependencies:

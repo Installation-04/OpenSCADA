@@ -1,4 +1,4 @@
-# Drivers : Modbus, OPC UA, Siemens S7, EtherNet/IP, IEC 104 et Mitsubishi MC
+# Drivers : Modbus, OPC UA, Siemens S7, EtherNet/IP, IEC 104, Mitsubishi MC et Omron FINS
 
 Tous les drivers tournent **dans leur propre worker thread** par défaut (`isolation: worker`) : un plantage ou un driver bloqué ne peut pas faire tomber le serveur. Un modèle de projet commenté est dans [`examples/field-devices`](../../examples/field-devices). Les options sont validées au démarrage (`openscada validate`), avec le fichier, la ligne et l'option en cause.
 
@@ -107,6 +107,31 @@ options: { host: 192.168.0.20, slot: 0 } # route: false pour un Micro800
 **Non supporté** : messagerie connectée / Forward Open, E/S implicites, structures et UDT (sauf STRING), navigation des tags, MicroLogix/SLC/PLC-5 (PCCC).
 
 **Testé** uniquement contre des serveurs logiciels — python-snap7 (S7) et cpppo (EtherNet/IP) — et par comparaison octet par octet des trames avec le constructeur de requêtes de python-snap7; **aucun vrai matériel Siemens ou Rockwell**. Voir le [jalon 11](../milestones/11-industrial.md).
+
+## Omron FINS (`driver: omron-fins`) — expérimental
+
+```yaml
+schema: openscada/connection/v1
+name: plc
+driver: omron-fins
+options: { host: 192.168.250.1, transport: udp, destNode: 1, sourceNode: 20 }
+```
+
+| Option                    | Défaut      | Rôle                                                                                                                 |
+| ------------------------- | ----------- | -------------------------------------------------------------------------------------------------------------------- |
+| `host`, `port`            | – / 9600    | Port Ethernet ou unité Ethernet de l'automate                                                                        |
+| `transport`               | `udp`       | `udp` (FINS/UDP) ou `tcp` (FINS/TCP : l'automate attribue les numéros de nœud)                                       |
+| `destNode`, `sourceNode`  | voir →      | UDP : nœud de l'automate (par défaut le dernier octet de son IP) et le nôtre (à régler sur ce que l'automate attend) |
+| `destNetwork`, `destUnit` | 0 / 0       | Réseau et unité de destination                                                                                       |
+| `timeoutMs`, `retries`    | 2000 / 1    | Délai par tentative; les reprises ne valent que pour UDP                                                             |
+| `wordOrder`               | `low-first` | Valeurs 32/64 bits : mot de poids faible à l'adresse la plus basse (défaut Omron) ou `high-first`                    |
+| `maxGap`                  | 8           | Mots laissés inutilisés entre deux tags lus quand même en une requête                                                |
+
+**Adresses** : `D100` (DM), `CIO10`, `W5` (WR), `H1` (HR), `A100` (AR), `T3` / `C3` (valeur courante de temporisateur / compteur), `E0_100` (banque de mémoire étendue 0–F); un bit d'un mot : `CIO10.05`, `D100.3` (bits 0–15, **lecture et écriture** : la lecture prend le mot, l'écriture passe par la zone de bits); une chaîne : `D200:s20`. **Types** : `bool`, `int16`/`uint16`, `int32`/`uint32`, `float32`, `int64`/`float64`, `string`. Les tags voisins sont regroupés en une seule lecture (960 mots au plus par requête); si une lecture groupée échoue à cause d'une seule mauvaise adresse, les tags sont relus un à un et seul le fautif passe en `config_error`.
+
+**Non supporté** : zones forcées, bits de fin de temporisateur/compteur, lecture multiple de zones, données et états du contrôleur, marche/arrêt, horloge, mémoire fichier, routage FINS à travers plusieurs réseaux au-delà des champs réseau/nœud/unité de destination. Les écritures dépendent du mode de l'automate et des zones protégées (code de fin 0x21xx).
+
+**Testé** uniquement contre **notre propre** répondeur FINS (UDP et FINS/TCP) — il n'existe pas de serveur FINS open source indépendant — plus une **comparaison octet par octet des trames de requête avec le constructeur de trames du client Python indépendant `fins`**, et ce client qui lit et écrit par les deux transports contre notre répondeur. **Aucun automate Omron réel** : tailles de zones, adressage des compteurs, conventions de numéros de nœud et codes de fin d'un CPU/unité Ethernet donné ne sont pas vérifiés.
 
 ## Mitsubishi MELSEC — protocole MC / SLMP (`driver: mitsubishi-mc`) — expérimental
 

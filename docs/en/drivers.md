@@ -1,4 +1,4 @@
-# Drivers: Modbus, OPC UA, Siemens S7, EtherNet/IP, IEC 104 and Mitsubishi MC
+# Drivers: Modbus, OPC UA, Siemens S7, EtherNet/IP, IEC 104, Mitsubishi MC and Omron FINS
 
 All drivers run **in their own worker thread** by default (`isolation: worker`), so a crash or a blocked driver cannot take the server down. A project template with commented examples is in [`examples/field-devices`](../../examples/field-devices). Options are validated at start-up (`openscada validate`) with the file, line and option named.
 
@@ -107,6 +107,31 @@ options: { host: 192.168.0.20, slot: 0 } # route: false for Micro800
 **Not supported**: connected messaging / Forward Open, implicit I/O, user-defined structures and UDTs (other than STRING), tag browsing, MicroLogix/SLC/PLC-5 (PCCC).
 
 **Tested** only against software servers — python-snap7 (S7) and cpppo (EtherNet/IP) — plus byte-for-byte frame comparison with python-snap7's request builder; **no real Siemens or Rockwell hardware**. See [milestone 11](../milestones/11-industrial.md).
+
+## Omron FINS (`driver: omron-fins`) — experimental
+
+```yaml
+schema: openscada/connection/v1
+name: plc
+driver: omron-fins
+options: { host: 192.168.250.1, transport: udp, destNode: 1, sourceNode: 20 }
+```
+
+| Option                    | Default     | Meaning                                                                                               |
+| ------------------------- | ----------- | ----------------------------------------------------------------------------------------------------- |
+| `host`, `port`            | – / 9600    | PLC Ethernet port or unit                                                                             |
+| `transport`               | `udp`       | `udp` (FINS/UDP) or `tcp` (FINS/TCP: the PLC hands out the node numbers)                              |
+| `destNode`, `sourceNode`  | see →       | UDP: PLC node (defaults to the last byte of its IP) and our node (set it to the node the PLC expects) |
+| `destNetwork`, `destUnit` | 0 / 0       | Network and unit of the destination                                                                   |
+| `timeoutMs`, `retries`    | 2000 / 1    | Per-attempt timeout; retries only apply to UDP                                                        |
+| `wordOrder`               | `low-first` | 32/64-bit values: low word at the lower address (Omron default) or `high-first`                       |
+| `maxGap`                  | 8           | Words left unused between two tags still read in one request                                          |
+
+**Addresses**: `D100` (DM), `CIO10`, `W5` (WR), `H1` (HR), `A100` (AR), `T3` / `C3` (timer / counter present value), `E0_100` (extended memory bank 0–F); one bit of a word: `CIO10.05`, `D100.3` (bits 0–15, **readable and writable**: reads fetch the word, writes use the bit area); a string: `D200:s20`. **Types**: `bool`, `int16`/`uint16`, `int32`/`uint32`, `float32`, `int64`/`float64`, `string`. Neighbouring tags are merged into one read (at most 960 words per request); when a merged read fails on one wrong address the tags are retried one by one so only the bad one is `config_error`.
+
+**Not supported**: bit-forced areas, timer/counter completion flags, multiple memory area read, controller data/status, run/stop, clock, file memory, FINS gateway routing across several networks beyond the destination network/node/unit fields. Writes depend on the PLC mode and protected areas (end code 0x21xx).
+
+**Tested** against **our own** FINS responder (UDP and FINS/TCP) only — no independent open source FINS server exists — plus a **byte-for-byte comparison of the request frames with the independent `fins` Python client's** frame builder and that client reading and writing through both transports against our responder. **No real Omron PLC**: area sizes, counter addressing, node-number conventions and end codes of a given CPU/Ethernet unit are unverified.
 
 ## Mitsubishi MELSEC — MC protocol / SLMP (`driver: mitsubishi-mc`) — experimental
 

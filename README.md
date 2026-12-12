@@ -33,17 +33,17 @@ _Branche un automate en changeant un fichier. Construis ton écran sans toucher 
 
 ## 📦 Ce qui est livré
 
-| Domaine          | Contenu                                                                                                                   | Niveau                                        |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
-| **Drivers**      | Simulateur, Modbus TCP/RTU, OPC UA, MQTT, Sparkplug B (hôte), Siemens S7, EtherNet/IP (Logix), IEC 104, Mitsubishi MC     | `experimental`, testés contre des simulateurs |
-| **Tags**         | Types, unités, mise à l'échelle, bande morte, plages, groupes, tags calculés, import CSV (dont Studio 5000, expérimental) | testé                                         |
-| **Alarmes**      | États, acquittement, first-out, journal CSV, escalade, notifications (webhook, courriel, Telegram)                        | testé                                         |
-| **Stockage**     | SQLite, PostgreSQL, TimescaleDB, export InfluxDB 2, `migrate-data`, sauvegarde en ligne                                   | testé contre de vrais serveurs                |
-| **Intégrations** | Publication MQTT, Home Assistant (découverte MQTT), métriques Prometheus                                                  | MQTT et Prometheus réels                      |
-| **Identité**     | Comptes locaux et rôles, LDAP/LDAPS, OpenID Connect                                                                       | OpenLDAP et Keycloak réels                    |
-| **Déploiement**  | Image Docker (amd64/arm64), installateurs Windows (serveur, station, client Tauri 2)                                      | construits en CI; non signés                  |
+| Domaine          | Contenu                                                                                                                           | Niveau                                        |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
+| **Drivers**      | Simulateur, Modbus TCP/RTU, OPC UA, MQTT, Sparkplug B (hôte), Siemens S7, EtherNet/IP (Logix), IEC 104, Mitsubishi MC, Omron FINS | `experimental`, testés contre des simulateurs |
+| **Tags**         | Types, unités, mise à l'échelle, bande morte, plages, groupes, tags calculés, import CSV (dont Studio 5000, expérimental)         | testé                                         |
+| **Alarmes**      | États, acquittement, first-out, journal CSV, escalade, notifications (webhook, courriel, Telegram)                                | testé                                         |
+| **Stockage**     | SQLite, PostgreSQL, TimescaleDB, export InfluxDB 2, `migrate-data`, sauvegarde en ligne                                           | testé contre de vrais serveurs                |
+| **Intégrations** | Publication MQTT, Home Assistant (découverte MQTT), métriques Prometheus                                                          | MQTT et Prometheus réels                      |
+| **Identité**     | Comptes locaux et rôles, LDAP/LDAPS, OpenID Connect                                                                               | OpenLDAP et Keycloak réels                    |
+| **Déploiement**  | Image Docker (amd64/arm64), installateurs Windows (serveur, station, client Tauri 2)                                              | construits en CI; non signés                  |
 
-**Pas livré** : drivers Omron FINS, BACnet/IP et DNP3; Node-RED, Kafka, nuages, Grafana; MySQL/MariaDB, SQL Server, Oracle; SAML, RADIUS; mises à jour automatiques. Voir la [validation](docs/fr/validation.md).
+**Pas livré** : drivers BACnet/IP et DNP3; Node-RED, Kafka, nuages, Grafana; MySQL/MariaDB, SQL Server, Oracle; SAML, RADIUS; mises à jour automatiques. Voir la [validation](docs/fr/validation.md).
 
 ## 🚀 Démarrage rapide
 

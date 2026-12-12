@@ -71,7 +71,7 @@ jobs:
           OPENSCADA_TEST_MQTT_URL: mqtt://127.0.0.1:1883
 
   plc-servers:
-    name: S7, EtherNet/IP, IEC 104 and MC protocol against independent software
+    name: S7, EtherNet/IP, IEC 104, MC and FINS against independent software
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -83,13 +83,14 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: pip install python-snap7 cpppo c104 pymcprotocol
+      - run: pip install python-snap7 cpppo c104 pymcprotocol fins==1.0.5
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
       - name: Driver tests with the Snap7, cpppo and lib60870 (c104) servers
-        run: pnpm exec vitest run plugins/driver-s7 plugins/driver-ethernetip plugins/driver-iec104 plugins/driver-mitsubishi packages/server/test/iec104.test.ts
+        run: pnpm exec vitest run plugins/driver-s7 plugins/driver-ethernetip plugins/driver-iec104 plugins/driver-mitsubishi plugins/driver-omron packages/server/test/iec104.test.ts
         env:
           OPENSCADA_TEST_PYMC_PYTHON: python
+          OPENSCADA_TEST_FINS_PYTHON: python
           OPENSCADA_TEST_SNAP7_PYTHON: python
           OPENSCADA_TEST_CPPPO_PYTHON: python
           OPENSCADA_TEST_C104_PYTHON: python

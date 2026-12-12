@@ -2,7 +2,7 @@
 
 **Est-ce utilisable aujourd'hui ?** C'est une version candidate (1.0.0-rc.1). Pour essayer, évaluer et préparer un projet, oui. Pour un vrai procédé, seulement après tes propres essais de réception : **aucun driver n'a été validé sur du vrai matériel**. Voir [Validation](Validation).
 
-**Quels automates sont supportés ?** Modbus TCP/RTU, OPC UA, Siemens S7, EtherNet/IP (Logix), IEC 104, Mitsubishi MC/SLMP, MQTT et Sparkplug B, tous `experimental`. Omron FINS, BACnet/IP et DNP3 ne sont pas construits. Voir [Drivers](Drivers).
+**Quels automates sont supportés ?** Modbus TCP/RTU, OPC UA, Siemens S7, EtherNet/IP (Logix), IEC 104, Mitsubishi MC/SLMP, Omron FINS, MQTT et Sparkplug B, tous `experimental`. Omron BACnet/IP et DNP3 ne sont pas construits. Voir [Drivers](Drivers).
 
 **Est-ce un système de sécurité ?** Non. OpenSCADA n'est ni un système de sécurité fonctionnelle ni un arrêt d'urgence. Voir [Sécurité](Securite).
 

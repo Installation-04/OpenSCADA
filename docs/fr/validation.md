@@ -18,18 +18,19 @@ OpenSCADA 1.0.0-rc.1 est une **version candidate**. Cette page est le seul endro
 
 ## Drivers
 
-| Driver                      | Testé contre                                                         | Niveau                 | Guide                            |
-| --------------------------- | -------------------------------------------------------------------- | ---------------------- | -------------------------------- |
-| Simulateur                  | lui-même (générateurs déterministes)                                 | Simulé / unitaire      | [démarrage](demarrage-rapide.md) |
-| Modbus TCP                  | serveur `modbus-serial` (implémentation indépendante)                | Simulateur indép.      | [drivers](drivers.md)            |
-| Modbus RTU                  | passerelle série scriptée sur TCP; exemples publiés de CRC           | Simulé / unitaire      | [drivers](drivers.md)            |
-| OPC UA                      | serveur node-opcua (abonnements, sécurité `Basic256Sha256`)          | Simulateur indép.      | [drivers](drivers.md)            |
-| MQTT, Sparkplug B (hôte)    | courtier en processus et vrai Mosquitto; `sparkplug_b.proto` de Tahu | Vrai service           | [mqtt](mqtt.md)                  |
-| Siemens S7                  | serveur python-snap7                                                 | Simulateur indép.      | [drivers](drivers.md)            |
-| EtherNet/IP (Logix)         | serveur cpppo                                                        | Simulateur indép.      | [drivers](drivers.md)            |
-| IEC 60870-5-104             | serveur lib60870-C (via c104)                                        | Simulateur indép.      | [drivers](drivers.md)            |
-| Mitsubishi MC / SLMP        | Répondeur maison; trames identiques à `pymcprotocol`                 | Sim. maison / unitaire | [drivers](drivers.md)            |
-| Omron FINS, BACnet/IP, DNP3 | –                                                                    | **Pas construit**      | –                                |
+| Driver                   | Testé contre                                                         | Niveau                 | Guide                            |
+| ------------------------ | -------------------------------------------------------------------- | ---------------------- | -------------------------------- |
+| Simulateur               | lui-même (générateurs déterministes)                                 | Simulé / unitaire      | [démarrage](demarrage-rapide.md) |
+| Modbus TCP               | serveur `modbus-serial` (implémentation indépendante)                | Simulateur indép.      | [drivers](drivers.md)            |
+| Modbus RTU               | passerelle série scriptée sur TCP; exemples publiés de CRC           | Simulé / unitaire      | [drivers](drivers.md)            |
+| OPC UA                   | serveur node-opcua (abonnements, sécurité `Basic256Sha256`)          | Simulateur indép.      | [drivers](drivers.md)            |
+| MQTT, Sparkplug B (hôte) | courtier en processus et vrai Mosquitto; `sparkplug_b.proto` de Tahu | Vrai service           | [mqtt](mqtt.md)                  |
+| Siemens S7               | serveur python-snap7                                                 | Simulateur indép.      | [drivers](drivers.md)            |
+| EtherNet/IP (Logix)      | serveur cpppo                                                        | Simulateur indép.      | [drivers](drivers.md)            |
+| IEC 60870-5-104          | serveur lib60870-C (via c104)                                        | Simulateur indép.      | [drivers](drivers.md)            |
+| Mitsubishi MC / SLMP     | Répondeur maison; trames identiques à `pymcprotocol`                 | Sim. maison / unitaire | [drivers](drivers.md)            |
+| Omron FINS               | Répondeur maison (UDP + TCP); trames identiques au client `fins`     | Sim. maison / unitaire | [drivers](drivers.md)            |
+| BACnet/IP, DNP3          | –                                                                    | **Pas construit**      | –                                |
 
 ## Stockage et intégrations
 

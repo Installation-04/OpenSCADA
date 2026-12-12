@@ -15,7 +15,7 @@
     "test": "vitest run",
     "lint": "eslint . && prettier --check .",
     "format": "prettier --write .",
-    "validate:demo": "node packages/cli/dist/bin.js validate examples/demo && node packages/cli/dist/bin.js validate examples/field-devices && node packages/cli/dist/bin.js validate examples/docker && node packages/cli/dist/bin.js validate examples/mqtt && node packages/cli/dist/bin.js validate examples/postgres && node packages/cli/dist/bin.js validate examples/plc && node packages/cli/dist/bin.js validate examples/notifications && node packages/cli/dist/bin.js validate examples/identity && node packages/cli/dist/bin.js validate examples/iec104 && node packages/cli/dist/bin.js validate examples/mitsubishi",
+    "validate:demo": "node packages/cli/dist/bin.js validate examples/demo && node packages/cli/dist/bin.js validate examples/field-devices && node packages/cli/dist/bin.js validate examples/docker && node packages/cli/dist/bin.js validate examples/mqtt && node packages/cli/dist/bin.js validate examples/postgres && node packages/cli/dist/bin.js validate examples/plc && node packages/cli/dist/bin.js validate examples/notifications && node packages/cli/dist/bin.js validate examples/identity && node packages/cli/dist/bin.js validate examples/iec104 && node packages/cli/dist/bin.js validate examples/mitsubishi && node packages/cli/dist/bin.js validate examples/omron",
     "docs:check": "node scripts/check-docs.mjs && node scripts/gen-config-reference.mjs --check && node scripts/set-version.mjs --check",
     "docs:gen": "node scripts/gen-config-reference.mjs",
     "demo": "pnpm build && node packages/cli/dist/bin.js start examples/demo",

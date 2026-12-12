@@ -1,0 +1,11 @@
+# yaml-language-server: $schema=../../../packages/core/schemas/connection.schema.json
+schema: openscada/connection/v1
+name: plc
+driver: omron-fins
+description: CJ2/CP1 PLC, built-in Ethernet port, FINS/UDP on port 9600
+options:
+  host: 192.168.250.1
+  transport: udp # tcp: FINS/TCP, the PLC hands out the node numbers
+  destNode: 1 # PLC node (defaults to the last byte of the IP with UDP)
+  sourceNode: 20 # our node (UDP: the last byte of our IP unless the PLC auto-assigns)
+  # wordOrder: low-first # 32-bit values, low word at the lower address (Omron default)
