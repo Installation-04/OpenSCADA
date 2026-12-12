@@ -87,6 +87,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
       - name: Start Apache Kafka
+        timeout-minutes: 5
         run: plugins/integration-kafka/test/kafka-up.sh
       - name: Install Node-RED (independent HTTP endpoint for the webhook test)
         run: npm install --prefix "$RUNNER_TEMP/nodered" node-red --no-audit --no-fund
