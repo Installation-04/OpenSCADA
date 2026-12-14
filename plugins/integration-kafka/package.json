@@ -1,0 +1,26 @@
+{
+  "name": "@openscada/integration-kafka",
+  "version": "1.0.0-rc.1",
+  "description": "Apache Kafka export for OpenSCADA: tag changes and alarm events as JSON messages",
+  "license": "Apache-2.0",
+  "type": "module",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "openscada-plugin.json"
+  ],
+  "dependencies": {
+    "@openscada/plugin-api": "workspace:*",
+    "kafkajs": "^2.2.4"
+  },
+  "devDependencies": {
+    "@openscada/core": "workspace:*"
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "name": "@openscada/driver-modbus",
+  "version": "1.0.0-rc.1",
+  "description": "Modbus TCP and Modbus RTU (serial or RTU-over-TCP) driver for OpenSCADA",
+  "license": "Apache-2.0",
+  "type": "module",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "openscada-plugin.json"
+  ],
+  "dependencies": {
+    "@openscada/plugin-api": "workspace:*"
+  },
+  "optionalDependencies": {
+    "serialport": "^13.0.0"
+  },
+  "devDependencies": {
+    "modbus-serial": "^8.0.25"
+  }
+}

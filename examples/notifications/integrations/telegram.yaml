@@ -1,0 +1,11 @@
+# yaml-language-server: $schema=../../../packages/core/schemas/integration.schema.json
+schema: openscada/integration/v1
+name: telegram
+type: notify-telegram
+enabled: false
+description: Telegram chat of the manager, for the last escalation step only
+options:
+  tokenEnv: TELEGRAM_BOT_TOKEN # export TELEGRAM_BOT_TOKEN=123456:ABC…
+  chatId: -1001234567890
+  events: [escalate]
+  targets: [manager]

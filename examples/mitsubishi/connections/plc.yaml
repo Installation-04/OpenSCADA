@@ -1,0 +1,9 @@
+# yaml-language-server: $schema=../../../packages/core/schemas/connection.schema.json
+schema: openscada/connection/v1
+name: plc
+driver: mitsubishi-mc
+description: MELSEC PLC, built-in Ethernet port or module configured for MC protocol, binary, TCP
+options:
+  host: 192.168.0.10
+  port: 5007 # the port chosen in GX Works (Open settings)
+  series: q # q: Q/L/iQ-F style 3-byte addresses; iqr: iQ-R 4-byte addresses

@@ -1,0 +1,14 @@
+# Throw-away MariaDB for the example (loopback only). Put the passwords in a .env file:
+#   MARIADB_PASSWORD=...   MARIADB_ROOT_PASSWORD=...
+services:
+  mariadb:
+    image: mariadb:11
+    environment:
+      MARIADB_DATABASE: openscada
+      MARIADB_USER: openscada
+      MARIADB_PASSWORD: ${MARIADB_PASSWORD:?set MARIADB_PASSWORD in .env}
+      MARIADB_ROOT_PASSWORD: ${MARIADB_ROOT_PASSWORD:?set MARIADB_ROOT_PASSWORD in .env}
+    ports: ['127.0.0.1:3306:3306']
+    volumes: ['mariadbdata:/var/lib/mysql']
+volumes:
+  mariadbdata:

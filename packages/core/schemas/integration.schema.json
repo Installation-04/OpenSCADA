@@ -1,0 +1,15 @@
+{
+  "$id": "https://openscada.dev/schemas/integration.json",
+  "title": "OpenSCADA integration (integrations/*.yaml)",
+  "type": "object",
+  "required": ["schema", "name", "type"],
+  "additionalProperties": false,
+  "properties": {
+    "schema": { "const": "openscada/integration/v1" },
+    "name": { "$ref": "common.json#/$defs/name" },
+    "type": { "type": "string", "minLength": 1 },
+    "enabled": { "type": "boolean", "default": true },
+    "description": { "type": "string" },
+    "options": { "type": "object" }
+  }
+}

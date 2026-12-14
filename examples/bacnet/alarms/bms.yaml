@@ -1,0 +1,12 @@
+# yaml-language-server: $schema=../../../packages/core/schemas/alarms.schema.json
+schema: openscada/alarms/v1
+alarms:
+  - {
+      name: Room1.HighTemp,
+      type: limit,
+      tag: Room1/Temperature,
+      condition: high,
+      limit: 28,
+      priority: medium,
+      description: Room 1 too warm,
+    }

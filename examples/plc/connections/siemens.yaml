@@ -1,0 +1,9 @@
+# yaml-language-server: $schema=../../../packages/core/schemas/connection.schema.json
+schema: openscada/connection/v1
+name: s7
+driver: s7
+description: S7-300/400/1200/1500 (PUT/GET enabled, optimized block access disabled)
+options:
+  host: 192.168.0.10
+  rack: 0
+  slot: 1

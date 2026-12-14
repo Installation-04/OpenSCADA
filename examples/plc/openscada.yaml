@@ -1,0 +1,10 @@
+# yaml-language-server: $schema=../../packages/core/schemas/project.schema.json
+schema: openscada/project/v1
+name: PLC example — Siemens S7 and Rockwell Logix (experimental drivers)
+description: >
+  Reads and writes tags on a Siemens S7 PLC and on a Rockwell Logix controller. Addresses and IPs
+  are placeholders: adapt them to your PLC. The drivers are experimental and were only tested
+  against software servers. Not a safety system.
+server:
+  host: 127.0.0.1
+  port: 8080

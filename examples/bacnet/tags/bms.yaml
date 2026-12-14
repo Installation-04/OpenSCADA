@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../packages/core/schemas/tags.schema.json
+schema: openscada/tags/v1
+tags:
+  # address: AI1, AV2, BV3, MSV4, analog-input,1, AV2.description, AO5@10 — see docs/en/drivers.md
+  - { name: Room1/Temperature, connection: bms, address: AI1, type: float32, unit: °C }
+  - {
+      name: Room1/Setpoint,
+      connection: bms,
+      address: AV2,
+      type: float32,
+      unit: °C,
+      access: readwrite,
+      writeRole: engineer,
+    }
+  - { name: Fan1/Running, connection: bms, address: BI3, type: bool }
+  - {
+      name: Fan1/Command,
+      connection: bms,
+      address: BO4@10,
+      type: bool,
+      access: readwrite,
+      confirm: true,
+    }
+  - { name: Room1/Mode, connection: bms, address: MSV5, type: uint16, access: readwrite }

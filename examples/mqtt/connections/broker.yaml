@@ -1,0 +1,9 @@
+# yaml-language-server: $schema=../../../packages/core/schemas/connection.schema.json
+schema: openscada/connection/v1
+name: broker
+driver: mqtt
+description: Plain MQTT topics as tags (JSON payloads are read with #path)
+options:
+  url: mqtt://127.0.0.1:1883
+  # username: scada
+  # passwordEnv: MQTT_PASSWORD   # the password never goes in a file

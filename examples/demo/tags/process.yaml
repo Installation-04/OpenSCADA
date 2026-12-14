@@ -1,0 +1,69 @@
+# yaml-language-server: $schema=../../../packages/core/schemas/tags.schema.json
+schema: openscada/tags/v1
+tags:
+  - name: Tank1/Level
+    connection: sim
+    address: tank1.level
+    type: float32
+    unit: '%'
+    scan: 500ms
+    range: { min: 0, max: 100 }
+    groups: [Tank1]
+    description: Tank 1 level
+    history: { mode: interval, every: 2s }
+  - name: Tank1/Inflow
+    connection: sim
+    address: tank1.inflow
+    type: float32
+    unit: m3/h
+    scan: 1s
+    deadband: { abs: 0.2 }
+    groups: [Tank1]
+    history: true
+  - name: Tank1/Setpoint
+    connection: sim
+    address: tank1.setpoint
+    type: float32
+    unit: '%'
+    access: readwrite
+    range: { min: 0, max: 100 }
+    scan: 1s
+    groups: [Tank1]
+  - name: Pump1/Running
+    connection: sim
+    address: pump1.run
+    type: bool
+    scan: 500ms
+    groups: [Pump1]
+    history: true
+  - name: Conveyor1/Running
+    connection: sim
+    address: conv1.run
+    type: bool
+    scan: 500ms
+    groups: [Conveyor1]
+  - name: Conveyor1/Speed
+    connection: sim
+    address: conv1.speed_mm_s
+    type: uint16 # raw wire type; the published value is scaled to m/s
+    scaling: { rawMin: 0, rawMax: 1000, engMin: 0, engMax: 1 }
+    unit: m/s
+    scan: 1s
+    groups: [Conveyor1]
+    history: { mode: interval, every: 2s }
+  - name: Conveyor1/Count
+    connection: sim
+    address: conv1.count
+    type: uint32
+    scan: 1s
+    groups: [Conveyor1]
+  # Calculated tags
+  - name: Tank1/Volume
+    type: float64
+    unit: m3
+    expression: '{Tank1/Level} * 0.5'
+    groups: [Tank1]
+  - name: Tank1/Filling
+    type: bool
+    expression: '{Pump1/Running} and {Tank1/Level} < 100'
+    groups: [Tank1]

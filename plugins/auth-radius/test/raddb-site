@@ -1,0 +1,17 @@
+# Minimal IPv4-only site for the tests (the default site also listens on IPv6, which some hosts lack)
+server default {
+    listen {
+        type = auth
+        ipaddr = *
+        port = 1812
+    }
+    authorize {
+        files
+        pap
+    }
+    authenticate {
+        Auth-Type PAP {
+            pap
+        }
+    }
+}

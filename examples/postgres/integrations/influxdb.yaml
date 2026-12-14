@@ -1,0 +1,11 @@
+# yaml-language-server: $schema=../../../packages/core/schemas/integration.schema.json
+schema: openscada/integration/v1
+name: influx
+type: influxdb
+enabled: false # set true and export INFLUX_TOKEN to also stream samples to InfluxDB 2
+description: Streams tag changes to InfluxDB 2 (line protocol); history queries still use PostgreSQL
+options:
+  url: http://127.0.0.1:8086
+  org: plant
+  bucket: openscada
+  tokenEnv: INFLUX_TOKEN

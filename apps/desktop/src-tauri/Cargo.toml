@@ -1,0 +1,20 @@
+[package]
+name = "openscada-client"
+version = "1.0.0-rc.1"
+description = "OpenSCADA desktop client: a window onto an OpenSCADA server (no process logic inside)"
+license = "Apache-2.0"
+edition = "2021"
+rust-version = "1.77"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = true
+panic = "abort"

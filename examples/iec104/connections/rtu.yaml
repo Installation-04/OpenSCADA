@@ -1,0 +1,11 @@
+# yaml-language-server: $schema=../../../packages/core/schemas/connection.schema.json
+schema: openscada/connection/v1
+name: rtu
+driver: iec104
+description: Outstation with common address 1 (the driver interrogates it on connect, then every 10 minutes)
+options:
+  host: 192.168.0.30
+  port: 2404
+  commonAddresses: [1]
+  interrogationPeriodS: 600
+  # selectBeforeOperate: true   # when the outstation requires select-before-execute

@@ -1,0 +1,23 @@
+# yaml-language-server: $schema=../../../packages/core/schemas/tags.schema.json
+schema: openscada/tags/v1
+tags:
+  # Plain MQTT: {"temperature": 18.2, "humidity": 55} published on sensors/outdoor
+  - {
+      name: Outdoor/Temperature,
+      connection: broker,
+      address: 'sensors/outdoor#temperature',
+      type: float32,
+      unit: °C,
+      scan: 1s,
+      groups: [Field],
+    }
+  # Sparkplug B: edge node "Line1", device "Mixer", metric "Motor/Speed"
+  - {
+      name: Mixer/Speed,
+      connection: edge,
+      address: 'Line1/Mixer::Motor/Speed',
+      type: float32,
+      unit: rpm,
+      scan: 1s,
+      groups: [Field],
+    }

@@ -1,0 +1,25 @@
+# yaml-language-server: $schema=../../../packages/core/schemas/tags.schema.json
+schema: openscada/tags/v1
+tags:
+  # address: IOA[@CA][>COMMAND_IOA][:command]  — see docs/en/drivers.md
+  - {
+      name: Feeder1/Breaker,
+      connection: rtu,
+      address: '100>400:sc',
+      type: bool,
+      access: readwrite,
+      confirm: true,
+      description: 'Double-point position read at 100, single command at 400',
+    }
+  - { name: Feeder1/Voltage, connection: rtu, address: '202', type: float32, unit: kV }
+  - { name: Feeder1/Current, connection: rtu, address: '201', type: int16, unit: A }
+  - { name: Feeder1/TapPosition, connection: rtu, address: '203', type: int16 }
+  - {
+      name: Feeder1/VoltageSetpoint,
+      connection: rtu,
+      address: '210>410:nc',
+      type: float32,
+      unit: kV,
+      access: readwrite,
+      writeRole: engineer,
+    }

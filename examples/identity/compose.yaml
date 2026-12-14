@@ -1,0 +1,13 @@
+# A throw-away Keycloak with the realm "plant" for trying the single sign-on login (NOT for production).
+# Users: alice / alice-pw (scada-admins), bob / bob-pw (scada-operators). Client: openscada / kc-client-secret.
+# The client's redirect URI is http://localhost:8080/api/v1/auth/oidc/kc/callback: for this example
+# (provider name "sso") add .../oidc/sso/callback to the client in the Keycloak console.
+services:
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.0
+    command: start-dev --import-realm
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: admin
+    ports: ['127.0.0.1:8180:8080']
+    volumes: ['../../plugins/auth-oidc/test/realm.json:/opt/keycloak/data/import/realm.json:ro']

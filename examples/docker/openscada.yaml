@@ -1,0 +1,21 @@
+# yaml-language-server: $schema=../../packages/core/schemas/project.schema.json
+schema: openscada/project/v1
+name: Docker example — simulated process behind a TLS reverse proxy
+description: Login enabled; meant to run with docker/compose.yaml. Simulated, no hardware.
+server:
+  host: 127.0.0.1 # overridden by OPENSCADA_HOST=0.0.0.0 in the container
+  port: 8080
+  # The proxy terminates TLS and sits on a private Docker network: trust its forwarded headers
+  # (client address for the audit trail and login throttling). Narrow this to your proxy.
+  trustProxy: ['10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16']
+
+auth:
+  mode: local
+  secureCookies: true # TLS is terminated by the proxy; cookies are Secure/__Host-
+  # The first administrator is created from OPENSCADA_ADMIN_USER / OPENSCADA_ADMIN_PASSWORD
+  # (see docker/compose.yaml). Remove the variable once the account exists.
+
+storage:
+  driver: sqlite
+  path: data/openscada.db # stored in the /data volume (OPENSCADA_DATA_DIR)
+  retention: { history: 30d, journal: 365d, audit: 730d }

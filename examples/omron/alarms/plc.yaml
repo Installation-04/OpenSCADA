@@ -1,0 +1,12 @@
+# yaml-language-server: $schema=../../../packages/core/schemas/alarms.schema.json
+schema: openscada/alarms/v1
+alarms:
+  - {
+      name: Tank1.High,
+      type: limit,
+      tag: Tank1/Level,
+      condition: high,
+      limit: 90,
+      priority: high,
+      description: Tank 1 high level,
+    }

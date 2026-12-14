@@ -1,0 +1,69 @@
+{
+  "schema": "openscada/screen/v1",
+  "name": "main",
+  "title": "Auth fixture",
+  "width": 1000,
+  "height": 600,
+  "widgets": [
+    {
+      "id": "lvl",
+      "type": "value",
+      "x": 20,
+      "y": 20,
+      "w": 260,
+      "h": 70,
+      "props": { "tag": "Test/Level", "label": "Level" }
+    },
+    {
+      "id": "sp",
+      "type": "setpoint",
+      "x": 300,
+      "y": 20,
+      "w": 260,
+      "h": 110,
+      "props": { "tag": "Test/Level", "label": "Level setpoint" }
+    },
+    {
+      "id": "eng",
+      "type": "setpoint",
+      "x": 580,
+      "y": 20,
+      "w": 260,
+      "h": 110,
+      "props": { "tag": "Test/EngOnly", "label": "Engineer setpoint" }
+    },
+    {
+      "id": "on",
+      "type": "button",
+      "x": 20,
+      "y": 150,
+      "w": 200,
+      "h": 50,
+      "props": {
+        "tag": "Test/Critical",
+        "value": true,
+        "label": "Start critical",
+        "confirmText": "start the critical process"
+      }
+    },
+    {
+      "id": "off",
+      "type": "button",
+      "x": 240,
+      "y": 150,
+      "w": 200,
+      "h": 50,
+      "props": { "tag": "Test/Critical", "value": false, "label": "Stop critical" }
+    },
+    {
+      "id": "crit",
+      "type": "indicator",
+      "x": 460,
+      "y": 150,
+      "w": 240,
+      "h": 50,
+      "props": { "tag": "Test/Critical", "label": "Critical process" }
+    },
+    { "id": "alarms", "type": "alarmTable", "x": 20, "y": 230, "w": 960, "h": 300, "props": {} }
+  ]
+}

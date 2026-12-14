@@ -1,0 +1,40 @@
+schema: openscada/tags/v1
+tags:
+  # Modbus: holding:<n> (0-based), input:<n>, coil:<n>, discrete:<n>, or classic 40001 notation
+  - { name: Meter/Voltage, connection: meter, address: 'input:0', type: float32, unit: V, scan: 1s }
+  - {
+      name: Meter/Power,
+      connection: meter,
+      address: 'input:12:CDAB',
+      type: float32,
+      unit: kW,
+      scan: 1s,
+    }
+  - { name: Meter/Alarm, connection: meter, address: 'holding:100.3', type: bool, scan: 1s }
+  - {
+      name: Vfd/Setpoint,
+      connection: vfd,
+      address: 'holding:2000',
+      type: uint16,
+      unit: Hz,
+      access: readwrite,
+      scan: 500ms,
+      range: { min: 0, max: 60 },
+    }
+  # OPC UA: the address is a NodeId (use `openscada browse` to find them)
+  - {
+      name: Plc/Tank/Level,
+      connection: plc,
+      address: 'ns=2;s=Tank.Level',
+      type: float64,
+      unit: '%',
+      scan: 500ms,
+    }
+  - {
+      name: Plc/Pump/Run,
+      connection: plc,
+      address: 'ns=2;s=Pump.Run',
+      type: bool,
+      access: readwrite,
+      scan: 500ms,
+    }

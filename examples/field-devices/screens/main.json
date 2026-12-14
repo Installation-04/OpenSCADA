@@ -1,0 +1,27 @@
+{
+  "schema": "openscada/screen/v1",
+  "name": "main",
+  "title": "Field devices",
+  "width": 600,
+  "height": 200,
+  "widgets": [
+    {
+      "id": "v",
+      "type": "value",
+      "x": 20,
+      "y": 20,
+      "w": 200,
+      "h": 60,
+      "props": { "tag": "Meter/Voltage", "label": "Voltage" }
+    },
+    {
+      "id": "l",
+      "type": "value",
+      "x": 240,
+      "y": 20,
+      "w": 200,
+      "h": 60,
+      "props": { "tag": "Plc/Tank/Level", "label": "Tank level" }
+    }
+  ]
+}

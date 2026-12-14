@@ -1,0 +1,118 @@
+:root {
+  color-scheme: light dark;
+  --bg: #eceff1;
+  --fg: #263238;
+  --card: #fff;
+  --line: #b0bec5;
+  --accent: #455a64;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #263238;
+    --fg: #eceff1;
+    --card: #37474f;
+    --line: #546e7a;
+    --accent: #90a4ae;
+  }
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  font:
+    15px/1.4 'Segoe UI',
+    system-ui,
+    sans-serif;
+  background: var(--bg);
+  color: var(--fg);
+}
+main {
+  max-width: 36rem;
+  margin: 3rem auto;
+  padding: 0 1rem;
+}
+h1 {
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+h2 {
+  font-size: 1rem;
+  margin: 1.5rem 0 0.5rem;
+}
+ul {
+  list-style: none;
+  padding: 0;
+  margin: 1rem 0;
+}
+li {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 0.5rem 0.75rem;
+  margin-bottom: 0.5rem;
+}
+li .info {
+  flex: 1;
+  min-width: 0;
+}
+li .info b,
+li .info small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+li small {
+  opacity: 0.75;
+}
+button {
+  font: inherit;
+  padding: 0.35rem 0.8rem;
+  border: 1px solid var(--accent);
+  border-radius: 4px;
+  background: var(--accent);
+  color: var(--bg);
+  cursor: pointer;
+}
+button.secondary {
+  background: transparent;
+  color: var(--fg);
+  border-color: var(--line);
+}
+form label {
+  display: block;
+  margin-bottom: 0.5rem;
+}
+form label span {
+  display: block;
+  font-size: 0.85rem;
+  opacity: 0.8;
+}
+input {
+  width: 100%;
+  font: inherit;
+  padding: 0.35rem 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--card);
+  color: var(--fg);
+}
+#status {
+  min-height: 1.4em;
+}
+#status.error {
+  color: #c62828;
+}
+@media (prefers-color-scheme: dark) {
+  #status.error {
+    color: #ef9a9a;
+  }
+}
+.hint {
+  font-size: 0.85rem;
+  opacity: 0.75;
+}

@@ -1,0 +1,10 @@
+# yaml-language-server: $schema=../../../packages/core/schemas/connection.schema.json
+schema: openscada/connection/v1
+name: bms
+driver: bacnet-ip
+description: One BACnet/IP controller, addressed by IP (no discovery)
+options:
+  host: 192.168.1.50
+  port: 47808
+  deviceInstance: 1234 # optional: checked when connecting
+  # writePriority: 8    # priority sent with writes; default: the device's own (16)

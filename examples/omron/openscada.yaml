@@ -1,0 +1,10 @@
+# yaml-language-server: $schema=../../packages/core/schemas/project.schema.json
+schema: openscada/project/v1
+name: Omron FINS example (experimental driver)
+description: >
+  Reads and writes an Omron CS/CJ/CP-series PLC with FINS over UDP or TCP. The IP, node numbers and
+  addresses are placeholders: adapt them to your PLC. The driver is experimental and was only tested
+  against software responders. Not a safety system.
+server:
+  host: 127.0.0.1
+  port: 8080

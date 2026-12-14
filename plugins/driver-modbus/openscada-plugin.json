@@ -1,0 +1,7 @@
+{
+  "id": "@openscada/driver-modbus",
+  "version": "1.0.0-rc.1",
+  "apiVersion": 1,
+  "kind": "driver",
+  "main": "dist/index.js"
+}

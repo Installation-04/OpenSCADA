@@ -1,0 +1,28 @@
+{
+  "schema": "openscada/screen/v1",
+  "name": "main",
+  "title": "Fixture",
+  "width": 1000,
+  "height": 500,
+  "widgets": [
+    {
+      "id": "v",
+      "type": "value",
+      "x": 20,
+      "y": 20,
+      "w": 300,
+      "h": 70,
+      "props": { "tag": "Test/Level", "label": "Level", "decimals": 0 }
+    },
+    {
+      "id": "d",
+      "type": "value",
+      "x": 340,
+      "y": 20,
+      "w": 300,
+      "h": 70,
+      "props": { "tag": "Test/Double", "label": "Double", "decimals": 0 }
+    },
+    { "id": "al", "type": "alarmTable", "x": 20, "y": 120, "w": 960, "h": 340, "props": {} }
+  ]
+}

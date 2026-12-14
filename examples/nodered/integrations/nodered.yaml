@@ -1,0 +1,11 @@
+# yaml-language-server: $schema=../../../packages/core/schemas/integration.schema.json
+schema: openscada/integration/v1
+name: nodered
+type: webhook
+description: POSTs tag changes and alarm events as JSON to a Node-RED "http in" node
+options:
+  url: http://127.0.0.1:1880/openscada
+  alarms: true
+  # tokenEnv: NODERED_TOKEN # sent as "Authorization: Bearer <token>"; the variable name, never the secret
+  # hmacEnv: NODERED_HMAC_KEY # adds X-OpenSCADA-Signature: sha256=<hex of the body>
+  include: ['Tank1/*']

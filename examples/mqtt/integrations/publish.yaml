@@ -1,0 +1,9 @@
+# yaml-language-server: $schema=../../../packages/core/schemas/integration.schema.json
+schema: openscada/integration/v1
+name: plant
+type: mqtt-publish
+description: Every tag of group Tank1 on openscada/plant/<tag> (retained JSON {v,q,t,u})
+options:
+  url: mqtt://127.0.0.1:1883
+  include: ['group:Tank1']
+  commands: false # set true to accept openscada/plant/<tag>/set (still checked by the server)

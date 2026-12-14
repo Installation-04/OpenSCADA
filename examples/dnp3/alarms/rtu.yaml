@@ -1,0 +1,12 @@
+# yaml-language-server: $schema=../../../packages/core/schemas/alarms.schema.json
+schema: openscada/alarms/v1
+alarms:
+  - {
+      name: Feeder1.Overcurrent,
+      type: limit,
+      tag: Feeder1/Current,
+      condition: high,
+      limit: 400,
+      priority: high,
+      description: Feeder 1 overcurrent,
+    }

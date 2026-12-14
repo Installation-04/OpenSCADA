@@ -1,0 +1,9 @@
+# yaml-language-server: $schema=../../packages/core/schemas/project.schema.json
+schema: openscada/project/v1
+name: Node-RED example (webhook integration)
+description: >
+  Streams tag changes and alarm events as JSON to a Node-RED "http in" node (or any HTTP endpoint).
+  Simulated data, so it runs anywhere. Not a safety system.
+server:
+  host: 127.0.0.1
+  port: 8080

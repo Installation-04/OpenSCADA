@@ -1,0 +1,9 @@
+# yaml-language-server: $schema=../../../packages/core/schemas/connection.schema.json
+schema: openscada/connection/v1
+name: edge
+driver: sparkplug-b
+description: OpenSCADA as a Sparkplug B host application
+options:
+  url: mqtt://127.0.0.1:1883
+  groupId: Plant1
+  hostId: OpenSCADA

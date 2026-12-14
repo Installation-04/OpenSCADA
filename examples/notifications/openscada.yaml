@@ -1,0 +1,11 @@
+# yaml-language-server: $schema=../../packages/core/schemas/project.schema.json
+schema: openscada/project/v1
+name: Notifications example — alarms to webhook, e-mail and Telegram
+description: >
+  A simulated tank whose alarms are sent to a chat webhook, an e-mail list and a Telegram chat,
+  with escalation (on-call first, then the manager). The three integrations are disabled: set
+  `enabled: true` after exporting the environment variables named in each file. Simulated data
+  only. Not a safety system: alarm delivery is best effort.
+server:
+  host: 127.0.0.1
+  port: 8080

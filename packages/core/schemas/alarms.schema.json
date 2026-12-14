@@ -1,0 +1,105 @@
+{
+  "$id": "https://openscada.dev/schemas/alarms.json",
+  "title": "OpenSCADA alarms (alarms/*.yaml)",
+  "type": "object",
+  "required": ["schema", "alarms"],
+  "additionalProperties": false,
+  "properties": {
+    "schema": {
+      "const": "openscada/alarms/v1"
+    },
+    "alarms": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "type"],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "$ref": "common.json#/$defs/tagName"
+          },
+          "description": {
+            "type": "string"
+          },
+          "type": {
+            "enum": ["limit", "state", "deviation", "rate", "quality", "expression"]
+          },
+          "tag": {
+            "$ref": "common.json#/$defs/tagName"
+          },
+          "priority": {
+            "enum": ["critical", "high", "medium", "low", "advisory"],
+            "default": "medium"
+          },
+          "group": {
+            "type": "string"
+          },
+          "enabled": {
+            "type": "boolean",
+            "default": true
+          },
+          "onDelay": {
+            "$ref": "common.json#/$defs/duration"
+          },
+          "offDelay": {
+            "$ref": "common.json#/$defs/duration"
+          },
+          "ackRequired": {
+            "type": "boolean",
+            "default": true
+          },
+          "condition": {
+            "enum": ["high", "low", "above", "below", "either", "rising", "falling"]
+          },
+          "limit": {
+            "type": "number"
+          },
+          "hysteresis": {
+            "type": "number",
+            "minimum": 0
+          },
+          "when": {
+            "type": ["boolean", "number", "string"]
+          },
+          "setpoint": {
+            "oneOf": [
+              {
+                "type": "number"
+              },
+              {
+                "$ref": "common.json#/$defs/tagName"
+              }
+            ]
+          },
+          "per": {
+            "$ref": "common.json#/$defs/duration"
+          },
+          "window": {
+            "$ref": "common.json#/$defs/duration"
+          },
+          "expression": {
+            "type": "string",
+            "minLength": 1
+          },
+          "escalate": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["after", "target"],
+              "additionalProperties": false,
+              "properties": {
+                "after": {
+                  "$ref": "common.json#/$defs/duration"
+                },
+                "target": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

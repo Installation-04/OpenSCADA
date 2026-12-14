@@ -1,0 +1,25 @@
+<!-- WinSW service definition (MIT, https://github.com/winsw/winsw). @HOST@ and @PORT@ are filled in by the installer. -->
+<service>
+  <id>OpenSCADA</id>
+  <name>OpenSCADA</name>
+  <description>OpenSCADA server (SCADA/HMI web platform). Configuration: %PROGRAMDATA%\OpenSCADA\project</description>
+  <executable>%BASE%\node\node.exe</executable>
+  <arguments>"%BASE%\app\dist\bin.js" start "%PROGRAMDATA%\OpenSCADA\project"</arguments>
+  <workingdirectory>%PROGRAMDATA%\OpenSCADA</workingdirectory>
+  <env name="NODE_ENV" value="production"/>
+  <env name="OPENSCADA_HOST" value="@HOST@"/>
+  <env name="OPENSCADA_PORT" value="@PORT@"/>
+  <env name="OPENSCADA_DATA_DIR" value="%PROGRAMDATA%\OpenSCADA\data"/>
+  <env name="OPENSCADA_WEB_ROOT" value="%BASE%\app\web"/>
+  <logpath>%PROGRAMDATA%\OpenSCADA\logs</logpath>
+  <log mode="roll-by-size">
+    <sizeThreshold>10240</sizeThreshold>
+    <keepFiles>8</keepFiles>
+  </log>
+  <startmode>Automatic</startmode>
+  <onfailure action="restart" delay="10 sec"/>
+  <onfailure action="restart" delay="30 sec"/>
+  <onfailure action="restart" delay="60 sec"/>
+  <resetfailure>1 hour</resetfailure>
+  <stoptimeout>20 sec</stoptimeout>
+</service>

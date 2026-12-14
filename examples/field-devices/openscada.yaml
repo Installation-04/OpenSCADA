@@ -1,0 +1,8 @@
+# yaml-language-server: $schema=../../packages/core/schemas/project.schema.json
+# Template showing how to connect real devices. Every connection is disabled so the project can be
+# validated and started without hardware: set `enabled: true` and adapt addresses to your devices.
+schema: openscada/project/v1
+name: Field devices — Modbus and OPC UA templates
+server:
+  host: 127.0.0.1
+  port: 8080

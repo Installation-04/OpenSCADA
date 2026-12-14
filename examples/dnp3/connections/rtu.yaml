@@ -1,0 +1,12 @@
+# yaml-language-server: $schema=../../../packages/core/schemas/connection.schema.json
+schema: openscada/connection/v1
+name: rtu
+driver: dnp3
+description: DNP3 outstation reached over TCP port 20000
+options:
+  host: 192.168.1.50
+  masterAddress: 1 # our link address
+  outstationAddress: 10 # the device's link address
+  eventPollMs: 1000 # classes 1-3 (events)
+  integrityPeriodS: 60 # class 0 (full static data)
+  # selectBeforeOperate: true # select, then operate, instead of direct operate

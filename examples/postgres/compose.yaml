@@ -1,0 +1,25 @@
+# Throw-away databases for the example (loopback only). Put the passwords in a .env file:
+#   POSTGRES_PASSWORD=...   INFLUX_PASSWORD=...   INFLUX_TOKEN=...
+services:
+  postgres:
+    image: timescale/timescaledb:latest-pg16
+    environment:
+      POSTGRES_DB: openscada
+      POSTGRES_USER: openscada
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    ports: ['127.0.0.1:5432:5432']
+    volumes: ['pgdata:/var/lib/postgresql/data']
+  influxdb:
+    image: influxdb:2
+    environment:
+      DOCKER_INFLUXDB_INIT_MODE: setup
+      DOCKER_INFLUXDB_INIT_USERNAME: admin
+      DOCKER_INFLUXDB_INIT_PASSWORD: ${INFLUX_PASSWORD:?set INFLUX_PASSWORD in .env}
+      DOCKER_INFLUXDB_INIT_ORG: plant
+      DOCKER_INFLUXDB_INIT_BUCKET: openscada
+      DOCKER_INFLUXDB_INIT_ADMIN_TOKEN: ${INFLUX_TOKEN:?set INFLUX_TOKEN in .env}
+    ports: ['127.0.0.1:8086:8086']
+    volumes: ['influxdata:/var/lib/influxdb2']
+volumes:
+  pgdata:
+  influxdata:

@@ -1,0 +1,22 @@
+{
+  "name": "@openscada/driver-bacnet",
+  "version": "1.0.0-rc.1",
+  "description": "BACnet/IP driver for OpenSCADA",
+  "license": "Apache-2.0",
+  "type": "module",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "openscada-plugin.json"
+  ],
+  "dependencies": {
+    "@openscada/plugin-api": "workspace:*"
+  }
+}

@@ -1,0 +1,59 @@
+# Test directory for the LDAP provider: base dc=plant,dc=test. Passwords are test values only.
+dn: ou=people,dc=plant,dc=test
+objectClass: organizationalUnit
+ou: people
+
+dn: ou=groups,dc=plant,dc=test
+objectClass: organizationalUnit
+ou: groups
+
+dn: uid=alice,ou=people,dc=plant,dc=test
+objectClass: inetOrgPerson
+uid: alice
+cn: Alice Admin
+sn: Admin
+userPassword: alice-pw
+
+dn: uid=bob,ou=people,dc=plant,dc=test
+objectClass: inetOrgPerson
+uid: bob
+cn: Bob Operator
+sn: Operator
+userPassword: bob-pw
+
+dn: uid=carol,ou=people,dc=plant,dc=test
+objectClass: inetOrgPerson
+uid: carol
+cn: Carol NoGroup
+sn: NoGroup
+userPassword: carol-pw
+
+dn: uid=dave,ou=people,dc=plant,dc=test
+objectClass: inetOrgPerson
+uid: dave
+cn: Dave Viewer
+sn: Viewer
+userPassword: dave-pw
+
+dn: cn=scada-admins,ou=groups,dc=plant,dc=test
+objectClass: groupOfNames
+cn: scada-admins
+member: uid=alice,ou=people,dc=plant,dc=test
+
+dn: cn=scada-operators,ou=groups,dc=plant,dc=test
+objectClass: groupOfNames
+cn: scada-operators
+member: uid=bob,ou=people,dc=plant,dc=test
+
+dn: cn=scada-viewers,ou=groups,dc=plant,dc=test
+objectClass: groupOfNames
+cn: scada-viewers
+member: uid=dave,ou=people,dc=plant,dc=test
+member: uid=bob,ou=people,dc=plant,dc=test
+
+dn: uid=reader,ou=people,dc=plant,dc=test
+objectClass: inetOrgPerson
+uid: reader
+cn: Service Reader
+sn: Reader
+userPassword: reader-pw

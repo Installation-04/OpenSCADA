@@ -1,0 +1,12 @@
+# yaml-language-server: $schema=../../../packages/core/schemas/integration.schema.json
+schema: openscada/integration/v1
+name: chat
+type: notify-webhook
+enabled: false
+description: Slack, Teams, Mattermost or Discord channel (the webhook URL is a secret, so it comes from the environment)
+options:
+  urlEnv: CHAT_WEBHOOK_URL # export CHAT_WEBHOOK_URL=https://hooks.example.com/…
+  format: slack # json | slack | teams | discord | text
+  events: [activate, escalate, rtn]
+  minPriority: high
+  language: en
