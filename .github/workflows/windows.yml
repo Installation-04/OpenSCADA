@@ -167,6 +167,12 @@ jobs:
           flags=""
           # A tag with a hyphen (v1.0.0-rc.1) is a pre-release
           if [[ "$GITHUB_REF_NAME" == *-* ]]; then flags="--prerelease"; fi
-          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --draft $flags \
-            --title "OpenSCADA ${GITHUB_REF_NAME#v}" --notes-file ../RELEASE_NOTES.md \
-            ./*
+          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            # the release was created from the GitHub web page (it made the tag): attach the files to it
+            gh release upload "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --clobber ./*
+            gh release edit "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --notes-file ../RELEASE_NOTES.md
+          else
+            gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --draft $flags \
+              --title "OpenSCADA ${GITHUB_REF_NAME#v}" --notes-file ../RELEASE_NOTES.md \
+              ./*
+          fi
