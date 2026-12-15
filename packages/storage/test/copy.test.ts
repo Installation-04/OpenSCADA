@@ -3,6 +3,7 @@ import { afterAll, describe, expect, it } from 'vitest';
 import {
   MIGRATIONS,
   PostgresDatabase,
+  MssqlDatabase,
   MysqlDatabase,
   SqliteDatabase,
   copyData,
@@ -165,4 +166,29 @@ describe.skipIf(!MY_URL)('mysql (MariaDB)', () => {
   };
   suite('sqlite → mysql', my);
   suite('mysql → sqlite', sqlite, my);
+});
+
+const MS_URL = process.env['OPENSCADA_TEST_MSSQL_URL'];
+describe.skipIf(!MS_URL)('mssql (SQL Server)', () => {
+  const dbs: string[] = [];
+  afterAll(async () => {
+    const admin = await MssqlDatabase.open({ url: MS_URL! });
+    for (const n of dbs) {
+      await admin.run(`ALTER DATABASE ${n} SET SINGLE_USER WITH ROLLBACK IMMEDIATE`).catch(() => 0);
+      await admin.run(`DROP DATABASE IF EXISTS ${n}`);
+    }
+    await admin.close();
+  });
+  const ms = async (): Promise<SqlDatabase> => {
+    const name = `c_${randomUUID().replace(/-/g, '').slice(0, 12)}`;
+    const admin = await MssqlDatabase.open({ url: MS_URL! });
+    await admin.run(`CREATE DATABASE ${name}`);
+    await admin.close();
+    dbs.push(name);
+    const db = await MssqlDatabase.open({ url: `${MS_URL!.replace(/\/$/, '')}/${name}` });
+    await migrate(db, MIGRATIONS);
+    return db;
+  };
+  suite('sqlite → mssql', ms);
+  suite('mssql → sqlite', sqlite, ms);
 });

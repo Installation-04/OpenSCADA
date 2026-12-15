@@ -22,10 +22,12 @@
     "@openscada/core": "workspace:*",
     "@openscada/plugin-api": "workspace:*",
     "@openscada/protocol": "workspace:*",
+    "mssql": "^11.0.3",
     "mysql2": "^3.26.6",
     "pg": "^8.23.1"
   },
   "devDependencies": {
+    "@types/mssql": "^12.3.2",
     "@types/pg": "^8.23.1"
   }
 }

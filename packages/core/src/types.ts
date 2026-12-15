@@ -177,14 +177,34 @@ export interface MysqlConfig {
   poolSize: number;
 }
 
+/** Connection settings of the SQL Server storage (secrets only through environment variables). */
+export interface MssqlConfig {
+  host: string;
+  port: number;
+  /** The database must exist; the tables are created in it. */
+  database: string;
+  user?: string;
+  /** Name of the environment variable that holds the password. */
+  passwordEnv?: string;
+  /** Name of an environment variable holding a full `mssql://` URL (replaces host/port/database/user/password). */
+  urlEnv?: string;
+  /** `disable`: no TLS; `require`: TLS, certificate not checked; `verify-full`: TLS and certificate check. */
+  ssl: 'disable' | 'require' | 'verify-full';
+  /** CA bundle (PEM) for `ssl: verify-full`, relative to the project directory unless absolute. */
+  caFile?: string;
+  poolSize: number;
+}
+
 export interface StorageConfig {
-  driver: 'sqlite' | 'postgres' | 'mysql';
+  driver: 'sqlite' | 'postgres' | 'mysql' | 'mssql';
   /** SQLite database file, relative to the project directory unless absolute. */
   path: string;
   /** Present when `driver` is `postgres`. */
   postgres?: PostgresConfig;
   /** Present when `driver` is `mysql` (MariaDB or MySQL). */
   mysql?: MysqlConfig;
+  /** Present when `driver` is `mssql` (SQL Server). */
+  mssql?: MssqlConfig;
   retention: {
     /** ms; 0 = keep forever */
     historyMs: number;

@@ -140,7 +140,7 @@ jobs:
           OPENSCADA_TEST_PROMTOOL: '1'
 
   databases:
-    name: PostgreSQL, TimescaleDB, MariaDB and InfluxDB (real servers)
+    name: PostgreSQL, TimescaleDB, MariaDB, SQL Server and InfluxDB (real servers)
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -169,6 +169,16 @@ jobs:
         options: >-
           --health-cmd "healthcheck.sh --connect --innodb_initialized" --health-interval 5s
           --health-timeout 5s --health-retries 20
+      mssql:
+        image: mcr.microsoft.com/mssql/server:2022-latest
+        env:
+          ACCEPT_EULA: 'Y'
+          MSSQL_PID: Developer
+          MSSQL_SA_PASSWORD: CiOnly_Passw0rd!
+        ports: ['127.0.0.1:1433:1433']
+        options: >-
+          --health-cmd "/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P $MSSQL_SA_PASSWORD -Q 'SELECT 1' || exit 1"
+          --health-interval 10s --health-timeout 10s --health-retries 20 --health-start-period 20s
       influxdb:
         image: influxdb:2
         env:
@@ -190,11 +200,17 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
+      - name: Start SQL Server with forced TLS (private test CA)
+        timeout-minutes: 10
+        run: packages/storage/test/mssql-tls-up.sh
       - name: Database tests
         run: pnpm exec vitest run packages/storage packages/cli/test/migrate plugins/integration-influxdb
         env:
           OPENSCADA_TEST_PG_URL: postgres://postgres:ci-only-password@127.0.0.1:5432/openscada
           OPENSCADA_TEST_TIMESCALE_URL: postgres://postgres:ci-only-password@127.0.0.1:5433/openscada
           OPENSCADA_TEST_MYSQL_URL: mysql://root:ci-only-password@127.0.0.1:3306
+          OPENSCADA_TEST_MSSQL_URL: mssql://sa:CiOnly_Passw0rd!@127.0.0.1:1433
+          OPENSCADA_TEST_MSSQL_TLS_URL: mssql://sa:OpenScada_Test1!@127.0.0.1:11434
+          OPENSCADA_TEST_MSSQL_CA: /tmp/openscada-mssql-tls/ca.pem
           OPENSCADA_TEST_INFLUX_URL: http://127.0.0.1:8086
           OPENSCADA_TEST_INFLUX_TOKEN: ci-only-token

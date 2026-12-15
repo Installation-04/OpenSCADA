@@ -130,8 +130,19 @@ function toProjectDef(
 ): ProjectDef {
   const st = d.storage as
     | {
-        driver: 'sqlite' | 'postgres' | 'mysql';
+        driver: 'sqlite' | 'postgres' | 'mysql' | 'mssql';
         path?: string;
+        mssql?: {
+          host?: string;
+          port?: number;
+          database?: string;
+          user?: string;
+          passwordEnv?: string;
+          urlEnv?: string;
+          ssl?: 'disable' | 'require' | 'verify-full';
+          caFile?: string;
+          poolSize?: number;
+        };
         mysql?: {
           host?: string;
           port?: number;
@@ -249,6 +260,21 @@ function toProjectDef(
                     ssl: st.mysql.ssl ?? 'disable',
                     ...(st.mysql.caFile ? { caFile: st.mysql.caFile } : {}),
                     poolSize: st.mysql.poolSize ?? 4,
+                  },
+                }
+              : {}),
+            ...(st.driver === 'mssql' && st.mssql
+              ? {
+                  mssql: {
+                    host: st.mssql.host ?? 'localhost',
+                    port: st.mssql.port ?? 1433,
+                    database: st.mssql.database ?? 'openscada',
+                    ...(st.mssql.user ? { user: st.mssql.user } : {}),
+                    ...(st.mssql.passwordEnv ? { passwordEnv: st.mssql.passwordEnv } : {}),
+                    ...(st.mssql.urlEnv ? { urlEnv: st.mssql.urlEnv } : {}),
+                    ssl: st.mssql.ssl ?? 'disable',
+                    ...(st.mssql.caFile ? { caFile: st.mssql.caFile } : {}),
+                    poolSize: st.mssql.poolSize ?? 4,
                   },
                 }
               : {}),
