@@ -87,8 +87,10 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
       - name: Start Apache Kafka
-        timeout-minutes: 5
-        run: plugins/integration-kafka/test/kafka-up.sh
+        timeout-minutes: 10
+        run: |
+          plugins/integration-kafka/test/kafka-up.sh
+          plugins/integration-kafka/test/kafka-secure-up.sh
       - name: Install Node-RED (independent HTTP endpoint for the webhook test)
         run: npm install --prefix "$RUNNER_TEMP/nodered" node-red --no-audit --no-fund
       - name: Driver tests with the Snap7, cpppo and lib60870 (c104) servers
@@ -103,6 +105,9 @@ jobs:
           OPENSCADA_TEST_NODERED_DIR: ${{ runner.temp }}/nodered
           OPENSCADA_TEST_KAFKA_BROKER: 127.0.0.1:19092
           OPENSCADA_TEST_KAFKA_CONTAINER: openscada-kafka-test
+          OPENSCADA_TEST_KAFKA_SECURE_BROKER: 127.0.0.1:19095
+          OPENSCADA_TEST_KAFKA_CA: /tmp/openscada-kafka-tls/ca.pem
+          OPENSCADA_TEST_KAFKA_SECURE_CONTAINER: openscada-kafka-secure
 
   identity:
     name: LDAP, RADIUS, OpenID Connect, notifications and metrics (real servers)
