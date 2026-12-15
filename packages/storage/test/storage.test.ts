@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -11,8 +11,10 @@ import {
   MIGRATIONS,
   SqliteDatabase,
   migrate,
+  openMssqlStorage,
   openMysqlStorage,
   openPostgresStorage,
+  MssqlDatabase,
   MysqlDatabase,
   openSqliteStorage,
   PostgresDatabase,
@@ -356,6 +358,220 @@ describe.skipIf(!MY_URL)('mysql (MariaDB)', () => {
         connectTimeoutMs: 500,
       }),
     ).rejects.not.toThrow(/sekret-pw/);
+  });
+});
+
+// SQL Server (OPENSCADA_TEST_MSSQL_URL = mssql://sa:pw@host:port, an administrator that may CREATE DATABASE)
+const MS_URL = process.env['OPENSCADA_TEST_MSSQL_URL'];
+const msDatabases: string[] = [];
+async function freshMssqlUrl(): Promise<string> {
+  const name = `t_${randomUUID().replace(/-/g, '').slice(0, 12)}`;
+  const admin = await MssqlDatabase.open({ url: MS_URL! });
+  await admin.run(`CREATE DATABASE ${name}`);
+  await admin.close();
+  msDatabases.push(name);
+  return `${MS_URL!.replace(/\/$/, '')}/${name}`;
+}
+describe.skipIf(!MS_URL)('mssql (SQL Server)', () => {
+  afterAll(async () => {
+    const admin = await MssqlDatabase.open({ url: MS_URL! });
+    for (const n of msDatabases) {
+      await admin.run(`ALTER DATABASE ${n} SET SINGLE_USER WITH ROLLBACK IMMEDIATE`).catch(() => 0);
+      await admin.run(`DROP DATABASE IF EXISTS ${n}`);
+    }
+    await admin.close();
+  });
+  contract('mssql', async () => openMssqlStorage({ url: await freshMssqlUrl() }));
+
+  it('serialises concurrent migrations from several servers', async () => {
+    const url = await freshMssqlUrl();
+    const opened = await Promise.all([1, 2, 3, 4].map(() => openMssqlStorage({ url })));
+    const rows = await opened[0]!.db.all<{ id: number }>(
+      'SELECT id FROM schema_migrations ORDER BY id',
+    );
+    expect(rows.map((r) => r.id)).toEqual(MIGRATIONS.map((m) => m.id));
+    expect(typeof rows[0]!.id).toBe('number');
+    await Promise.all(opened.map((o) => o.close()));
+  });
+
+  it('rolls a failed migration back completely (DDL is transactional here)', async () => {
+    const db = await MssqlDatabase.open({ url: await freshMssqlUrl() });
+    await expect(
+      migrate(db, [
+        {
+          id: 1,
+          name: 'broken',
+          up: async (tx) => {
+            await tx.run('CREATE TABLE half (a INTEGER)');
+            throw new Error('boom');
+          },
+        },
+      ]),
+    ).rejects.toThrow('boom');
+    expect(
+      (await db.get<{ n: number }>("SELECT COUNT(*) AS n FROM sys.tables WHERE name = 'half'"))?.n,
+    ).toBe(0);
+    await db.close();
+  });
+
+  it('keeps names and text exactly, including quotes, backslashes, emoji and long text', async () => {
+    const st = await openMssqlStorage({ url: await freshMssqlUrl() });
+    const names = ["O'Brien", 'back\\slash', 'Tank/é ☃ 😀', 'a', 'A'];
+    const long = 'x'.repeat(9000);
+    for (const [i, n] of names.entries())
+      await st.journal.append(ev(i + 1, { alarm: n, comment: i === 0 ? long : `c ${n}` }));
+    const got = await st.journal.query({});
+    expect(got.map((e) => e.alarm).sort()).toEqual([...names].sort());
+    expect((await st.journal.query({ alarm: 'a' })).length).toBe(1); // case-sensitive, like SQLite/PostgreSQL
+    expect(got.find((e) => e.alarm === "O'Brien")?.comment).toBe(long);
+    expect(got.find((e) => e.alarm === 'Tank/é ☃ 😀')?.comment).toBe('c Tank/é ☃ 😀');
+    await st.close();
+  });
+
+  it('keeps full-precision epoch times and floats, and NULL values', async () => {
+    const st = await openMssqlStorage({ url: await freshMssqlUrl() });
+    const t = 1_786_000_000_123;
+    await st.historian.append([
+      { tag: 'T', time: t, value: 0.1 + 0.2, quality: 'good' },
+      { tag: 'T', time: t + 1, value: null, quality: 'bad' },
+    ]);
+    const r = await st.historian.query({ tag: 'T', from: t - 1, to: t + 10 });
+    expect(r.points.map((p) => [p.t, p.v, p.q])).toEqual([
+      [t, 0.1 + 0.2, 'good'],
+      [t + 1, null, 'bad'],
+    ]);
+    await st.close();
+  });
+
+  it('thins a long series into buckets (derived-table GROUP BY)', async () => {
+    const st = await openMssqlStorage({ url: await freshMssqlUrl() });
+    const samples = Array.from({ length: 500 }, (_, i) => ({
+      tag: 'T',
+      time: 1_000_000 + i * 10,
+      value: i,
+      quality: 'good' as const,
+    }));
+    await st.historian.append(samples);
+    const r = await st.historian.query({ tag: 'T', from: 1_000_000, to: 1_005_000, maxPoints: 50 });
+    expect(r.bucketMs).toBeGreaterThan(0);
+    expect(r.points.length).toBeLessThanOrEqual(50);
+    expect(r.points[0]).toMatchObject({ t: 1_000_000, min: 0 });
+    expect(Math.max(...r.points.map((p) => p.max ?? 0))).toBe(499);
+    await st.close();
+  });
+
+  it('recovers from a killed connection', async () => {
+    const url = await freshMssqlUrl();
+    const st = await openMssqlStorage({ url, poolSize: 1 });
+    await st.journal.append(ev(1));
+    const admin = await MssqlDatabase.open({ url: MS_URL! });
+    const dbName = url.slice(url.lastIndexOf('/') + 1);
+    const procs = await admin.all<{ spid: number }>(
+      `SELECT session_id AS spid FROM sys.dm_exec_sessions WHERE database_id = DB_ID('${dbName}') AND is_user_process = 1`,
+    );
+    for (const p of procs) await admin.run(`KILL ${Number(p.spid)}`).catch(() => 0);
+    await admin.close();
+    await new Promise((r) => setTimeout(r, 200));
+    let ok = false;
+    for (let i = 0; i < 5 && !ok; i++) {
+      try {
+        await st.journal.append(ev(2));
+        ok = true;
+      } catch {
+        /* the pool drops the dead connection; the next call reconnects */
+      }
+    }
+    expect(ok).toBe(true);
+    expect((await st.journal.query({})).length).toBe(2);
+    await st.close();
+  });
+
+  it('refuses a wrong password with a clear error that does not show the password', async () => {
+    const bad = MS_URL!.replace(/\/\/([^:]+):[^@]+@/, '//$1:sekret-wrong-pw@');
+    const err = await MssqlDatabase.open({ url: bad }).catch((e: Error) => e);
+    expect(err).toBeInstanceOf(Error);
+    expect((err as Error).message).toMatch(/Cannot connect to SQL Server at/);
+    expect((err as Error).message).not.toContain('sekret-wrong-pw');
+  });
+
+  it('reports a clear error when the server is unreachable, without the password', async () => {
+    const err = await MssqlDatabase.open({
+      host: '127.0.0.1',
+      port: 1,
+      database: 'x',
+      user: 'sa',
+      password: 'sekret-pw',
+      connectTimeoutMs: 500,
+    }).catch((e: Error) => e);
+    expect((err as Error).message).toMatch(/Cannot connect to SQL Server at 127\.0\.0\.1:1/);
+    expect((err as Error).message).not.toContain('sekret-pw');
+  });
+});
+
+// SQL Server that forces TLS with a private test CA (test/mssql-tls-up.sh):
+//   OPENSCADA_TEST_MSSQL_TLS_URL=mssql://sa:pw@127.0.0.1:11434  OPENSCADA_TEST_MSSQL_CA=/tmp/openscada-mssql-tls/ca.pem
+const MS_TLS_URL = process.env['OPENSCADA_TEST_MSSQL_TLS_URL'];
+const MS_CA = process.env['OPENSCADA_TEST_MSSQL_CA'];
+describe.skipIf(!MS_TLS_URL || !MS_CA)('mssql (SQL Server) over TLS', () => {
+  it('verify-full with the right CA connects and stores data', async () => {
+    const ca = readFileSync(MS_CA!, 'utf8');
+    const name = `tls_${randomUUID().replace(/-/g, '').slice(0, 12)}`;
+    const admin = await MssqlDatabase.open({ url: MS_TLS_URL!, ssl: 'verify-full', ca });
+    await admin.run(`CREATE DATABASE ${name}`);
+    try {
+      const st = await openMssqlStorage({
+        url: `${MS_TLS_URL!.replace(/\/$/, '')}/${name}`,
+        ssl: 'verify-full',
+        ca,
+      });
+      await st.journal.append(ev(1));
+      expect((await st.journal.query({})).length).toBe(1);
+      await st.close();
+    } finally {
+      await admin
+        .run(`ALTER DATABASE ${name} SET SINGLE_USER WITH ROLLBACK IMMEDIATE`)
+        .catch(() => 0);
+      await admin.run(`DROP DATABASE IF EXISTS ${name}`);
+      await admin.close();
+    }
+  });
+
+  it('verify-full without the CA refuses the certificate', async () => {
+    await expect(
+      MssqlDatabase.open({ url: MS_TLS_URL!, ssl: 'verify-full', connectTimeoutMs: 5000 }),
+    ).rejects.toThrow(/Cannot connect to SQL Server/);
+  });
+
+  it('verify-full refuses a CA that did not sign the certificate', async () => {
+    const other = execFileSync(
+      'openssl',
+      [
+        'req',
+        '-x509',
+        '-newkey',
+        'rsa:2048',
+        '-nodes',
+        '-days',
+        '1',
+        '-subj',
+        '/CN=other',
+        '-keyout',
+        '/dev/null',
+      ],
+      { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] },
+    );
+    await expect(
+      MssqlDatabase.open({ url: MS_TLS_URL!, ssl: 'verify-full', ca: other }),
+    ).rejects.toThrow(/Cannot connect to SQL Server/);
+  });
+
+  it('require encrypts without checking the certificate', async () => {
+    const db = await MssqlDatabase.open({ url: MS_TLS_URL!, ssl: 'require' });
+    const r = await db.get<{ e: string }>(
+      'SELECT encrypt_option AS e FROM sys.dm_exec_connections WHERE session_id = @@SPID',
+    );
+    expect(r?.e).toBe('TRUE');
+    await db.close();
   });
 });
 

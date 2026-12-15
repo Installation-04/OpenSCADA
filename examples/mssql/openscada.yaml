@@ -1,0 +1,21 @@
+# yaml-language-server: $schema=../../packages/core/schemas/project.schema.json
+schema: openscada/project/v1
+name: SQL Server example
+description: >
+  A simulated process whose history, alarm journal and audit trail live in SQL Server. Start the
+  database with `docker compose up -d` in this folder, then
+  `MSSQL_PASSWORD=... openscada start examples/mssql`. Simulated data only.
+server:
+  host: 127.0.0.1
+  port: 8080
+
+storage:
+  driver: mssql # SQL Server 2022 (tested); other versions and Azure SQL not tested
+  mssql:
+    host: 127.0.0.1
+    port: 1433
+    database: openscada # must exist; the tables are created in it
+    user: sa # prefer a dedicated login with rights on this database only
+    passwordEnv: MSSQL_PASSWORD # the password never goes in a file
+    # ssl: verify-full          # for a remote server; caFile: certs/db-ca.pem (disable | require | verify-full)
+  retention: { history: 365d, journal: 730d, audit: 730d }

@@ -26,7 +26,7 @@ _Branche un automate en changeant un fichier. Construis ton écran sans toucher 
 - 🔌 **Agnostique du projet** : aucun automate, tag ou procédé écrit en dur. Tout vient de fichiers JSON/YAML validés par JSON Schema, avec le fichier et la ligne dans les messages d'erreur.
 - 🧩 **Modulaire** : un cœur minuscule, et des plugiciels pour les drivers, intégrations et fournisseurs d'identité, avec une [API versionnée](docs/fr/api-des-plugiciels.md).
 - 🖥️ **Un seul code, quatre modes** : Docker, serveur Windows (service), client Windows, station locale. Le navigateur et le client bureau utilisent la même WebUI et la même API.
-- 🗃️ **SQLite par défaut** (mode WAL), avec bascule par configuration vers PostgreSQL, TimescaleDB ou MariaDB, et un outil de migration.
+- 🗃️ **SQLite par défaut** (mode WAL), avec bascule par configuration vers PostgreSQL, TimescaleDB, MariaDB ou SQL Server, et un outil de migration.
 - 🎨 **Style ISA-101** : fond gris, couleur réservée aux anomalies, thèmes clair/sombre, mode kiosque, **éditeur d'écrans** glisser-déposer dans le navigateur.
 - 🚨 **Alarmes dans l'esprit d'ISA-18.2** : priorités, acquittement, first-out, journal, escalade et notifications.
 - 🔒 **Écritures validées côté serveur**, rôles, confirmation des commandes critiques, journal d'audit, HTTPS, aucun secret dans les fichiers.
@@ -38,12 +38,12 @@ _Branche un automate en changeant un fichier. Construis ton écran sans toucher 
 | **Drivers**      | Simulateur, Modbus TCP/RTU, OPC UA, MQTT, Sparkplug B (hôte), Siemens S7, EtherNet/IP (Logix), IEC 104, BACnet/IP, Mitsubishi MC, Omron FINS, DNP3 | `experimental`, testés contre des simulateurs |
 | **Tags**         | Types, unités, mise à l'échelle, bande morte, plages, groupes, tags calculés, import CSV (dont Studio 5000, expérimental)                          | testé                                         |
 | **Alarmes**      | États, acquittement, first-out, journal CSV, escalade, notifications (webhook, courriel, Telegram)                                                 | testé                                         |
-| **Stockage**     | SQLite, PostgreSQL, TimescaleDB, MariaDB, export InfluxDB 2, `migrate-data`, sauvegarde en ligne                                                   | testé contre de vrais serveurs                |
+| **Stockage**     | SQLite, PostgreSQL, TimescaleDB, MariaDB, SQL Server, export InfluxDB 2, `migrate-data`, sauvegarde en ligne                                       | testé contre de vrais serveurs                |
 | **Intégrations** | Publication MQTT, Home Assistant (découverte MQTT), métriques Prometheus, webhook HTTP (Node-RED), Kafka, exemple Grafana                          | MQTT et Prometheus réels                      |
 | **Identité**     | Comptes locaux et rôles, LDAP/LDAPS, RADIUS, OpenID Connect                                                                                        | OpenLDAP, FreeRADIUS et Keycloak réels        |
 | **Déploiement**  | Image Docker (amd64/arm64), installateurs Windows (serveur, station, client Tauri 2)                                                               | construits en CI; non signés                  |
 
-**Pas livré** : intégrations propres aux nuages; SQL Server, Oracle; SAML; mises à jour automatiques. Voir la [validation](docs/fr/validation.md).
+**Pas livré** : intégrations propres aux nuages; Oracle; SAML; mises à jour automatiques. Voir la [validation](docs/fr/validation.md).
 
 ## 🚀 Démarrage rapide
 
@@ -73,7 +73,7 @@ Ouvre <http://127.0.0.1:8080> : réservoir, pompe et convoyeur simulés. Ou avec
 
 ## 🧪 Honnêteté sur les tests
 
-Le dépôt a une suite de tests automatisés (cœur, serveur, WebUI, bout en bout avec Chromium) et des tâches de CI contre de **vrais services** : Mosquitto, PostgreSQL, TimescaleDB, MariaDB, InfluxDB, Kafka, FreeRADIUS, Node-RED, OpenLDAP, Keycloak, `promtool`, et des serveurs S7 et EtherNet/IP indépendants. Ce qu'aucun test ne couvre est dit dans [validation](docs/fr/validation.md) : surtout le matériel réel, les liaisons série, les grosses charges et les longues durées.
+Le dépôt a une suite de tests automatisés (cœur, serveur, WebUI, bout en bout avec Chromium) et des tâches de CI contre de **vrais services** : Mosquitto, PostgreSQL, TimescaleDB, MariaDB, SQL Server, InfluxDB, Kafka, FreeRADIUS, Node-RED, OpenLDAP, Keycloak, `promtool`, et des serveurs S7 et EtherNet/IP indépendants. Ce qu'aucun test ne couvre est dit dans [validation](docs/fr/validation.md) : surtout le matériel réel, les liaisons série, les grosses charges et les longues durées.
 
 ## 🛡️ Sécurité
 

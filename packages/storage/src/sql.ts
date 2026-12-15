@@ -15,7 +15,7 @@ export interface SqlExecutor {
 }
 
 export interface SqlDatabase extends SqlExecutor {
-  readonly dialect: 'sqlite' | 'postgres' | 'mysql';
+  readonly dialect: 'sqlite' | 'postgres' | 'mysql' | 'mssql';
   /** Runs `fn` in a transaction: committed if it resolves, rolled back if it throws. */
   transaction<T>(fn: (tx: SqlExecutor) => Promise<T>): Promise<T>;
   close(): Promise<void>;
@@ -37,7 +37,9 @@ export async function migrate(
   migrations: readonly Migration[],
 ): Promise<number[]> {
   await db.run(
-    'CREATE TABLE IF NOT EXISTS schema_migrations (id INTEGER PRIMARY KEY, name TEXT NOT NULL, applied_at BIGINT NOT NULL)',
+    db.dialect === 'mssql'
+      ? "IF OBJECT_ID(N'schema_migrations', N'U') IS NULL CREATE TABLE schema_migrations (id INTEGER PRIMARY KEY, name NVARCHAR(MAX) NOT NULL, applied_at BIGINT NOT NULL)"
+      : 'CREATE TABLE IF NOT EXISTS schema_migrations (id INTEGER PRIMARY KEY, name TEXT NOT NULL, applied_at BIGINT NOT NULL)',
   );
   const done = new Set(
     (await db.all<{ id: number }>('SELECT id FROM schema_migrations')).map((r) => Number(r.id)),

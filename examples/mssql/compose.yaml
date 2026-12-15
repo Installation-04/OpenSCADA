@@ -1,0 +1,15 @@
+# Throw-away SQL Server 2022 (Developer edition) for the example, loopback only. Needs about 2 GB of memory.
+# By starting it you accept the Microsoft SQL Server licence terms (ACCEPT_EULA). Put the password in a .env file:
+#   MSSQL_PASSWORD=...   (at least 8 characters, with upper case, lower case, digits and symbols)
+# Create the database once:  docker compose exec mssql /opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P "$MSSQL_PASSWORD" -Q "CREATE DATABASE openscada"
+services:
+  mssql:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      ACCEPT_EULA: 'Y'
+      MSSQL_PID: Developer
+      MSSQL_SA_PASSWORD: ${MSSQL_PASSWORD:?set MSSQL_PASSWORD in .env}
+    ports: ['127.0.0.1:1433:1433']
+    volumes: ['mssqldata:/var/opt/mssql']
+volumes:
+  mssqldata:

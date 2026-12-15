@@ -189,7 +189,14 @@ export class SqlHistorian implements HistorianStore {
         qv: number | null;
         qa: number;
       }>(
-        `SELECT ${this.db.dialect === 'mysql' ? 'CAST(FLOOR((time - ?) / ?) AS SIGNED)' : 'CAST((time - ?) / ? AS INTEGER)'} AS b, AVG(value) AS v, MIN(value) AS mn,
+        this.db.dialect === 'mssql'
+          ? // T-SQL cannot GROUP BY an alias: compute the bucket in a derived table
+            `SELECT b, AVG(value) AS v, MIN(value) AS mn, MAX(value) AS mx,
+                MIN(CASE WHEN value IS NOT NULL THEN quality END) AS qv, MAX(quality) AS qa
+         FROM (SELECT CAST((time - ?) / ? AS BIGINT) AS b, value, quality
+               FROM history WHERE tag = ? AND time >= ? AND time < ?) h
+         GROUP BY b ORDER BY b`
+          : `SELECT ${this.db.dialect === 'mysql' ? 'CAST(FLOOR((time - ?) / ?) AS SIGNED)' : 'CAST((time - ?) / ? AS INTEGER)'} AS b, AVG(value) AS v, MIN(value) AS mn,
                 MAX(value) AS mx, MIN(CASE WHEN value IS NOT NULL THEN quality END) AS qv,
                 MAX(quality) AS qa
          FROM history WHERE tag = ? AND time >= ? AND time < ?

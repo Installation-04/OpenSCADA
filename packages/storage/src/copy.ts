@@ -54,8 +54,19 @@ const HISTORY: Table = { name: 'history', columns: ['tag', 'time', 'value', 'qua
 const count = async (db: SqlExecutor, t: string) =>
   Number((await db.get<{ n: number }>(`SELECT COUNT(*) AS n FROM ${t}`))?.n ?? 0);
 
-async function insertRows(tx: SqlExecutor, t: Table, rows: SqlRow[]): Promise<void> {
-  const sql = `INSERT INTO ${t.name} (${t.columns.join(', ')}) VALUES (${t.columns.map(() => '?').join(', ')})`;
+async function insertRows(
+  tx: SqlExecutor,
+  t: Table,
+  rows: SqlRow[],
+  dialect?: SqlDatabase['dialect'],
+): Promise<void> {
+  const insert = `INSERT INTO ${t.name} (${t.columns.join(', ')}) VALUES (${t.columns.map(() => '?').join(', ')})`;
+  // SQL Server takes an explicit value for an IDENTITY column only while IDENTITY_INSERT is on, and
+  // that setting lasts one batch: it goes in the same statement as the insert
+  const sql =
+    dialect === 'mssql' && t.name === 'audit'
+      ? `SET IDENTITY_INSERT audit ON; ${insert}; SET IDENTITY_INSERT audit OFF`
+      : insert;
   for (const r of rows)
     await tx.run(
       sql,
@@ -83,7 +94,7 @@ async function copyById(
         [last],
       );
       if (rows.length === 0) break;
-      await dst.transaction((tx) => insertRows(tx, t, rows));
+      await dst.transaction((tx) => insertRows(tx, t, rows, dst.dialect));
       copied += rows.length;
       last = Number(rows[rows.length - 1]?.id);
       o.onProgress?.(t.name, destBefore + copied, source);
@@ -132,7 +143,7 @@ async function copyHistory(
           next = lastTime;
         }
       }
-      await dst.transaction((tx) => insertRows(tx, t, rows));
+      await dst.transaction((tx) => insertRows(tx, t, rows, dst.dialect));
       copied += rows.length;
       written += rows.length;
       o.onProgress?.(t.name, written, source);

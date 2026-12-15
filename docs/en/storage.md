@@ -105,6 +105,29 @@ storage:
 
 **Tested** against a real MariaDB 11 (Docker): the full storage contract (journal, state, audit, historian incl. bucketed queries, prune, status), four servers migrating at once, quotes/backslashes/emoji and case-sensitive names, a killed connection with a one-connection pool, an unreachable server (no password in the error), `migrate-data` SQLite → MariaDB → SQLite with the password from the environment, and a real server writing history to it. **Not tested**: MySQL 8/9, MariaDB other than 11, TLS to a server, Galera/replication/failover, large data sets and throughput, managed services (RDS, Azure Database).
 
+## SQL Server (`driver: mssql`) — experimental
+
+A fourth backend with the same tables, behaviour and REST API. Tested on **SQL Server 2022 (Linux, Developer edition)**; the client is `mssql`/`tedious` (pure JavaScript, no ODBC driver to install).
+
+```yaml
+storage:
+  driver: mssql
+  mssql:
+    host: db.example.org
+    port: 1433
+    database: openscada # must exist; the tables are created in it
+    user: openscada # a login with rights on this database only (not sa)
+    passwordEnv: OPENSCADA_DB_PASSWORD # the name of an environment variable, never the password
+    ssl: verify-full # disable (default) | require (encrypted, certificate not checked) | verify-full
+    caFile: certs/db-ca.pem
+    poolSize: 4
+  retention: { history: 365d }
+```
+
+`urlEnv: DATABASE_URL` replaces host/port/database/user/password with an `mssql://user:password@host:1433/database` URL read from that environment variable. There is **no** `password` field. The database is not created for you. Named instances (`host\instance`), Windows/integrated authentication and Azure Active Directory sign-in are **not supported** (SQL logins only). Unlike MariaDB, DDL is transactional on SQL Server, so an interrupted migration is rolled back completely. Names and text are compared exactly, case-sensitively, like the other backends (binary collation on key columns, keys limited to 255 characters); text is stored as `NVARCHAR` (Unicode). The migration runs under a named application lock (`sp_getapplock`), so several servers starting together are safe. `openscada db info` reports the size of the data file. Back up with `BACKUP DATABASE` (or your platform backup); `migrate-data` works in both directions. With `verify-full` give the **host name** that is in the certificate (Node warns when the server name is an IP address). A ready-to-adapt project with a throw-away SQL Server is in [`examples/mssql`](../../examples/mssql); by starting that container you accept Microsoft's licence terms.
+
+**Tested** against a real SQL Server 2022 (Docker): the full storage contract (journal, state, audit, historian incl. bucketed queries, prune, status), four servers migrating at once, a failed migration rolled back, quotes/backslashes/emoji and 9000-character text, case-sensitive names, full-precision epoch times, NULL samples, a killed connection with a one-connection pool, a wrong password and an unreachable server (no password in the error), copy SQLite ↔ SQL Server both ways with resume and audit id continuity, `migrate-data` with the password from the environment, a real server recording history in it, and TLS against a server that forces encryption with a private CA (`verify-full` with the right CA, refused without it or with another CA, `require`). **Not tested**: other SQL Server versions, Windows, Express/Standard/Enterprise differences, Azure SQL Database/Managed Instance, Always On/failover, named instances, large data sets and throughput.
+
 ## InfluxDB export (`type: influxdb`)
 
 An **integration**, not a storage backend: it streams tag changes to InfluxDB 2 (line protocol over HTTP) for Grafana-style analysis while history queries, trends and retention keep using the main storage.
@@ -130,7 +153,7 @@ Each change becomes `openscada,tag=<name>[,unit=<unit>] value=<float>,q=<0..3>i 
 
 **Not tested**: very large data sets and write throughput on PostgreSQL, TLS (`require`/`verify-full`) to a server, managed/cloud PostgreSQL, PgBouncer, replication/failover, PostgreSQL versions other than 16, Timescale compression/continuous aggregates, InfluxDB 1.x/3, InfluxDB with TLS, `migrate-data` on multi-million-row histories (copy is batched but was not timed).
 
-**Not built** (planned, not done): SQL Server and Oracle adapters (the SQL layer is ready for them; none is shipped), ClickHouse/QuestDB, query-side use of InfluxDB.
+**Not built** (planned, not done): an Oracle adapter (the SQL layer is ready for one; none is shipped), ClickHouse/QuestDB, query-side use of InfluxDB.
 
 ## Limits you should know
 

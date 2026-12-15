@@ -26,7 +26,7 @@ _Connect a PLC by editing a file. Build your screens without touching code._
 - 🔌 **Project-agnostic**: no PLC, tag or process hard-coded. Everything comes from JSON/YAML files validated with JSON Schema, with the file and line in error messages.
 - 🧩 **Modular**: a tiny core plus plugins for drivers, integrations and identity providers, with a [versioned API](docs/en/plugin-api.md).
 - 🖥️ **One codebase, four modes**: Docker, Windows server (service), Windows client, local station. Browser and desktop client share the same WebUI and API.
-- 🗃️ **SQLite by default** (WAL), switchable by configuration to PostgreSQL, TimescaleDB or MariaDB, with a migration tool.
+- 🗃️ **SQLite by default** (WAL), switchable by configuration to PostgreSQL, TimescaleDB, MariaDB or SQL Server, with a migration tool.
 - 🎨 **ISA-101 style**: grey background, colour only for abnormal conditions, light/dark themes, kiosk mode, and a drag-and-drop **screen editor** in the browser.
 - 🚨 **Alarms in the spirit of ISA-18.2**: priorities, acknowledgement, first-out, journal, escalation and notifications.
 - 🔒 **Server-side validated writes**, roles, confirmation of critical commands, audit trail, HTTPS, no secret in files.
@@ -38,12 +38,12 @@ _Connect a PLC by editing a file. Build your screens without touching code._
 | **Drivers**      | Simulator, Modbus TCP/RTU, OPC UA, MQTT, Sparkplug B (host), Siemens S7, EtherNet/IP (Logix), IEC 104, BACnet/IP, Mitsubishi MC, Omron FINS, DNP3 | `experimental`, tested against simulators |
 | **Tags**         | Types, units, scaling, dead band, ranges, groups, calculated tags, CSV import (incl. Studio 5000, experimental)                                   | tested                                    |
 | **Alarms**       | States, acknowledgement, first-out, CSV journal, escalation, notifications (webhook, e-mail, Telegram)                                            | tested                                    |
-| **Storage**      | SQLite, PostgreSQL, TimescaleDB, MariaDB, InfluxDB 2 export, `migrate-data`, online backup                                                        | tested against real servers               |
+| **Storage**      | SQLite, PostgreSQL, TimescaleDB, MariaDB, SQL Server, InfluxDB 2 export, `migrate-data`, online backup                                            | tested against real servers               |
 | **Integrations** | MQTT publishing, Home Assistant (MQTT discovery), Prometheus metrics, HTTP webhook (Node-RED), Kafka, Grafana example                             | real MQTT and Prometheus tooling          |
 | **Identity**     | Local accounts and roles, LDAP/LDAPS, RADIUS, OpenID Connect                                                                                      | real OpenLDAP, FreeRADIUS and Keycloak    |
 | **Deployment**   | Docker image (amd64/arm64), Windows installers (server, station, Tauri 2 client)                                                                  | built in CI; unsigned                     |
 
-**Not included**: cloud-specific integrations; SQL Server, Oracle; SAML; automatic updates. See [validation](docs/en/validation.md).
+**Not included**: cloud-specific integrations; Oracle; SAML; automatic updates. See [validation](docs/en/validation.md).
 
 ## 🚀 Quick start
 
@@ -73,7 +73,7 @@ Open <http://127.0.0.1:8080>: a simulated tank, pump and conveyor. Or with Docke
 
 ## 🧪 Honesty about testing
 
-The repository has an automated test suite (core, server, WebUI, end to end with Chromium) and CI jobs against **real services**: Mosquitto, PostgreSQL, TimescaleDB, MariaDB, InfluxDB, Kafka, FreeRADIUS, Node-RED, OpenLDAP, Keycloak, `promtool`, and independent S7 and EtherNet/IP servers. What no test covers is stated in [validation](docs/en/validation.md): mostly real hardware, serial lines, heavy loads and long runs.
+The repository has an automated test suite (core, server, WebUI, end to end with Chromium) and CI jobs against **real services**: Mosquitto, PostgreSQL, TimescaleDB, MariaDB, SQL Server, InfluxDB, Kafka, FreeRADIUS, Node-RED, OpenLDAP, Keycloak, `promtool`, and independent S7 and EtherNet/IP servers. What no test covers is stated in [validation](docs/en/validation.md): mostly real hardware, serial lines, heavy loads and long runs.
 
 ## 🛡️ Security
 
